@@ -150,8 +150,10 @@ identity roster belong to the project; an update preserves them. Historical host
 mappings remain evidence outside startup, not future configuration. An update request is distinct from
 reading the repository. While a project is active, only its checked Director
 arranges a tiny metadata check at most once per 24 hours, including failures.
-Default to: **A new Director Pattern is available. Say “update director pattern”
-to install it.** The user can say **“always update director pattern”** to save
+Default to the helper's `notify` message: **Director Pattern <new> is available
+(you have <current>). Say "update director pattern" to update.** (or `(current
+version unrecorded)` when the receipt predates `starter_revision`). The user can say
+**“always update director pattern”** to save
 project-scoped automatic updates; notify/off remain durable choices. Automatic
 mode follows the same safe backup, merge, compatibility and verification protocol.
 No scheduler, checking model, dependency installation, or inactive-project wakeup

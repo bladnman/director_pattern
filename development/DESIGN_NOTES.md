@@ -2553,3 +2553,64 @@ updates; changing it needs site work and its own deployment authorization.
 | An update whose earlier receipt lists fresh host trials as pending leaves them as written and does not carry them into the new receipt | Not run |
 | A move whose check fails is not reported finished, and the backup is restored or the cause fixed | Not run |
 | The maintainers run fresh host trials of 3.10 in their own installation, from a session started after its install | Not run |
+
+## Daily update discovery and version.json (starter 3.13) — November 30, 2026
+
+These checks cover starter revision 3.13 and the `director.metal-sole.com/version.json`
+Worker endpoint, recorded under
+[R11](RATIONALE.md#r11--update-from-a-pinned-public-source-without-replacing-project-state)
+and
+[R10](RATIONALE.md#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
+(November 30). `pattern/starter/` (`agents/block.md` at 8,663 bytes,
+`cards/update-check.md` at 3,761 bytes, `startup_check.py`, `update_check.py`,
+`UPDATES.md`, `manifest.json` at `3.13`, `README.md`), `pattern/engine/`
+(`tools/update_check.py` byte-identical to starter's, `references/UPDATES.md`),
+`pattern/README-v1.md`, `site/` (`src/worker.mjs`, `wrangler.jsonc`, `README.md`,
+`tests/version.test.mjs`), and `development/tests/` are implemented in the working
+tree.
+
+### Static and mocked checks
+
+- **`site/` (`npm test`):** Passed **17/17** (`node --test tests/*.test.mjs`, covering
+  9 existing tests in `site/tests/site.test.mjs` and 8 new `/version.json` cases in
+  `site/tests/version.test.mjs`) plus the 10-file allowlisted `dist/` build. The new
+  Worker tests use offline mocked `upstreamFetch` and `caches.default` stubs to verify
+  `run_worker_first` routing for `/` and `/version.json`, pkt-line `refs/heads/main`
+  and SHA-pinned `manifest.json` resolution, `GET`/`HEAD` 60-second edge caching,
+  `405` on disallowed methods, `readBoundedBytes` 65,536-byte enforcement, and
+  uncached `502` `no-store` responses on upstream, timeout, or malformed failures. They
+  do not test live Cloudflare DNS/TLS, real `caches.default`, or live GitHub network
+  endpoints.
+- **`development/tests/` (`PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s development/tests -v`):**
+  Passed **318 tests** (0 failures, 0 errors; 11 new `3.13` tests plus updated pins
+  across `test_update_check.py`, `test_startup_check.py`, `test_block_route.py`,
+  `test_behavior_parity.py`, `test_flat_starter.py`, and `test_package.py`):
+  - `test_update_check.py` (`DailyCheckTests`):
+    `test_cloudflare_primary_returns_versioned_notice_in_one_fetch_and_no_github_api`,
+    `test_github_fallback_handles_primary_failures_and_pkt_line_variants`,
+    `test_parse_git_refs_handles_valid_pkt_lines_and_rejects_malformed_input`,
+    `test_receipt_revision_resolution_and_unrecorded_fallback`,
+    `test_pre_3_13_cache_with_or_without_pattern_tree_sha_loads_cleanly`,
+    `test_http_get_enforces_https_only_no_redirect_timeout_and_max_bytes`, plus updated
+    `test_same_commit_is_current_in_one_primary_or_one_fallback_request` and
+    `test_website_only_commit_is_current_even_when_receipt_sha_is_newer_than_last_payload_commit`
+    (mocked fetches/HTTP handlers; no live network).
+  - `test_startup_check.py` (`StartupCheckTests`):
+    `test_update_discovery_prompt_in_next_matches_due_unknown_not_due_and_off`.
+  - `test_block_route.py` (`UpdateDiscoveryRevision313Tests` and updated
+    `test_update_card_repeats_the_exact_notify_sentence`):
+    `test_block_check_paragraph_and_table_route_first_turn_and_24h_checks`,
+    `test_update_check_card_pins_first_turn_24h_and_project_section_receipt_lookup`,
+    `test_updates_guides_and_starter_readme_pin_3_13_discovery_and_metadata_contract`, and
+    `test_stale_3_12_discovery_and_github_api_strings_are_absent_from_shipped_files`.
+  These are static wording, local-helper, and mocked-transport checks; they do not
+  prove live Worker deployment or fresh-session agent behavior.
+
+### Not verified
+
+| Scenario | Status |
+|---|---|
+| Publication of starter `3.13` and `site/` source on `main` | Pending |
+| Live Cloudflare Worker deployment (`npm run deploy` for `director-pattern-site`) and live `GET`/`HEAD` `https://director.metal-sole.com/version.json`, `405`, and `502` checks | Not run; not deployed |
+| Live GitHub smart-HTTP `info/refs` and SHA-pinned `raw.githubusercontent.com` fallback against `origin/main` | Not run |
+| Private-workspace `3.13` update and fresh-session maintainer trials (due/unknown check on a greeting first reply, 24-hour long-session re-check, post-update project-section `--receipt` resolution, and versioned notify output) | Not run; publication and install pending |

@@ -349,8 +349,15 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_flat_action_clarifications_retain_the_fail_closed_routes(self):
         read = lambda name: " ".join((PATTERN / "starter/payload" / name).read_text().split())
         updates, learning, api, operations = map(read, ("UPDATES.md", "LEARNING.md", "API.md", "OPERATIONS.md"))
-        self.assertIn("answer greeting-only requests without network", updates)
-        self.assertIn("supported background route or the next active project-work step", updates)
+        self.assertNotIn("answer greeting-only requests without network", updates)
+        self.assertNotIn("next active project-work step", updates)
+        self.assertIn("runs a tiny metadata check on the first turn of an active session when due or unknown (including greetings and discussion) and once 24 hours pass in a long session", updates)
+        self.assertIn("run `update_check.py` once before replying—including on a greeting or discussion—either directly or through a supported background route, so the first reply of the day can include any update notice right away.", updates)
+        self.assertIn("If it cannot run yet, retain the due check in context and run it at the next opportunity; do not invent execution.", updates)
+        self.assertIn("Pass the `--receipt` path from the project section's `Update check` line, or when none is listed, the `--receipt` path from its `Check command` line", updates)
+        self.assertIn("https://director.metal-sole.com/version.json", updates)
+        self.assertIn("https://github.com/bladnman/director_pattern/info/refs?service=git-upload-pack", updates)
+        self.assertIn("zero `api.github.com` calls", updates)
         self.assertIn("at most once per rolling 24 hours", updates)
         self.assertIn("Always supply `--root /project/.director` before the command", updates)
         self.assertIn("subject to its existing daily window", updates)
@@ -421,7 +428,7 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_starter_manifest_records_revision_and_format_number(self):
         # Static manifest check only; the installer's receipt is checked in test_flat_starter.
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["starter_revision"], "3.12")
+        self.assertEqual(manifest["starter_revision"], "3.13")
         self.assertEqual(manifest["starter_version"], 3)
 
     def test_updates_run_through_each_projects_own_director(self):

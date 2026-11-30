@@ -13,7 +13,7 @@ reviewed instruction/adapter integration, not a fresh installer or second ledger
 The [design-obligation matrix](https://github.com/bladnman/director_pattern/blob/main/development/BEHAVIOR_PARITY.md) explains the
 old reasons, revised routes, evidence and remaining verification limits.
 
-The manifest's `starter_revision` (now 3.12) is a readable revision number bumped with
+The manifest's `starter_revision` (now 3.13) is a readable revision number bumped with
 each published payload change; `starter_version` stays the install-format number.
 
 Revision 3.3 changes where the Director's rules live. The installer writes a marked
@@ -95,6 +95,14 @@ project history by default, subject to the project's privacy choices.
 Revision 3.12 adds [migration notes](MIGRATIONS.md) read from the pinned incoming
 source during an upgrade. The first entry reconciles obsolete setup defaults that
 hide shareable workflow files from Git while preserving project privacy choices.
+
+Revision 3.13 moves daily update discovery off GitHub's rate-limited API and runs a
+due or unknown check before the first reply, including on a greeting or discussion.
+The helper reads the published metadata file first and falls back to GitHub's Git
+refs and SHA-pinned raw manifest, comparing `starter_revision` so website-only or
+development-only commits stay quiet, and includes the installed and incoming revision
+in its notice. The block, update-check card and update guide pass the project
+section's explicit `--receipt` path rather than guessing by filename.
 
 ## Install beside ordinary notes and assets
 

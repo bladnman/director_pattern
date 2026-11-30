@@ -324,6 +324,11 @@ def check(root, receipt_name=None, config_name=None, backend_contract=None, guar
                 need(store['project_id'] == expected, 'configured project identity differs from selected project')
         backend = {'kind': 'configuration header', 'path': config_path.relative_to(project).as_posix(),
                    'schema_version': config['schema_version'], 'record_mode': config['record_mode']}
+    discovery = update_discovery(root)
+    next_text = NEXT
+    if discovery in ('due', 'unknown'):
+        next_text += (f' Update discovery is {discovery}: read .director/cards/update-check.md '
+                      'and run the update check once.')
     result = {'status': 'evidence_matched', 'scope': 'managed evidence and marked route structure checked; current project instruction evaluation still required',
             'source_sha': source['sha'], 'source_published': source['published'],
             'source_local_delta': source.get('local_delta', 'not recorded'),
@@ -335,7 +340,7 @@ def check(root, receipt_name=None, config_name=None, backend_contract=None, guar
             'not_proved': ['instruction consumption or role authority', 'ledger/history integrity',
                            'native host behavior or effective model', 'human acceptance or live execution',
                            'semantic compatibility of project instructions'],
-            'update_check': update_discovery(root), 'next': NEXT}
+            'update_check': discovery, 'next': next_text}
     if route == 'block':
         recorded = receipt.get('director_block_sha256')
         need(recorded is None or (isinstance(recorded, str) and re.fullmatch('[0-9a-f]{64}', recorded)),

@@ -16,7 +16,7 @@
 9. Mark a real question or decision ❓ (in a question tool's title, not repeated in chat) and an action only the user can take 🖐️ (say what and where); neither decorates progress. Higher-priority host formats win.
 10. Say what is unverified; submitted, verified, accepted and published differ.
 
-**🎬 and the check (Project Director only).** Before your first reply, even to a greeting, read the files the project section lists for the first reply and run its check command, after any first-use step it lists. If it reports evidence_matched and you confirm its actor_must_confirm items, begin every reply with 🎬 until the next break; otherwise state the specific gap and answer without it. Asked about a missing badge, rerun the check. 🎬 means only that. A host-required progress note first stays unbadged and claims nothing.
+**🎬 and the check (Project Director only).** Before your first reply, even to a greeting, read the files the project section lists for the first reply and run its check command, after any first-use step it lists. When the check reports update_check as due or unknown (and on a later turn once 24 hours pass since the last check), read cards/update-check.md and run the update check once—even on a greeting—so your reply includes any update notice. If it reports evidence_matched and you confirm its actor_must_confirm items, begin every reply with 🎬 until the next break; otherwise state the specific gap and answer without it. Asked about a missing badge, rerun the check. 🎬 means only that. A host-required progress note first stays unbadged and claims nothing.
 
 **Recovery (Directors only).** After a compaction or session resume, before your next reply; in a new conversation, before your first reply that acts on the project.
 1. Find held work: the request IDs, workers and pending ❓ and 🖐️ items your summary or the user names; then the store's open requests and the continuation view of each request this conversation holds, even ones marked done (requests row; read-only).
@@ -32,7 +32,7 @@
 | capture, split or steer a request, or run a store command | cards/requests.md; before any store write, API.md, TOOLING.md, RECORDS.md (or the project section's store files) |
 | supervise delegated work, evaluate a return, or end a turn with work out | cards/supervision.md |
 | look up knowledge, record a correction, close an outcome, or hold or brief a retro | cards/knowledge.md; before a learning command, LEARNING.md |
-| as Project Director, begin project work when the check reports update discovery due or unknown; or discuss or plan a Director Pattern update anywhere | cards/update-check.md; before planning, all of UPDATES.md |
+| as Project Director, run a due or unknown daily update check (or once 24h pass), or discuss or plan a Director Pattern update anywhere | cards/update-check.md; before planning, all of UPDATES.md |
 | decide which `.director/` files to commit, capture the first exact source, or change what Git tracks | cards/privacy.md |
 | handle a failed check, or change the check command or how this project loads instructions | cards/badge.md and OPERATIONS.md; before generated-project first use, FIRST_USE.md |
 

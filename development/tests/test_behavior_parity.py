@@ -307,18 +307,24 @@ class InstalledBehaviorParity(unittest.TestCase):
         updater.set_policy(self.home, "automatic", "synthetic explicit user authorization", now=100001)
         self.assertEqual(run(100002, offline)["status"], "throttled")
         self.assertEqual(run(100000 + updater.DAY - 1, offline)["status"], "throttled")
-        self.assertEqual(len(calls), 1)
+        # Offline tries primary VERSION_URL then fallback GIT_REFS_URL once and throttles for 24h.
+        self.assertEqual(calls, [updater.VERSION_URL, updater.GIT_REFS_URL])
         self.assertEqual(run(100000 + updater.DAY, offline)["status"], "error")
         updater.set_policy(self.home, "off", "synthetic stop instruction")
         self.assertEqual(run(100000 + 2 * updater.DAY, offline)["status"], "off")
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls, [updater.VERSION_URL, updater.GIT_REFS_URL] * 2)
         updater.set_policy(self.home, "notify", "synthetic notification instruction")
-        def same(route):
-            calls.append(route)
-            if route == "/git/ref/heads/main":
-                return {"object": {"sha": "a" * 40}}
-            return {"tree": [{"path": "pattern", "type": "tree", "sha": "b" * 40}]}
-        self.assertEqual(run(100000 + 2 * updater.DAY, same)["status"], "current")
+        def same(url):
+            calls.append(url)
+            if url == updater.VERSION_URL:
+                return {"schema_version": 1, "source": updater.SOURCE,
+                        "source_sha": "a" * 40, "starter_revision": value["starter_revision"]}
+            raise AssertionError(f"Unexpected fallback URL: {url}")
+        result = run(100000 + 2 * updater.DAY, same)
+        self.assertEqual(result["status"], "current")
+        self.assertEqual(result["metadata_source"], "cloudflare")
+        self.assertEqual(result["current_revision"], value["starter_revision"])
+        self.assertEqual(calls, [updater.VERSION_URL, updater.GIT_REFS_URL] * 2 + [updater.VERSION_URL])
         self.assertEqual(receipt.read_bytes(), before)
         self.assertEqual(self.command("validate"), {"valid": 0})
 

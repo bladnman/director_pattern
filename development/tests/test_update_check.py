@@ -1,7 +1,9 @@
 """Daily discovery fixtures: no actual updater or real project state is executed."""
 import concurrent.futures
+import email.message
 import hashlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -10,11 +12,45 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
+import urllib.error
+import urllib.request
+import urllib.response
 
-SPEC = importlib.util.spec_from_file_location("update_check", Path(__file__).resolve().parents[2] / "pattern/tools/update_check.py")
+ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location("update_check", ROOT / "pattern/tools/update_check.py")
 CHECK = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CHECK)
 OLD, NEW, TREE, CHANGED = (letter * 40 for letter in "abcd")
+
+
+def pkt_line(payload):
+    """Encode one Git smart-HTTP pkt-line record."""
+    data = payload.encode("utf-8") if isinstance(payload, str) else payload
+    return f"{len(data) + 4:04x}".encode("ascii") + data
+
+
+def upload_pack_refs(lines, include_service=True):
+    """Build a Git smart-HTTP upload-pack ref advertisement payload."""
+    chunks = [pkt_line("# service=git-upload-pack\n"), b"0000"] if include_service else []
+    chunks.extend(pkt_line(line) for line in lines)
+    chunks.append(b"0000")
+    return b"".join(chunks)
+
+
+def version_payload(sha_value=NEW, revision="3.13", schema_version=1, source=CHECK.SOURCE):
+    """Build a Cloudflare version.json payload."""
+    return {
+        "schema_version": schema_version,
+        "source": source,
+        "source_sha": sha_value,
+        "starter_revision": revision,
+    }
+
+
+def manifest_payload(revision="3.13", fmt="director-flat-starter"):
+    """Build an upstream pattern/starter/manifest.json payload."""
+    return {"format": fmt, "starter_version": 3, "starter_revision": revision}
 
 
 class DailyCheckTests(unittest.TestCase):
@@ -25,55 +61,338 @@ class DailyCheckTests(unittest.TestCase):
         self.root.mkdir()
         (self.root / "receipts").mkdir()
         self.receipt = self.root / "receipts/current.json"
-        self.receipt.write_text(json.dumps({"source": {"url": CHECK.SOURCE, "sha": OLD, "published": True},
-                                           "managed_files": {"PROJECT.md": {"sha256": "local adaptation"}}}))
+        self.write_receipt()
         self.calls = []
 
-    def fetch(self, route):
-        self.calls.append(route)
-        if route == "/git/ref/heads/main":
-            return {"object": {"sha": NEW}}
-        return {"tree": [{"path": "pattern", "type": "tree", "sha": TREE if route.endswith(OLD) else CHANGED}]}
+    def write_receipt(self, path=None, *, sha_value=OLD, revision="3.12", extra=None):
+        """Write a published receipt fixture at path (defaults to receipts/current.json)."""
+        data = {
+            "source": {"url": CHECK.SOURCE, "sha": sha_value, "published": True},
+            "managed_files": {"PROJECT.md": {"sha256": "local adaptation"}},
+        }
+        if revision is not None:
+            data["starter_revision"] = revision
+        if extra:
+            data.update(extra)
+        target = path or self.receipt
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(data))
+        return target
 
-    def run_check(self, now=100_000, fetch=None):
-        return CHECK.check(self.root, ".director/receipts/current.json", now=now, fetch=fetch or self.fetch)
+    def fetch(self, url):
+        self.calls.append(url)
+        if url == CHECK.VERSION_URL:
+            return version_payload()
+        if url == CHECK.GIT_REFS_URL:
+            return upload_pack_refs([
+                f"{NEW} HEAD\x00multi_ack thin-pack symref=HEAD:refs/heads/main\n",
+                f"{NEW} refs/heads/main\n",
+                f"{TREE} refs/tags/v1.1.0\n",
+                f"{CHANGED} refs/tags/v1.1.0^{{}}\n",
+            ])
+        if url == CHECK.RAW_MANIFEST_URL.format(sha=NEW):
+            return manifest_payload("3.13")
+        if url == CHECK.RAW_MANIFEST_URL.format(sha=OLD):
+            return manifest_payload("3.12")
+        raise AssertionError(f"Unexpected metadata URL: {url}")
+
+    def run_check(self, now=100_000, fetch=None, receipt=".director/receipts/current.json"):
+        return CHECK.check(self.root, receipt, now=now, fetch=fetch or self.fetch)
+
+    def test_cloudflare_primary_returns_versioned_notice_in_one_fetch_and_no_github_api(self):
+        for rel in ("pattern/starter/payload/update_check.py",
+                    "pattern/engine/tools/update_check.py",
+                    "pattern/tools/update_check.py"):
+            self.assertNotIn("api.github.com", (ROOT / rel).read_text(encoding="utf-8"), rel)
+
+        result = self.run_check()
+        self.assertEqual(self.calls, [CHECK.VERSION_URL])
+        self.assertTrue(all("api.github.com" not in call for call in self.calls))
+        self.assertEqual(result["status"], "available")
+        self.assertEqual(result["action"], "notify")
+        self.assertEqual(result["metadata_source"], "cloudflare")
+        self.assertEqual(result["current_revision"], "3.12")
+        self.assertEqual(result["upstream_revision"], "3.13")
+        self.assertEqual(result["source_sha"], OLD)
+        self.assertEqual(result["upstream_sha"], NEW)
+        self.assertEqual(result["next_check_at"], 100_000 + CHECK.DAY)
+        self.assertEqual(result["message"],
+                         'Director Pattern 3.13 is available (you have 3.12). Say "update director pattern" to update.')
 
     def test_absent_policy_defaults_to_notify_exact_message_and_daily_window(self):
         result = self.run_check()
         self.assertEqual(result["action"], "notify")
-        self.assertEqual(result["message"], CHECK.MESSAGE)
+        self.assertEqual(result["message"], CHECK.format_notice("3.12", "3.13"))
         self.assertEqual(result["upstream_sha"], NEW)
-        self.assertEqual(len(self.calls), 3)
+        self.assertEqual(len(self.calls), 1)
         for now in (100_001, 100_000 + CHECK.DAY - 1, 90_000):
-            self.assertEqual(self.run_check(now)["status"], "throttled")
-        self.assertEqual(len(self.calls), 3)
+            throttled = self.run_check(now)
+            self.assertEqual(throttled["status"], "throttled")
+            self.assertEqual(throttled["next_check_at"], 100_000 + CHECK.DAY)
+        self.assertEqual(len(self.calls), 1)
         self.assertEqual(self.run_check(100_000 + CHECK.DAY)["action"], "notify")
-        self.assertEqual(len(self.calls), 5, "Successful baseline cache saves one metadata read")
+        self.assertEqual(len(self.calls), 2)
         self.assertFalse((self.root / "update-policy.json").exists())
 
-    def test_website_only_commit_is_current_even_when_receipt_sha_is_newer_than_last_payload_commit(self):
-        def site_only(route):
-            data = self.fetch(route)
-            if "tree" in data:
-                data["tree"][0]["sha"] = TREE
-            return data
-        self.assertEqual(self.run_check(fetch=site_only)["status"], "current")
-        self.assertEqual(len(self.calls), 3)
+    def test_github_fallback_handles_primary_failures_and_pkt_line_variants(self):
+        primary_failures = (
+            ("oserror", OSError("primary offline")),
+            ("http_502", urllib.error.HTTPError(CHECK.VERSION_URL, 502, "Bad Gateway", {}, None)),
+            ("malformed_json", b"{not json"),
+            ("non_dict_json", b"[]"),
+            ("bad_schema", version_payload(schema_version=2)),
+            ("bool_schema", version_payload(schema_version=True)),
+            ("wrong_source", version_payload(source="https://example.invalid/repo")),
+            ("bad_sha", version_payload(sha_value="not-a-sha")),
+            ("bad_revision", version_payload(revision="bad rev")),
+        )
+        for name, outcome in primary_failures:
+            with self.subTest(primary_failure=name):
+                (self.root / ".update-check.json").unlink(missing_ok=True)
+                self.calls.clear()
 
-    def test_same_commit_is_current_with_two_requests(self):
-        def same(route):
-            return {"object": {"sha": OLD}} if route == "/git/ref/heads/main" else self.fetch(route)
-        self.assertEqual(self.run_check(fetch=same)["status"], "current")
-        self.assertEqual(len(self.calls), 1)
+                def fallback_fetch(url, _outcome=outcome):
+                    self.calls.append(url)
+                    if url == CHECK.VERSION_URL:
+                        if isinstance(_outcome, Exception):
+                            raise _outcome
+                        return _outcome
+                    if url == CHECK.GIT_REFS_URL:
+                        return upload_pack_refs([
+                            f"{NEW} refs/heads/main\x00multi_ack thin-pack agent=git/2.0\n",
+                            f"{TREE} refs/heads/main^{{}}\n",
+                            f"{CHANGED} refs/tags/v1.1.0^{{}}\n",
+                        ], include_service=False)
+                    if url == CHECK.RAW_MANIFEST_URL.format(sha=NEW):
+                        return manifest_payload("3.13")
+                    raise AssertionError(f"Unexpected URL: {url}")
+
+                result = self.run_check(fetch=fallback_fetch)
+                self.assertEqual(self.calls, [
+                    CHECK.VERSION_URL,
+                    CHECK.GIT_REFS_URL,
+                    CHECK.RAW_MANIFEST_URL.format(sha=NEW),
+                ])
+                self.assertEqual(result["status"], "available")
+                self.assertEqual(result["action"], "notify")
+                self.assertEqual(result["metadata_source"], "github-raw")
+                self.assertEqual(result["upstream_sha"], NEW)
+                self.assertEqual(result["upstream_revision"], "3.13")
+
+    def test_parse_git_refs_handles_valid_pkt_lines_and_rejects_malformed_input(self):
+        # Delimiters (0001/0002), empty 0004 packet, non-ASCII ref, CRLF, capabilities, and peeled refs.
+        valid_payload = (
+            pkt_line("# service=git-upload-pack\n")
+            + b"0000"
+            + b"0001"
+            + b"0004"
+            + pkt_line(f"{OLD} refs/heads/caf\xc3\xa9\r\n".encode("utf-8"))
+            + pkt_line(f"{NEW} refs/heads/main\x00multi_ack symref=HEAD:refs/heads/main\r\n")
+            + pkt_line(f"{TREE} refs/heads/main^{{}}\n")
+            + b"0002"
+            + pkt_line(f"{NEW} refs/heads/main\n")
+            + b"0000"
+        )
+        self.assertEqual(CHECK.parse_git_refs(valid_payload), NEW)
+
+        malformed = (
+            b"",
+            b"<html>not pkt-line</html>",
+            b"001",
+            b"zzzz",
+            b"0003",
+            b"0010short",
+            upload_pack_refs([f"{NEW.upper()} refs/heads/main\n"]),
+            upload_pack_refs([f"{'0' * 39}z refs/heads/main\n"]),
+            upload_pack_refs([f"{OLD} refs/heads/main-copy\n", f"{NEW} refs/heads/main^{{}}\n"]),
+            upload_pack_refs([f"{OLD} refs/heads/main\n", f"{NEW} refs/heads/main\n"]),
+            upload_pack_refs(["ERR repository unavailable\n"]),
+            b"a" * (CHECK.MAX_RESPONSE_BYTES + 1),
+        )
+        for bad in malformed:
+            with self.subTest(prefix=bad[:24]):
+                with self.assertRaises(CHECK.CheckError):
+                    CHECK.parse_git_refs(bad)
+
+    def test_same_commit_is_current_in_one_primary_or_one_fallback_request(self):
+        def same_primary(url):
+            self.calls.append(url)
+            if url == CHECK.VERSION_URL:
+                return version_payload(sha_value=OLD, revision="3.12")
+            raise AssertionError(f"Unexpected URL: {url}")
+
+        primary = self.run_check(fetch=same_primary)
+        self.assertEqual(primary["status"], "current")
+        self.assertEqual(primary["action"], "none")
+        self.assertEqual(primary["metadata_source"], "cloudflare")
+        self.assertEqual(self.calls, [CHECK.VERSION_URL])
+
+        # Fallback: identical main SHA + recorded current_revision returns github-git without raw manifest fetch.
+        (self.root / ".update-check.json").unlink()
+        self.calls.clear()
+
+        def same_fallback(url):
+            self.calls.append(url)
+            if url == CHECK.VERSION_URL:
+                raise OSError("primary offline")
+            if url == CHECK.GIT_REFS_URL:
+                return upload_pack_refs([f"{OLD} refs/heads/main\n"])
+            raise AssertionError(f"Raw manifest fetch must be skipped: {url}")
+
+        fallback = self.run_check(fetch=same_fallback)
+        self.assertEqual(fallback["status"], "current")
+        self.assertEqual(fallback["action"], "none")
+        self.assertEqual(fallback["metadata_source"], "github-git")
+        self.assertEqual(self.calls, [CHECK.VERSION_URL, CHECK.GIT_REFS_URL])
+
+        # Fallback at same SHA when receipt predates starter_revision: fetches manifest but still stays current.
+        (self.root / ".update-check.json").unlink()
+        self.calls.clear()
+        self.write_receipt(revision=None)
+
+        def same_unrecorded_fallback(url):
+            if url == CHECK.RAW_MANIFEST_URL.format(sha=OLD):
+                self.calls.append(url)
+                return manifest_payload("3.12")
+            if url == CHECK.GIT_REFS_URL:
+                self.calls.append(url)
+                return upload_pack_refs([f"{OLD} refs/heads/main\n"])
+            self.calls.append(url)
+            raise OSError("primary offline")
+
+        unrecorded = self.run_check(fetch=same_unrecorded_fallback)
+        self.assertEqual(unrecorded["status"], "current")
+        self.assertEqual(unrecorded["action"], "none")
+        self.assertEqual(unrecorded["metadata_source"], "github-raw")
+        self.assertIsNone(unrecorded["current_revision"])
+        self.assertEqual(unrecorded["upstream_revision"], "3.12")
+        self.assertEqual(self.calls, [CHECK.VERSION_URL, CHECK.GIT_REFS_URL, CHECK.RAW_MANIFEST_URL.format(sha=OLD)])
+
+    def test_website_only_commit_is_current_even_when_receipt_sha_is_newer_than_last_payload_commit(self):
+        # Quiet on site/-only or development/-only pushes: NEW != OLD while upstream_revision == current_revision.
+        self.write_receipt(sha_value=OLD, revision="3.13")
+        primary = self.run_check()
+        self.assertEqual(primary["status"], "current")
+        self.assertEqual(primary["action"], "none")
+        self.assertEqual(primary["source_sha"], OLD)
+        self.assertEqual(primary["upstream_sha"], NEW)
+        self.assertEqual(primary["current_revision"], "3.13")
+        self.assertEqual(primary["upstream_revision"], "3.13")
+        self.assertEqual(primary["metadata_source"], "cloudflare")
+        self.assertNotIn("message", primary)
+        self.assertEqual(self.calls, [CHECK.VERSION_URL])
+
+        (self.root / ".update-check.json").unlink()
+        self.calls.clear()
+
+        def fallback_site_only(url):
+            if url == CHECK.VERSION_URL:
+                self.calls.append(url)
+                raise OSError("primary offline")
+            return self.fetch(url)
+
+        fallback = self.run_check(fetch=fallback_site_only)
+        self.assertEqual(fallback["status"], "current")
+        self.assertEqual(fallback["action"], "none")
+        self.assertEqual(fallback["metadata_source"], "github-raw")
+        self.assertNotIn("message", fallback)
+        self.assertEqual(self.calls, [CHECK.VERSION_URL, CHECK.GIT_REFS_URL, CHECK.RAW_MANIFEST_URL.format(sha=NEW)])
+
+    def test_receipt_revision_resolution_and_unrecorded_fallback(self):
+        # 1. Receipt lacking starter_revision (starter 3.0 or standalone RECEIPT_setup.json) -> unrecorded notice.
+        unrecorded_receipt = self.write_receipt(self.root / "receipts/RECEIPT_setup.json", revision=None)
+        result = self.run_check(receipt=".director/receipts/RECEIPT_setup.json")
+        self.assertIsNone(result["current_revision"])
+        self.assertEqual(result["status"], "available")
+        self.assertEqual(result["action"], "notify")
+        self.assertEqual(
+            result["message"],
+            'Director Pattern 3.13 is available (current version unrecorded). Say "update director pattern" to update.',
+        )
+
+        # 2. UPSTREAM.json with integration.technical_receipt resolves via both root-relative and project-relative forms.
+        tech_path = self.write_receipt(self.root / "receipts/update-3.12.technical.json", revision="3.12")
+        for rel in ("receipts/update-3.12.technical.json", ".director/receipts/update-3.12.technical.json"):
+            with self.subTest(technical_receipt=rel):
+                (self.root / ".update-check.json").unlink(missing_ok=True)
+                self.write_receipt(
+                    self.root / "UPSTREAM.json",
+                    revision=None,
+                    extra={"integration": {"technical_receipt": rel}},
+                )
+                upstream_res = self.run_check(receipt=".director/UPSTREAM.json")
+                self.assertEqual(upstream_res["current_revision"], "3.12")
+                self.assertEqual(upstream_res["action"], "notify")
+                self.assertEqual(
+                    upstream_res["message"],
+                    'Director Pattern 3.13 is available (you have 3.12). Say "update director pattern" to update.',
+                )
+
+        # 3. Traversal or symlink in integration.technical_receipt fails closed without network.
+        outside_tech = Path(self.tmp.name) / "outside-tech.json"
+        outside_tech.write_text(json.dumps({"starter_revision": "3.12"}))
+        project_root_tech = Path(self.tmp.name) / "project-tech.json"
+        project_root_tech.write_text(json.dumps({"starter_revision": "3.12"}))
+        bad_symlink = self.root / "receipts/link-tech.json"
+        bad_symlink.symlink_to(tech_path)
+        for bad_rel in ("../outside-tech.json", str(outside_tech), "project-tech.json", "receipts/link-tech.json"):
+            with self.subTest(rejected_technical_receipt=bad_rel):
+                (self.root / ".update-check.json").unlink(missing_ok=True)
+                self.calls.clear()
+                self.write_receipt(
+                    self.root / "UPSTREAM.json",
+                    revision=None,
+                    extra={"integration": {"technical_receipt": bad_rel}},
+                )
+                err = self.run_check(receipt=".director/UPSTREAM.json")
+                self.assertEqual(err["status"], "error")
+                self.assertEqual(self.calls, [])
+
+        # 4. RECEIPT_setup.json alongside .director/install.json resolves when source.sha matches and ignores mismatch.
+        (self.root / ".update-check.json").unlink(missing_ok=True)
+        self.write_receipt(self.root / "install.json", sha_value=OLD, revision="3.12")
+        matched = self.run_check(receipt=".director/receipts/RECEIPT_setup.json")
+        self.assertEqual(matched["current_revision"], "3.12")
+        self.assertIn("(you have 3.12)", matched["message"])
+
+        (self.root / ".update-check.json").unlink()
+        self.write_receipt(self.root / "install.json", sha_value=CHANGED, revision="3.11")
+        mismatched = self.run_check(receipt=".director/receipts/RECEIPT_setup.json")
+        self.assertIsNone(mismatched["current_revision"])
+        self.assertIn("(current version unrecorded)", mismatched["message"])
+
+        # 5. Symlinked install.json fails closed without network.
+        (self.root / ".update-check.json").unlink()
+        (self.root / "install.json").unlink()
+        (self.root / "install.json").symlink_to(unrecorded_receipt)
+        self.calls.clear()
+        self.assertEqual(self.run_check(receipt=".director/receipts/RECEIPT_setup.json")["status"], "error")
+        self.assertEqual(self.calls, [])
+
+    def test_pre_3_13_cache_with_or_without_pattern_tree_sha_loads_cleanly(self):
+        for baseline in ({"source_sha": OLD, "pattern_tree_sha": TREE}, {"source_sha": OLD}):
+            with self.subTest(baseline=baseline):
+                cache_path = self.root / ".update-check.json"
+                cache_path.write_text(json.dumps({"schema_version": 1, "last_attempt": 100_000, "baseline": baseline}))
+                self.calls.clear()
+                self.assertEqual(self.run_check(now=100_010)["status"], "throttled")
+                self.assertEqual(self.calls, [])
+                result = self.run_check(now=100_000 + CHECK.DAY)
+                self.assertEqual(result["status"], "available")
+                self.assertEqual(result["action"], "notify")
+                saved = json.loads(cache_path.read_text())
+                self.assertEqual(saved["baseline"], {"source_sha": OLD})
 
     def test_failure_and_interrupted_attempt_throttle_and_do_not_advance_receipt(self):
         original = self.receipt.read_bytes()
-        def offline(route):
-            self.calls.append(route)
+
+        def offline(url):
+            self.calls.append(url)
             raise OSError("fixture offline")
+
         self.assertEqual(self.run_check(fetch=offline)["status"], "error")
         self.assertEqual(self.run_check()["status"], "throttled")
-        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.calls, [CHECK.VERSION_URL, CHECK.GIT_REFS_URL])
         self.assertEqual(original, self.receipt.read_bytes())
         cache = json.loads((self.root / ".update-check.json").read_text())
         cache["result"] = "checking"  # Process disappeared after reserving the attempt.
@@ -86,7 +405,10 @@ class DailyCheckTests(unittest.TestCase):
         CHECK.set_policy(self.root, "automatic", "sources/UR-fixture: always update director pattern", now=100_001)
         self.assertEqual(CHECK.policy(self.root)["mode"], "automatic")
         self.assertEqual(self.run_check(100_002)["status"], "throttled")
-        self.assertEqual(self.run_check(100_000 + CHECK.DAY)["action"], "request_safe_update")
+        auto = self.run_check(100_000 + CHECK.DAY)
+        self.assertEqual(auto["action"], "request_safe_update")
+        self.assertEqual(auto["upstream_sha"], NEW)
+        self.assertNotIn("message", auto)
         CHECK.set_policy(self.root, "off", "sources/UR-fixture: stop update checks")
         calls = len(self.calls)
         self.assertEqual(self.run_check(100_000 + CHECK.DAY * 2)["status"], "off")
@@ -98,11 +420,22 @@ class DailyCheckTests(unittest.TestCase):
         cache = json.loads(cache_path.read_text())
         cache["last_attempt"] = time.time()
         cache_path.write_text(json.dumps(cache))
-        output = subprocess.run([sys.executable, str(CHECK.__file__), "--root", str(self.root), "check", "--receipt", ".director/receipts/current.json"], capture_output=True, text=True, check=True)
+        output = subprocess.run(
+            [sys.executable, str(CHECK.__file__), "--root", str(self.root), "check", "--receipt", ".director/receipts/current.json"],
+            capture_output=True, text=True, check=True,
+        )
         self.assertEqual(json.loads(output.stdout)["status"], "throttled")
 
     def test_corrupt_or_unknown_cache_fails_closed_without_network_or_repair(self):
-        for content in ('{bad', '{"schema_version":2}', '{"schema_version":1,"last_attempt":"yesterday"}', '{"schema_version":1,"last_attempt":NaN}', json.dumps({'schema_version':1, 'last_attempt':1, 'baseline': {'source_sha': OLD, 'pattern_tree_sha':'corrupt'}}), '{"schema_version":1,"baseline":false}'):
+        bad_caches = (
+            "{bad",
+            '{"schema_version":2}',
+            '{"schema_version":1,"last_attempt":"yesterday"}',
+            '{"schema_version":1,"last_attempt":NaN}',
+            json.dumps({"schema_version": 1, "last_attempt": 1, "baseline": {"source_sha": OLD, "pattern_tree_sha": "corrupt"}}),
+            '{"schema_version":1,"baseline":false}',
+        )
+        for content in bad_caches:
             with self.subTest(content=content):
                 path = self.root / ".update-check.json"
                 path.write_text(content)
@@ -127,11 +460,13 @@ class DailyCheckTests(unittest.TestCase):
 
     def test_concurrent_checks_make_one_attempt_and_notification(self):
         entered, release = threading.Event(), threading.Event()
-        def slow(route):
-            if route == "/git/ref/heads/main":
+
+        def slow(url):
+            if url == CHECK.VERSION_URL:
                 entered.set()
                 self.assertTrue(release.wait(3))
-            return self.fetch(route)
+            return self.fetch(url)
+
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
             first = pool.submit(self.run_check, fetch=slow)
             self.assertTrue(entered.wait(3))
@@ -140,7 +475,7 @@ class DailyCheckTests(unittest.TestCase):
             self.assertEqual(CHECK.set_policy(self.root, "automatic", "fixture instruction")["status"], "busy")
             release.set()
             self.assertEqual(first.result(timeout=3)["action"], "notify")
-        self.assertEqual(len(self.calls), 3)
+        self.assertEqual(self.calls, [CHECK.VERSION_URL])
         self.assertEqual(self.run_check()["status"], "throttled")
 
     def test_only_explicit_receipt_is_used_and_legacy_missing_source_needs_review(self):
@@ -151,47 +486,115 @@ class DailyCheckTests(unittest.TestCase):
         self.assertEqual(self.run_check()["status"], "error")
         self.assertEqual(self.run_check()["status"], "throttled")
 
+        # Outside-.director or symlinked receipts are refused before network.
+        outside = Path(self.tmp.name) / "outside-receipt.json"
+        self.write_receipt(outside)
+        symlink_receipt = self.root / "receipts/link.json"
+        symlink_receipt.symlink_to(outside)
+        for bad in ("outside-receipt.json", "../outside-receipt.json", str(outside), ".director/receipts/link.json"):
+            with self.subTest(receipt=bad):
+                (self.root / ".update-check.json").unlink(missing_ok=True)
+                self.calls.clear()
+                self.assertEqual(self.run_check(receipt=bad)["status"], "error")
+                self.assertEqual(self.calls, [])
+
     def test_changed_receipt_uses_new_baseline_and_optional_tree_identity(self):
         self.run_check()
         value = json.loads(self.receipt.read_text())
         value["source"].update(sha=NEW, pattern_tree_sha=CHANGED)
+        value["starter_revision"] = "3.13"
         self.receipt.write_text(json.dumps(value))
+        self.assertEqual(CHECK.installed_source(self.root, ".director/receipts/current.json"), (NEW, CHANGED))
         self.calls.clear()
         self.assertEqual(self.run_check(100_000 + CHECK.DAY)["status"], "current")
-        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(self.calls, [CHECK.VERSION_URL])
 
     def test_candidate_keeps_published_base_no_fake_promotion_and_all_project_state_is_untouched(self):
         value = json.loads(self.receipt.read_text())
         value["local_candidate"] = {"status": "unpublished", "based_on": OLD, "delta": "fixture source"}
         self.receipt.write_text(json.dumps(value))
-        for path in ("PROJECT.md", "ROLE_INDEX.md", "config.json", "roles/custom.md", "requests/open/request.md", "sources/original/input.txt", "activity.md", "decisions.md", "tools/requests.py"):
+        for path in ("PROJECT.md", "ROLE_INDEX.md", "config.json", "roles/custom.md", "requests/open/request.md",
+                     "sources/original/input.txt", "activity.md", "decisions.md", "tools/requests.py"):
             target = self.root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(("fixture adapted bytes " + path).encode())
-        before = {p.relative_to(self.root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in self.root.rglob("*") if p.is_file()}
+        before = {p.relative_to(self.root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                  for p in self.root.rglob("*") if p.is_file()}
         CHECK.set_policy(self.root, "automatic", "fixture standing authorization")
         self.assertEqual(self.run_check()["action"], "request_safe_update")
         for path, digest in before.items():
             self.assertEqual(hashlib.sha256((self.root / path).read_bytes()).hexdigest(), digest)
         self.assertEqual(json.loads(self.receipt.read_text())["source"]["sha"], OLD)
-        self.assertEqual(set(p.name for p in self.root.iterdir()) - set(Path(p).parts[0] for p in before), {"update-policy.json", ".update-check.json", ".update-check.lock"})
+        self.assertEqual(
+            set(p.name for p in self.root.iterdir()) - set(Path(p).parts[0] for p in before),
+            {"update-policy.json", ".update-check.json", ".update-check.lock"},
+        )
 
     def test_invalid_response_or_receipt_and_symlinks_fail_closed(self):
         original = self.receipt.read_bytes()
-        for source in ({"url": CHECK.SOURCE, "sha": OLD, "published": False}, {"url": "https://elsewhere", "sha": OLD, "published": True}):
+        for source in ({"url": CHECK.SOURCE, "sha": OLD, "published": False},
+                       {"url": "https://elsewhere", "sha": OLD, "published": True}):
             self.receipt.write_text(json.dumps({"source": source}))
             (self.root / ".update-check.json").unlink(missing_ok=True)
             self.assertEqual(self.run_check()["status"], "error")
             self.assertEqual(self.calls, [])
         self.receipt.write_bytes(original)
-        (self.root / ".update-check.json").unlink()
-        self.assertEqual(self.run_check(fetch=lambda route: {"object": {"sha": NEW}} if route == "/git/ref/heads/main" else {"tree": [], "truncated": True})["status"], "error")
+
+        for bad_manifest in (manifest_payload(fmt="unexpected-format"), manifest_payload(revision="not valid!")):
+            (self.root / ".update-check.json").unlink(missing_ok=True)
+            result = self.run_check(fetch=lambda url, _m=bad_manifest: (
+                {"schema_version": 99} if url == CHECK.VERSION_URL else
+                upload_pack_refs([f"{NEW} refs/heads/main\n"]) if url == CHECK.GIT_REFS_URL else _m
+            ))
+            self.assertEqual(result["status"], "error")
+
         (self.root / ".update-check.json").unlink()
         outside = Path(self.tmp.name) / "outside.json"
-        outside.write_text('private fixture')
+        outside.write_text("private fixture")
         (self.root / ".update-check.json").symlink_to(outside)
         self.assertEqual(self.run_check()["status"], "error")
-        self.assertEqual(outside.read_text(), 'private fixture')
+        self.assertEqual(outside.read_text(), "private fixture")
+
+    def test_http_get_enforces_https_only_no_redirect_timeout_and_max_bytes(self):
+        for bad_url in ("http://director.metal-sole.com/version.json", "file:///etc/passwd", "https:///missing-host"):
+            with self.subTest(bad_url=bad_url):
+                with self.assertRaisesRegex(CHECK.CheckError, "non-HTTPS"):
+                    CHECK.http_get(bad_url)
+
+        real_build_opener = urllib.request.build_opener
+        observed = {}
+
+        def fake_build_with(code, body, extra_headers=()):
+            class FakeHTTPSHandler(urllib.request.HTTPSHandler):
+                def https_open(self, req):
+                    observed["user_agent"] = req.get_header("User-agent")
+                    observed["timeout"] = req.timeout
+                    headers = email.message.Message()
+                    for key, val in extra_headers:
+                        headers[key] = val
+                    response = urllib.response.addinfourl(io.BytesIO(body), headers, req.full_url, code)
+                    response.msg = "OK" if code == 200 else "Found"
+                    return response
+
+            def build(*handlers):
+                return real_build_opener(*handlers, FakeHTTPSHandler())
+
+            return build
+
+        with mock.patch("urllib.request.build_opener", side_effect=fake_build_with(302, b"", [("Location", "https://evil.example/")])):
+            with self.assertRaisesRegex(CHECK.CheckError, "Unexpected redirect"):
+                CHECK.http_get(CHECK.VERSION_URL)
+
+        exact = b"x" * CHECK.MAX_RESPONSE_BYTES
+        with mock.patch("urllib.request.build_opener", side_effect=fake_build_with(200, exact)):
+            self.assertEqual(CHECK.http_get(CHECK.VERSION_URL), exact)
+            self.assertEqual(observed["user_agent"], CHECK.USER_AGENT)
+            self.assertEqual(observed["timeout"], CHECK.TIMEOUT)
+
+        oversized = b"x" * (CHECK.MAX_RESPONSE_BYTES + 1)
+        with mock.patch("urllib.request.build_opener", side_effect=fake_build_with(200, oversized)):
+            with self.assertRaisesRegex(CHECK.CheckError, "Oversized metadata response"):
+                CHECK.http_get(CHECK.VERSION_URL)
 
 
 if __name__ == "__main__":

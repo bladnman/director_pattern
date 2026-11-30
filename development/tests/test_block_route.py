@@ -225,7 +225,7 @@ class BlockTextTests(unittest.TestCase):
                        'supervise delegated work, evaluate a return, or end a turn with work out',
                        # Revision 3.4: holding or briefing a retro reaches the knowledge card's look-back questions.
                        'look up knowledge, record a correction, close an outcome, or hold or brief a retro',
-                       'as Project Director, begin project work when the check reports update discovery due or unknown; or discuss or plan a Director Pattern update anywhere',
+                       'as Project Director, run a due or unknown daily update check (or once 24h pass), or discuss or plan a Director Pattern update anywhere',
                        'capture the first exact source, or change what Git tracks',
                        'handle a failed check, or change the check command or how this project loads instructions'):
             self.assertIn(phrase, triggers)
@@ -375,19 +375,32 @@ class CardAndManualTests(unittest.TestCase):
         for phrase in ('Before planning any Director Pattern update, in this or another project, read [UPDATES](../UPDATES.md) completely',
                        "another installation is updated only by its own project's Director",
                        "Never patch another installation's files from outside.",
-                       "the startup check's `update_check` value is `due`",
-                       "on `unknown`, run the command once in the conversation",
+                       "the startup check's `update_check` value is `due` or `unknown` (and on a later turn in a long session once `next_check_at` or 24 hours passes), run the check once before replying—**including on a greeting or discussion**—so the first reply of the day can include any update notice right away.",
+                       "passing the `--receipt` path from the project section's `Update check` line, or when none is listed, the `--receipt` path from its `Check command` line",
                        "You are this project's Project Director. The user asks: update director pattern.",
                        'The one-time move to the AGENTS.md block is never started unattended: ask the owner first.'):
             self.assertIn(phrase, updates)
 
     def test_update_card_repeats_the_exact_notify_sentence(self):
-        # Drift guard: the card restates part of UPDATES.md and the helper's own message.
-        sentence = '**A new Director Pattern is available. Say “update director pattern” to install it.**'
-        self.assertIn(sentence, flat((PAYLOAD / 'cards/update-check.md').read_text()))
-        self.assertIn(sentence, flat((PAYLOAD / 'UPDATES.md').read_text()))
-        self.assertIn('A new Director Pattern is available. Say “update director pattern” to install it.',
-                      (PAYLOAD / 'update_check.py').read_text())
+        # Drift guard: the card, both UPDATES guides, README-v1, and update_check.format_notice agree on the notice.
+        recorded = '**Director Pattern <new> is available (you have <current>). Say "update director pattern" to update.**'
+        unrecorded = '**Director Pattern <new> is available (current version unrecorded). Say "update director pattern" to update.**'
+        for path in (PAYLOAD / 'cards/update-check.md', PAYLOAD / 'UPDATES.md',
+                     ROOT / 'pattern/engine/references/UPDATES.md', ROOT / 'pattern/README-v1.md'):
+            text = flat(path.read_text())
+            self.assertIn(recorded, text, path.name)
+            if path.name == 'README-v1.md':
+                self.assertIn('(current version unrecorded)', text)
+            else:
+                self.assertIn(unrecorded, text, path.name)
+            self.assertNotIn('A new Director Pattern is available', text, path.name)
+        spec = importlib.util.spec_from_file_location('block_route_update_check', PAYLOAD / 'update_check.py')
+        updater = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(updater)
+        self.assertEqual(updater.format_notice('3.12', '3.13'),
+                         'Director Pattern 3.13 is available (you have 3.12). Say "update director pattern" to update.')
+        self.assertEqual(updater.format_notice(None, '3.13'),
+                         'Director Pattern 3.13 is available (current version unrecorded). Say "update director pattern" to update.')
         card = (PAYLOAD / 'cards/update-check.md').read_text()
         for phrase in ('“always update director pattern”', '“notify me instead”', '“stop checking for updates”'):
             self.assertIn(phrase, card)
@@ -891,7 +904,7 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_3_10_paragraph_says_people_update_to_get_the_latest_version(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn('(now 3.12)', readme)
+        self.assertIn('(now 3.13)', readme)
         para = readme[readme.index('Revision 3.10'):readme.index('Revision 3.11')]
         for phrase in ('says that people update to get the latest version, not to test the pattern.',
                        "A project's update to a published revision is finished when its quick checks pass:",
@@ -933,7 +946,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.12')
+        self.assertEqual(receipt['starter_revision'], '3.13')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -1280,6 +1293,82 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue((STARTER / 'agents/block.md').is_file() and (STARTER / 'agents/project-section.md').is_file())
         for stale in ('over-cap', 'stay within', 'must stay within 8,000', '24 KiB'):
             self.assertNotIn(stale, updates)
+
+
+class UpdateDiscoveryRevision313Tests(unittest.TestCase):
+    """Revision 3.13 wording and routing pins: active first-turn check (including greetings/discussion),
+    24h re-check in long sessions, active --receipt lookup from project section, and Cloudflare + non-API
+    GitHub metadata discovery. Static text checks only; live host uptake remains unverified."""
+
+    def setUp(self):
+        self.block = flat(installer.BLOCK)
+        self.card = flat((PAYLOAD / 'cards/update-check.md').read_text())
+        self.updates = flat((PAYLOAD / 'UPDATES.md').read_text())
+        self.engine_updates = flat((ROOT / 'pattern/engine/references/UPDATES.md').read_text())
+        self.readme = flat((STARTER / 'README.md').read_text())
+
+    def test_block_check_paragraph_and_table_route_first_turn_and_24h_checks(self):
+        check = self.block[self.block.index('**🎬 and the check (Project Director only).**'):self.block.index('**Recovery (Directors only).**')]
+        trigger = ('When the check reports update_check as due or unknown (and on a later turn once 24 hours pass since '
+                   'the last check), read cards/update-check.md and run the update check once—even on a greeting—so your '
+                   'reply includes any update notice.')
+        self.assertEqual(check.count(trigger), 1)
+        self.assertLess(check.index('after any first-use step it lists.'), check.index(trigger))
+        self.assertLess(check.index(trigger), check.index('If it reports evidence_matched'))
+        self.assertIn('| as Project Director, run a due or unknown daily update check (or once 24h pass), '
+                      'or discuss or plan a Director Pattern update anywhere | cards/update-check.md; before planning, all of UPDATES.md |',
+                      self.block)
+
+    def test_update_check_card_pins_first_turn_24h_and_project_section_receipt_lookup(self):
+        for phrase in (
+            "the startup check's `update_check` value is `due` or `unknown` (and on a later turn in a long session once `next_check_at` or 24 hours passes), run the check once before replying—**including on a greeting or discussion**—so the first reply of the day can include any update notice right away.",
+            "passing the `--receipt` path from the project section's `Update check` line, or when none is listed, the `--receipt` path from its `Check command` line (for example `.director/install.json` on a fresh starter install, or `.director/receipts/update-...` after an update); never guess a receipt by filename or date:",
+            'python3 .director/update_check.py --root .director check --receipt <receipt-from-project-section>',
+            'https://director.metal-sole.com/version.json',
+            'automatic GitHub non-API fallback',
+            'do not repeat it on later turns within that 24h window',
+        ):
+            self.assertEqual(self.card.lower().count(phrase.lower()), 1, phrase)
+
+    def test_updates_guides_and_starter_readme_pin_3_13_discovery_and_metadata_contract(self):
+        for guide in (self.updates, self.engine_updates):
+            for phrase in (
+                'https://director.metal-sole.com/version.json',
+                'https://github.com/bladnman/director_pattern/info/refs?service=git-upload-pack',
+                'https://raw.githubusercontent.com/bladnman/director_pattern/<upstream_sha>/pattern/starter/manifest.json',
+                'zero `api.github.com` calls',
+                '`site/`-only and `development/`-only commits on `main` leave `starter_revision` unchanged and report `current`, staying quiet.',
+                'alerts with `(current version unrecorded)` until the next update records it.',
+                '`integration.technical_receipt` or matching `install.json`',
+                '`metadata_source` (`cloudflare`, `github-git`, or `github-raw`)',
+            ):
+                self.assertIn(phrase, guide, phrase)
+        self.assertIn("Pass the `--receipt` path from the project section's `Update check` line, or when none is listed, the `--receipt` path from its `Check command` line",
+                      self.updates)
+        self.assertIn('never select or guess a receipt by filename, timestamp, or directory order', self.updates)
+        self.assertIn("Supply PROJECT's **exact authoritative receipt pointer**", self.engine_updates)
+        self.assertIn('runs a tiny metadata check on the first turn of an active session when due or unknown (including greetings and discussion) and once 24 hours pass in a long session',
+                      self.updates)
+        self.assertIn('Revision 3.13 moves daily update discovery off GitHub\'s rate-limited API and runs a due or unknown check before the first reply, including on a greeting or discussion.',
+                      self.readme)
+
+    def test_stale_3_12_discovery_and_github_api_strings_are_absent_from_shipped_files(self):
+        texts = [STARTER / 'agents/block.md', STARTER / 'README.md', ROOT / 'pattern/README.md',
+                 ROOT / 'pattern/README-v1.md', ROOT / 'pattern/engine/references/UPDATES.md']
+        texts += sorted(PAYLOAD.glob('*.md')) + sorted((PAYLOAD / 'cards').glob('*.md'))
+        stale = (
+            'https://api.github.com',
+            'A new Director Pattern is available',
+            'answer greeting-only requests without network',
+            'A greeting or discussion never triggers it',
+            'at most three bounded metadata reads',
+            'never pick the newest receipt',
+            'begin project work when the check reports update discovery due or unknown',
+        )
+        for path in texts:
+            content = flat(path.read_text(encoding='utf-8'))
+            for phrase in stale:
+                self.assertNotIn(phrase, content, (path.relative_to(ROOT).as_posix(), phrase))
 
 
 if __name__ == '__main__':

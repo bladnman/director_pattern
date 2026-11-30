@@ -230,6 +230,47 @@ class StartupCheckTests(unittest.TestCase):
         (self.root/'update-policy.json').unlink();(self.root/'.update-check.json').write_text('{not json')
         self.assertEqual(self.run_check()['update_check'],'unknown')
 
+    def test_update_discovery_prompt_in_next_matches_due_unknown_not_due_and_off(self):
+        cache_path = self.root / '.update-check.json'
+        policy_path = self.root / 'update-policy.json'
+        due_prompt = 'Update discovery is due: read .director/cards/update-check.md and run the update check once.'
+        unknown_prompt = 'Update discovery is unknown: read .director/cards/update-check.md and run the update check once.'
+        # Missing cache -> due.
+        cache_path.unlink(missing_ok=True)
+        policy_path.unlink(missing_ok=True)
+        due = self.run_check()
+        self.assertEqual(due['update_check'], 'due')
+        self.assertIn(due_prompt, due['next'])
+        self.assertIn('Recovery steps in the AGENTS.md Director block', due['next'])
+        # Corrupt or non-numeric last_attempt -> unknown.
+        for bad in ('{not json', json.dumps({'schema_version': 1, 'last_attempt': 'yesterday'})):
+            cache_path.write_text(bad)
+            unknown = self.run_check()
+            self.assertEqual(unknown['update_check'], 'unknown')
+            self.assertIn(unknown_prompt, unknown['next'])
+        # Symlink cache -> unknown.
+        cache_path.unlink()
+        outside = Path(self.temp.name) / 'outside-cache.json'
+        outside.write_text(json.dumps({'schema_version': 1, 'last_attempt': time.time()}))
+        cache_path.symlink_to(outside)
+        symlink_unknown = self.run_check()
+        self.assertEqual(symlink_unknown['update_check'], 'unknown')
+        self.assertIn(unknown_prompt, symlink_unknown['next'])
+        cache_path.unlink()
+        # Recent attempt -> not_due, no update-check prompt in next.
+        cache_path.write_text(json.dumps({'schema_version': 1, 'last_attempt': time.time() - 10}))
+        not_due = self.run_check()
+        self.assertEqual(not_due['update_check'], 'not_due')
+        self.assertNotIn('Update discovery is', not_due['next'])
+        self.assertNotIn('update-check.md', not_due['next'])
+        # Policy off -> off, no update-check prompt in next even when stale.
+        cache_path.write_text(json.dumps({'schema_version': 1, 'last_attempt': time.time() - 90000}))
+        policy_path.write_text(json.dumps({'schema_version': 1, 'mode': 'off'}))
+        off = self.run_check()
+        self.assertEqual(off['update_check'], 'off')
+        self.assertNotIn('Update discovery is', off['next'])
+        self.assertNotIn('update-check.md', off['next'])
+
     def test_claude_entrypoint_that_only_imports_agents_passes_with_one_marked_block(self):
         # November 9 update layout: CLAUDE.md is exactly the import, AGENTS.md holds the only block.
         claude=self.project/'CLAUDE.md';claude.write_text('@AGENTS.md\n')

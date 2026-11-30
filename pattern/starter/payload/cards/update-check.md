@@ -15,15 +15,15 @@ During active sessions arrange due daily metadata discovery and
 honor notify/automatic/off preferences under [UPDATES.md](../UPDATES.md); do not add a
 checking actor, daemon or claim an unexecuted check/update.
 
-- When: the startup check's `update_check` value is `due` (no attempt recorded in the last 24 hours) and you begin project work. A greeting or discussion never triggers it, and it never delays the first reply. `not_due` and `off` need no action; on `unknown`, run the command once in the conversation.
-- Run it yourself or through a supported background route, with this project's exact accepted receipt (a fresh install uses `.director/install.json`); never pick the newest receipt by name or date:
+- When: the startup check's `update_check` value is `due` or `unknown` (and on a later turn in a long session once `next_check_at` or 24 hours passes), run the check once before replying—**including on a greeting or discussion**—so the first reply of the day can include any update notice right away. `not_due` and `off` need no action.
+- Run it yourself or through a supported background route, passing the `--receipt` path from the project section's `Update check` line, or when none is listed, the `--receipt` path from its `Check command` line (for example `.director/install.json` on a fresh starter install, or `.director/receipts/update-...` after an update); never guess a receipt by filename or date:
 
 ```sh
-python3 .director/update_check.py --root .director check --receipt .director/install.json
+python3 .director/update_check.py --root .director check --receipt <receipt-from-project-section>
 ```
 
-- It makes at most three bounded metadata reads, fetches and runs no code, and throttles itself: `throttled`, `current`, `off` and `busy` need no action. Keep its `next_check_at` in view so later turns skip it.
-- `available` with `action: "notify"`: tell the user once, exactly: **A new Director Pattern is available. Say “update director pattern” to install it.** Do not repeat it on later turns.
+- It does a fast bounded metadata read (`https://director.metal-sole.com/version.json` with automatic GitHub non-API fallback, ~4s timeout, zero code execution) and throttles itself: `throttled`, `current`, `off` and `busy` need no action. Keep its `next_check_at` in view so later turns skip it.
+- `available` with `action: "notify"`: tell the user once using the helper's `message`: **Director Pattern <new> is available (you have <current>). Say "update director pattern" to update.** (When the local receipt predates `starter_revision`, `<current>` renders as `current version unrecorded`: **Director Pattern <new> is available (current version unrecorded). Say "update director pattern" to update.**) Do not repeat it on later turns within that 24h window.
 - `available` with `action: "request_safe_update"`: the user chose automatic. That is a pending safe update, not an applied one: read all of UPDATES.md, then run its protocol at the pinned `upstream_sha`. The one-time move to the AGENTS.md block is never started unattended: ask the owner first.
 - `error`: note it once; do not retry each turn or delay the user's work. If the runtime or network is unavailable, say so; never claim a check that did not run.
 - Preferences, saved with the same helper's `set-policy` and the user's source reference: “always update director pattern” saves **automatic** (standing authorization, no extra confirmation); “notify me instead” saves **notify**; “stop checking for updates” saves **off**. A later explicit update request still works with checks off.

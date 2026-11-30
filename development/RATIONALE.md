@@ -1,6 +1,6 @@
 # Why the Director Pattern has this shape
 
-Living design rationale · updated November 21, 2026. This repository authors a
+Living design rationale · updated November 30, 2026. This repository authors a
 candidate pattern; it has not automatically adopted or installed that pattern.
 This document explains the current reasoning, tradeoffs, and revisit triggers.
 It is not an activity log or a claim that every design direction is approved.
@@ -122,6 +122,23 @@ records it: fresh host trials become the maintainers' work on published revision
 their own installation, and the receipt-before-trials rule of November 11 and 13 is
 superseded. It is implemented as wording in starter revision 3.10, pinned by
 `UserUpdatesFinishOnChecksNovember15Tests`, and published on `main` with this change.
+
+On November 30, 2026, after observing that daily update discovery rarely fired in
+live sessions, hit GitHub's unauthenticated API rate limit, omitted version numbers,
+and guessed `.director/install.json`, the maintainer moved due or unknown discovery
+onto an active startup and 24-hour trigger (even on greetings and discussion), removed
+all `api.github.com` calls in favor of `https://director.metal-sole.com/version.json`
+with a non-API GitHub `info/refs` and SHA-pinned `raw.githubusercontent.com` fallback,
+and switched comparison and user notices to `starter_revision` using the project
+section's explicit `--receipt`. The entries under
+[R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state) and
+[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
+record the supersessions of November 1's greeting-only deferral and October 23's
+GitHub API tree check and versionless notify string. Implemented in the working tree as starter revision 3.13, `site/` (`src/worker.mjs`
+and `wrangler.jsonc`), and `development/tests/`. Both local suites pass (`site/`
+`17/17` mocked; `development/tests/` `318` tests), while publication on `main`, live
+Cloudflare Worker deployment, the private-workspace `3.13` update, and fresh-session
+maintainer trials remain pending.
 
 ## R1 — One accountable conversation, without a forced organization
 
@@ -1377,6 +1394,24 @@ if selections feel forced, categories harden into authority signals, or rotation
 and late-report protection diverge across owners.
 
 ## R10 — Assign roles explicitly; preserve project ownership across entry routes
+
+**November 30 — active daily update-check trigger in the standing block
+(cross-reference; starter revision 3.13):**
+[R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state)
+(November 30) supersedes November 1's greeting-only network deferral because leaving
+daily discovery behind a passive `"begin project work"` table row kept it from running
+reliably in live sessions. On the block route,
+[agents/block.md](../pattern/starter/agents/block.md) adds one sentence to
+`**🎬 and the check (Project Director only).**` ("When the check reports update_check
+as due or unknown (and on a later turn once 24 hours pass since the last check), read
+cards/update-check.md and run the update check once—even on a greeting—so your reply
+includes any update notice.") and updates `Reading` table row 5 to `"as Project
+Director, run a due or unknown daily update check (or once 24h pass), or discuss or
+plan a Director Pattern update anywhere"`. `pattern/starter/agents/block.md` measures
+8,663 bytes (within the 10,000-byte authoring alarm and near the 8,000-byte target),
+and `pattern/starter/payload/cards/update-check.md` measures 3,761 bytes (within its
+6,500-byte card authoring budget). See R11 (November 30) for the full disposition,
+regression oracles, and pending verification gates.
 
 **November 15 — the agent that starts a session names a worker one (starter revision
 3.9; handles the cost recorded for 3.8 in the entry below):** Starter 3.8 made any
@@ -2691,6 +2726,191 @@ correction establishes universal host compliance.
 
 ## R11 — Update from a pinned public source without replacing project state
 
+**November 30 — run due daily discovery automatically on startup, replace GitHub API
+calls with `director.metal-sole.com/version.json` and non-API fallback, and compare
+`starter_revision` (starter revision 3.13; supersedes R11's November 1 greeting-only
+deferral and October 23 `api.github.com` ref/tree comparison and versionless notify
+string):** In live projects, daily update discovery did not run reliably by default.
+Six causes converged:
+
+1. *No active trigger in standing startup:* [agents/block.md](../pattern/starter/agents/block.md)
+   (`**🎬 and the check (Project Director only).**` and `**Every turn (Directors
+   only):**`) and [startup_check.py](../pattern/starter/payload/startup_check.py)'s
+   `next` field gave no active prompt when `update_check` was `due` (or `unknown`),
+   leaving discovery behind a passive `Reading` table row gated on `"begin project work"`.
+2. *Expanded greeting/discussion deferral without carry-forward:*
+   [cards/update-check.md](../pattern/starter/payload/cards/update-check.md) widened
+   November 1's greeting-only deferral into skipping both greetings and discussion
+   without carrying `due` forward across turns.
+3. *Multi-day session blind spot:* long-running sessions that crossed the rolling
+   24-hour `next_check_at` boundary without a break received no prompt to re-check.
+4. *Hardcoded receipt path:* `cards/update-check.md` hardcoded
+   `--receipt .director/install.json` instead of reading the active `--receipt` from the
+   project section (`Update check` or `Check command`), failing or comparing against a
+   stale install SHA after a project's first update.
+5. *Versionless static notice:* `update_check.py` emitted a fixed string without
+   reading `starter_revision`, giving users no installed-versus-incoming version cue.
+6. *GitHub API rate limits cached as errors:* `update_check.py` made 2–3
+   unauthenticated `api.github.com` requests per check (`git/ref/heads/main` and
+   `git/trees/<sha>`), hitting GitHub's 60 requests/hour per-IP rate limit and caching
+   HTTP 403 failures for 24 hours.
+
+**Dated supersessions and design-intent dispositions.**
+
+- **Active startup and 24-hour discovery trigger (supersedes R11 November 1
+  greeting-only network deferral).** *Prior purpose:* keep greeting-only first replies
+  fast and local rather than waiting on an 8-second network call. *Disposition:*
+  `startup_check.py` remains strictly local and read-only (`update_discovery` still
+  reads only `update-policy.json` and `.update-check.json`), and now appends
+  `' Update discovery is {discovery}: read .director/cards/update-check.md and run the update check once.'`
+  to `next` whenever `update_check` is `due` or `unknown`. In
+  [agents/block.md](../pattern/starter/agents/block.md), `🎬 and the check` and
+  `Reading` row 5—paired with `cards/update-check.md` and starter
+  [UPDATES](../pattern/starter/payload/UPDATES.md#daily-discovery-and-project-preference)—have
+  the Project Director read `cards/update-check.md` and run `update_check.py` once
+  before replying (including on a greeting or discussion) when `update_check` is `due`
+  or `unknown`, and on a later turn once `next_check_at` / 24 hours pass in a long
+  session (`not_due` and `off` take no action). If it cannot run yet, the Director
+  retains the due check in context and runs it at the next opportunity. *Tradeoff:* a
+  due first greeting or discussion turn pays one local script invocation and at most a
+  4-second per-read HTTPS check so the first reply of the day includes any update
+  notice immediately, while offline or blocked environments fail closed quickly once per
+  24-hour window (`last_attempt` reservation). Cross-referenced under
+  [R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
+  (November 30).
+- **Explicit receipt pointer from the project section.** `cards/update-check.md` and
+  starter `UPDATES.md` pass `--receipt` from the project section's `Update check` line
+  or, when none is listed, from its `Check command` line (such as `.director/install.json`
+  on a fresh starter install or `.director/receipts/update-...` after an update), never
+  guessing by filename or date; starter `UPDATES.md` ("Move to the AGENTS.md block"
+  step 6 and "Update an installed block" step 3) also keeps any `update-check`
+  command aligned alongside the check command.
+- **Cloudflare primary `/version.json`, GitHub non-API fallback, `starter_revision`
+  comparison, and versioned notice (supersedes R11 October 23 `api.github.com`
+  ref/tree comparison and static versionless notify string).** *Prior purpose:* detect
+  `pattern/` changes without executing code, keep `site/`-only commits quiet, and emit
+  a fixed notify prompt. *Disposition:* `update_check.py` (byte-identical across
+  [starter payload](../pattern/starter/payload/update_check.py) and
+  [engine tools](../pattern/engine/tools/update_check.py), with
+  [pattern/tools/update_check.py](../pattern/tools/update_check.py) delegating there)
+  removes `api.github.com` completely. All HTTPS reads use HTTPS-only URLs, `NoRedirect`,
+  a 4-second per-read timeout (`TIMEOUT = 4`), a `65,536`-byte cap (`MAX_RESPONSE_BYTES`),
+  and zero code execution:
+  1. *Primary (1 request, `metadata_source: "cloudflare"`):*
+     `https://director.metal-sole.com/version.json`, served dynamically by the
+     `director-pattern-site` Cloudflare Worker ([worker.mjs](../site/src/worker.mjs) and
+     [wrangler.jsonc](../site/wrangler.jsonc) `run_worker_first: ["/", "/version.json"]`,
+     kept out of static `dist/`). On an edge cache miss, the Worker reads GitHub's
+     non-API smart-HTTP `info/refs?service=git-upload-pack` (`refs/heads/main` 40-hex
+     SHA) and SHA-pinned `https://raw.githubusercontent.com/bladnman/director_pattern/<source_sha>/pattern/starter/manifest.json`
+     (4s timeout, `<= 65,536` bytes, validating `format: "director-flat-starter"`,
+     numeric `starter_version`, and safe `starter_revision`), returning JSON
+     (`schema_version: 1`, `source`, `source_sha`, `starter_version`,
+     `starter_revision`) cached at the edge for 60 seconds (`Cache-Control: public,
+     max-age=60, s-maxage=60`; `405` on disallowed methods; non-cached `502` `no-store`
+     on upstream or validation failures). Deployed once, future `main` pushes update
+     `/version.json` automatically without CI secrets or `site/` redeploys.
+  2. *Automatic fallback:* if `/version.json` fails, times out, or returns an unexpected
+     schema or source, `update_check.py` falls back automatically to those same two
+     non-API GitHub endpoints directly: smart-HTTP `info/refs?service=git-upload-pack`
+     pkt-line parsing (returning `current` in that single request as `github-git` when
+     `upstream_sha == previous` and `current_revision` is recorded), or otherwise reading
+     SHA-pinned `raw.githubusercontent.com/.../pattern/starter/manifest.json`
+     (`github-raw`).
+  *Comparison and revision resolution:* `check` compares `starter_revision`
+  ([manifest.json](../pattern/starter/manifest.json), bumped on every starter change per
+  [AGENTS.md](../AGENTS.md)) when `installed_revision` finds one—keeping `site/`-only
+  and `development/`-only pushes on `main` quiet (`current`). When `main_sha == previous`,
+  it is always `current`. When an older or `RECEIPT_setup.json` receipt lacks
+  `starter_revision` and `main_sha != previous`, it alerts on SHA inequality with
+  `(current version unrecorded)` until the next update records it. `installed_revision`
+  resolves direct `starter_revision`, safe relative inside-`.director`
+  `integration.technical_receipt` pointers (no absolute path, no `..`, no symlinks), and
+  `source.sha`-matched `install.json`. The notify message is
+  `Director Pattern <new> is available (you have <current>). Say "update director pattern" to update.`
+  (or `(current version unrecorded)` when absent), synced across `update_check.py`,
+  `cards/update-check.md`, starter and engine `UPDATES.md`, and
+  [README-v1.md](../pattern/README-v1.md).
+  *Tradeoff:* comparing `starter_revision` instead of a `pattern/` Git tree SHA removes
+  all `api.github.com` dependencies and keeps non-package commits quiet, at the cost
+  that any published change under `pattern/` whose maintainer forgets to bump
+  `starter_revision` in `pattern/starter/manifest.json` will stay quiet for installations
+  that already record a revision (making the existing `AGENTS.md` bump rule the active
+  freshness guard). Before the Cloudflare Worker is deployed (or during an edge
+  outage), clients fall back after at most one 4-second read to GitHub's non-API
+  endpoints rather than failing; unlike October 23's API tree bootstrap, pre-revision
+  receipts alert once on any newer `main` commit instead of querying `api.github.com`
+  for their historical tree SHA.
+
+**What does not change.** Rolling 24-hour `last_attempt` throttling (including failures
+and interrupted checks), `.update-check.lock` nonblocking locking, atomic JSON writes,
+`notify`/`automatic`/`off` preferences in `update-policy.json`, fail-closed checks on
+corrupt cache/policy/symlinks/redirects/non-HTTPS URLs, no unattended block moves, no
+code execution or payload downloads by `update_check.py`, and `startup_check.py` staying
+local and read-only.
+
+**Regression cases and concrete oracles:**
+- *Startup active trigger and 24-hour long-session re-check:* `startup_check.py`
+  returns `update_check: "due"` or `"unknown"` and appends the `cards/update-check.md`
+  prompt to `next` without writes or network
+  (`test_update_discovery_prompt_in_next_matches_due_unknown_not_due_and_off` in
+  `test_startup_check.py`, alongside `test_update_discovery_hint_reads_only_the_local_cache`);
+  `block.md` (`🎬 and the check`, `Reading` row 5), `cards/update-check.md`, and
+  `UPDATES.md` run `update_check.py` once before replying even on a greeting or
+  discussion and re-check after 24 hours in a long session
+  (`UpdateDiscoveryRevision313Tests.test_block_check_paragraph_and_table_route_first_turn_and_24h_checks`,
+  `test_update_check_card_pins_first_turn_24h_and_project_section_receipt_lookup`,
+  `test_updates_guides_and_starter_readme_pin_3_13_discovery_and_metadata_contract`, and
+  `test_stale_3_12_discovery_and_github_api_strings_are_absent_from_shipped_files` in
+  `test_block_route.py`, plus updated `test_update_card_repeats_the_exact_notify_sentence`).
+- *Explicit `--receipt` and `installed_revision` resolution:* fresh installs read
+  `.director/install.json`; updated installs pass the project section's `--receipt` and
+  resolve direct `starter_revision`, safe `integration.technical_receipt`, or
+  `source.sha`-matched `install.json` while refusing symlinks or escaping paths
+  (`test_receipt_revision_resolution_and_unrecorded_fallback` and
+  `test_only_explicit_receipt_is_used_and_legacy_missing_source_needs_review` in
+  `test_update_check.py`; `test_block_route.py`).
+- *Cloudflare primary, GitHub non-API fallback, and revision comparison:* `/version.json`
+  primary resolves in 1 HTTPS request (`cloudflare`) with zero `api.github.com` calls
+  (`test_cloudflare_primary_returns_versioned_notice_in_one_fetch_and_no_github_api`);
+  primary error/timeout/bad schema falls back cleanly to `info/refs` (`github-git` in
+  1 read on matching SHA, `github-raw` in 2 reads on changed SHA)
+  (`test_github_fallback_handles_primary_failures_and_pkt_line_variants`,
+  `test_parse_git_refs_handles_valid_pkt_lines_and_rejects_malformed_input`, and
+  updated `test_same_commit_is_current_in_one_primary_or_one_fallback_request`);
+  `site/`-only or `development/`-only commits with matching `starter_revision` stay
+  `current` (updated
+  `test_website_only_commit_is_current_even_when_receipt_sha_is_newer_than_last_payload_commit`);
+  older `.update-check.json` caches with or without `pattern_tree_sha` migrate cleanly
+  (`test_pre_3_13_cache_with_or_without_pattern_tree_sha_loads_cleanly`); HTTPS-only,
+  `NoRedirect`, timeout, and `65,536`-byte bounds are enforced
+  (`test_http_get_enforces_https_only_no_redirect_timeout_and_max_bytes`); and
+  throttling, lock contention, and fail-closed invariants hold across `DailyCheckTests`
+  in `test_update_check.py`.
+- *Worker `/version.json` contract (`site/tests/version.test.mjs`):* `wrangler.jsonc`
+  `run_worker_first` routes `/` and `/version.json` to the Worker; `GET`/`HEAD`
+  resolve pkt-line `refs/heads/main` and SHA-pinned `manifest.json` with 60s
+  `caches.default` caching across query/`HEAD` variants; `parseGitUploadPackRefs` rejects
+  malformed/null/duplicate pkt-lines; disallowed methods return `405` without touching
+  upstream or cache; `readBoundedBytes` enforces the `65,536`-byte cap; upstream,
+  timeout, oversized, and malformed failures return uncached `502` `no-store`.
+
+**Status:** Decided by the maintainer and **implemented** in the working tree as starter
+revision `3.13` (`pattern/starter/manifest.json`) across `pattern/starter/`,
+`pattern/engine/`, `pattern/README-v1.md`, `site/` (`src/worker.mjs`,
+`wrangler.jsonc`, `README.md`, `tests/version.test.mjs`), and `development/tests/`.
+**Verified locally (static, local-helper, and mocked-network tests):** `site/tests/`
+passes **17/17** under `node --test tests/*.test.mjs` (offline mocked `upstreamFetch`
+and `caches.default`, plus the 10-file allowlisted `dist/` build excluding
+`/version.json` and private state), and `development/tests/` passes **318 tests** (0
+failures, 0 errors; 11 new `3.13` regression tests plus updated pins across
+`test_update_check.py`, `test_startup_check.py`, `test_block_route.py`,
+`test_behavior_parity.py`, `test_flat_starter.py`, and `test_package.py`). **Pending:**
+publication on `main`, live Cloudflare Worker deployment (`director-pattern-site` to
+`director.metal-sole.com`), private-workspace `3.13` update, and fresh-session
+maintainer trials on `3.13`
+([validation notes](DESIGN_NOTES.md#daily-update-discovery-and-versionjson-starter-313--november-30-2026)).
+
 **November 21 — carry applicable upgrade steps in the incoming package
 (starter revision 3.12).** A project can update directly from its installed pin to
 the latest supported revision. It may never see the release where an older default
@@ -3102,6 +3322,11 @@ next active project-work step. The tradeoff favors a bounded prompt reply over
 immediate refresh; the check remains due, not silently waived. The oracle is a
 greeting with no network followed by observed due discovery on the next work step,
 plus unchanged failure throttle and preference behavior.
+*November 30 addition:* superseded by starter revision 3.13. When `update_check` is
+`due` or `unknown` (or once 24 hours pass in a long session), the Project Director runs
+`update_check.py` once before replying—including on a greeting or discussion—so the
+first reply of the day carries any update notice immediately (`startup_check.py` itself
+remains local and read-only; see R11, November 30).
 
 **October31 starter correction:** These preservation/discovery obligations apply to
 the flat foundation too, through its deferred UPDATES guide and reused deterministic
@@ -3266,6 +3491,12 @@ Corrupt/unknown cache and policy schemas fail closed instead of silently resetti
 are recorded in [DESIGN_NOTES](DESIGN_NOTES.md#daily-update-discovery--october-23-2026).
 They establish helper behavior, not fresh-agent adoption, automatic real-tree
 updates, publication, or a host-independent scheduler.
+*November 30 addition:* superseded in part by starter revision 3.13 (`update_check.py`
+removes `api.github.com` completely in favor of `https://director.metal-sole.com/version.json`
+with non-API GitHub `info/refs` and SHA-pinned `raw.githubusercontent.com` fallback,
+uses a 4-second per-read timeout, compares `starter_revision` rather than the `pattern/`
+Git tree SHA, resolves `installed_revision` across receipts, and emits a revision-aware
+notify string; see R11, November 30).
 
 **Clarified, later October 23 — acceptance and pending trials:** An accepted
 installation, the current conversation's setup check, and a pending behavioral

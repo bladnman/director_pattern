@@ -8,16 +8,24 @@ import math
 import os
 from pathlib import Path
 import re
+import sys
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 
-API = "https://api.github.com/repos/bladnman/director_pattern"
+VERSION_URL = "https://director.metal-sole.com/version.json"
+GIT_REFS_URL = "https://github.com/bladnman/director_pattern/info/refs?service=git-upload-pack"
+RAW_MANIFEST_URL = "https://raw.githubusercontent.com/bladnman/director_pattern/{sha}/pattern/starter/manifest.json"
 SOURCE = "https://github.com/bladnman/director_pattern"
 DAY = 24 * 60 * 60
-MESSAGE = 'A new Director Pattern is available. Say “update director pattern” to install it.'
+TIMEOUT = 4
+MAX_RESPONSE_BYTES = 65_536
+USER_AGENT = "Director-Pattern-update-check"
 MODES = {"notify", "automatic", "off"}
 SHA = re.compile(r"[0-9a-f]{40}\Z")
+REVISION = re.compile(r"[0-9A-Za-z._-]{1,32}\Z")
+PKT_LEN = re.compile(r"[0-9a-fA-F]{4}\Z")
 
 
 class CheckError(ValueError):
@@ -25,12 +33,32 @@ class CheckError(ValueError):
 
 
 def sha(value):
+    """Validate a 40-character lowercase Git SHA."""
     if not isinstance(value, str) or not SHA.fullmatch(value):
         raise CheckError("Expected a full lowercase Git SHA")
     return value
 
 
+def valid_revision(value):
+    """Validate and normalize a starter_revision string."""
+    if not isinstance(value, str):
+        raise CheckError("Expected a starter_revision string")
+    normalized = value.strip()
+    if not REVISION.fullmatch(normalized):
+        raise CheckError("Invalid starter_revision")
+    return normalized
+
+
+def _extract_revision(value):
+    rev = value.get("starter_revision")
+    if not isinstance(rev, str):
+        return None
+    normalized = rev.strip()
+    return normalized if REVISION.fullmatch(normalized) else None
+
+
 def read_json(path, default=None):
+    """Read a bounded JSON object while refusing symlinks."""
     if path.is_symlink():
         raise CheckError(f"Refusing symlink: {path.name}")
     if not path.exists():
@@ -44,6 +72,7 @@ def read_json(path, default=None):
 
 
 def atomic_json(path, value):
+    """Atomically write a JSON object without following symlinks."""
     if path.is_symlink():
         raise CheckError(f"Refusing symlink: {path.name}")
     fd, temporary = tempfile.mkstemp(prefix=".update-check-", suffix=".tmp", dir=path.parent)
@@ -77,6 +106,7 @@ def lock(root):
 
 
 def policy(root):
+    """Read and validate the project-local update policy."""
     value = read_json(root / "update-policy.json", {"schema_version": 1, "mode": "notify"})
     if value.get("schema_version") != 1 or value.get("mode") not in MODES:
         raise CheckError("Unsupported update policy; preserve it for review")
@@ -86,6 +116,7 @@ def policy(root):
 
 
 def set_policy(root, mode, authorization, now=None):
+    """Persist the project-local update policy under the nonblocking lock."""
     if mode not in MODES or not authorization.strip():
         raise CheckError("A supported mode and user-source reference are required")
     with lock(root) as acquired:
@@ -99,42 +130,143 @@ def set_policy(root, mode, authorization, now=None):
         return {"status": "policy_saved", "mode": mode, "action": "none"}
 
 
-def github_json(route):
-    request = urllib.request.Request(API + route, headers={
-        "Accept": "application/vnd.github+json", "User-Agent": "Director-Pattern-update-check",
-        "X-GitHub-Api-Version": "2022-11-28"})
-    # No credentials, retries, redirects to alternate sources, or source-code fetches.
+def http_get(url):
+    """Fetch bounded HTTPS metadata without redirects or credentials."""
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise CheckError("Refusing non-HTTPS metadata URL")
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, request, fp, code, msg, headers, newurl):
-            raise CheckError("Unexpected GitHub redirect")
-    with urllib.request.build_opener(NoRedirect()).open(request, timeout=8) as response:
-        body = response.read(1_000_001)
-        if len(body) > 1_000_000:
-            raise CheckError("Oversized GitHub metadata")
-        value = json.loads(body)
+            raise CheckError("Unexpected redirect")
+
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=TIMEOUT) as response:
+        body = response.read(MAX_RESPONSE_BYTES + 1)
+        if len(body) > MAX_RESPONSE_BYTES:
+            raise CheckError("Oversized metadata response")
+        return body
+
+
+def _bounded_bytes(raw):
+    if isinstance(raw, bytes):
+        data = raw
+    elif isinstance(raw, str):
+        data = raw.encode("utf-8")
+    else:
+        raise CheckError("Unexpected metadata response")
+    if len(data) > MAX_RESPONSE_BYTES:
+        raise CheckError("Oversized metadata response")
+    return data
+
+
+def _fetch_json(getter, url):
+    raw = getter(url)
+    if isinstance(raw, dict):
+        _bounded_bytes(json.dumps(raw))
+        return raw
+    value = json.loads(_bounded_bytes(raw).decode("utf-8"))
     if not isinstance(value, dict):
-        raise CheckError("Unexpected GitHub response")
+        raise CheckError("Unexpected JSON metadata response")
     return value
 
 
-def pattern_tree(commit, fetch):
-    data = fetch("/git/trees/" + sha(commit))
-    if data.get("truncated") or not isinstance(data.get("tree"), list):
-        raise CheckError("Incomplete GitHub tree metadata")
-    entries = [entry for entry in data["tree"] if entry.get("path") == "pattern"]
-    if len(entries) != 1 or entries[0].get("type") != "tree":
-        raise CheckError("Published revision has no unambiguous pattern tree")
-    return sha(entries[0].get("sha"))
+def parse_git_refs(raw):
+    """Extract refs/heads/main SHA from a Git smart-HTTP pkt-line response."""
+    data = _bounded_bytes(raw)
+    pos = 0
+    main_sha = None
+    while pos < len(data):
+        if pos + 4 > len(data):
+            raise CheckError("Truncated Git pkt-line header")
+        header = data[pos:pos + 4].decode("ascii")
+        if not PKT_LEN.fullmatch(header):
+            raise CheckError("Invalid Git pkt-line header")
+        pos += 4
+        if header in ("0000", "0001", "0002"):
+            continue
+        length = int(header, 16)
+        if length < 4 or pos + (length - 4) > len(data):
+            raise CheckError("Truncated or invalid Git pkt-line record")
+        payload = data[pos:pos + length - 4]
+        pos += length - 4
+        if payload.startswith(b"#"):
+            continue
+        line = payload.split(b"\x00", 1)[0].rstrip(b"\r\n").decode("utf-8")
+        parts = line.split(" ")
+        if len(parts) == 2 and parts[1] == "refs/heads/main":
+            parsed_sha = sha(parts[0])
+            if main_sha is not None and main_sha != parsed_sha:
+                raise CheckError("Conflicting refs/heads/main entries")
+            main_sha = parsed_sha
+    if main_sha is None:
+        raise CheckError("Missing refs/heads/main in Git refs")
+    return main_sha
+
+
+def discover_upstream(previous_sha, current_revision, http_get=http_get):
+    """Resolve upstream main SHA and starter_revision with Cloudflare primary and GitHub fallback."""
+    try:
+        primary = _fetch_json(http_get, VERSION_URL)
+        if type(primary.get("schema_version")) is not int or primary["schema_version"] != 1:
+            raise CheckError("Unsupported version metadata schema")
+        source = primary.get("source")
+        if not isinstance(source, str) or source.rstrip("/") != SOURCE:
+            raise CheckError("Unexpected version metadata source")
+        main_sha = sha(primary.get("source_sha"))
+        upstream_rev = valid_revision(primary.get("starter_revision"))
+        return main_sha, upstream_rev, "cloudflare"
+    except (CheckError, OSError, ValueError):
+        pass
+    main_sha = parse_git_refs(http_get(GIT_REFS_URL))
+    if main_sha == previous_sha and current_revision is not None:
+        return main_sha, current_revision, "github-git"
+    manifest = _fetch_json(http_get, RAW_MANIFEST_URL.format(sha=main_sha))
+    if manifest.get("format") != "director-flat-starter":
+        raise CheckError("Unexpected upstream starter manifest format")
+    upstream_rev = valid_revision(manifest.get("starter_revision"))
+    return main_sha, upstream_rev, "github-raw"
+
+
+def format_notice(current_revision, upstream_revision):
+    """Format the user-facing update notice for notify mode."""
+    if current_revision is not None:
+        return (f'Director Pattern {upstream_revision} is available '
+                f'(you have {current_revision}). Say "update director pattern" to update.')
+    return (f'Director Pattern {upstream_revision} is available '
+            f'(current version unrecorded). Say "update director pattern" to update.')
+
+
+def _normalize_absolute(path):
+    normalized = Path(os.path.abspath(path))
+    if sys.platform == "darwin":
+        for alias in ("/tmp", "/var", "/etc"):
+            if str(normalized).startswith(alias + "/") and os.path.realpath(alias) == "/private" + alias:
+                normalized = Path("/private" + str(normalized))
+                break
+    return normalized
+
+
+def _resolve_root_path(root, raw_path, label="Receipt"):
+    root = Path(root).resolve(strict=True)
+    raw = Path(raw_path)
+    path = _normalize_absolute(raw) if raw.is_absolute() else _normalize_absolute(root.parent / raw)
+    if not path.resolve().is_relative_to(root):
+        raise CheckError(f"{label} must be inside this installation")
+    if path.is_symlink():
+        raise CheckError(f"Refusing symlink: {path.name}")
+    cur = path
+    while cur != root and cur.is_relative_to(root):
+        if cur.is_symlink():
+            raise CheckError(f"Refusing symlink: {cur.name}")
+        cur = cur.parent
+    return path
 
 
 def installed_source(root, receipt_path):
-    # The Director supplies PROJECT's exact current pointer. No newest-file guesses.
-    receipt = Path(receipt_path)
-    if not receipt.is_absolute():
-        receipt = root.parent / receipt
-    receipt = receipt.absolute()
-    if not receipt.resolve().is_relative_to(root.resolve()):
-        raise CheckError("Receipt must be inside this installation")
+    """Validate and return the installed receipt's published source SHA and optional tree SHA."""
+    # The Director supplies the project section's exact current pointer. No newest-file guesses.
+    receipt = _resolve_root_path(root, receipt_path, "Receipt")
     value = read_json(receipt)
     if value is None:
         raise CheckError("Installed receipt is missing; review PROJECT's pointer")
@@ -150,11 +282,56 @@ def installed_source(root, receipt_path):
     return revision, tree
 
 
-def check(root, receipt_path, *, now=None, fetch=github_json):
+def installed_revision(root, receipt_path):
+    """Resolve the installed starter_revision from the receipt, technical receipt, or install.json."""
+    root = Path(root).resolve(strict=True)
+    receipt = _resolve_root_path(root, receipt_path, "Receipt")
+    value = read_json(receipt)
+    if value is None:
+        raise CheckError("Installed receipt is missing; review PROJECT's pointer")
+    rev = _extract_revision(value)
+    if rev is not None:
+        return rev
+    integration = value.get("integration")
+    if isinstance(integration, dict) and isinstance(integration.get("technical_receipt"), str):
+        rel = integration["technical_receipt"]
+        rel_path = Path(rel)
+        if not rel.strip() or rel_path.is_absolute() or ".." in rel_path.parts:
+            raise CheckError("Technical receipt must be a safe relative path inside this installation")
+        for candidate in (root / rel_path, root.parent / rel_path):
+            if candidate.is_symlink():
+                raise CheckError(f"Refusing symlink: {candidate.name}")
+            if candidate.exists():
+                resolved_candidate = _resolve_root_path(root, candidate, "Technical receipt")
+                tech = read_json(resolved_candidate)
+                if tech is not None:
+                    rev = _extract_revision(tech)
+                    if rev is not None:
+                        return rev
+                break
+    source = value.get("source")
+    previous_sha = source.get("sha") if isinstance(source, dict) else None
+    install_path = root / "install.json"
+    if install_path.is_symlink():
+        raise CheckError("Refusing symlink: install.json")
+    if install_path.exists() and isinstance(previous_sha, str):
+        install_value = read_json(install_path)
+        if install_value is not None:
+            install_source = install_value.get("source")
+            if isinstance(install_source, dict) and install_source.get("sha") == previous_sha:
+                rev = _extract_revision(install_value)
+                if rev is not None:
+                    return rev
+    return None
+
+
+def check(root, receipt_path, *, now=None, fetch=None):
+    """Run the rolling 24-hour update discovery check and return a bounded JSON-ready dict."""
     root = Path(root).resolve(strict=True)
     now = time.time() if now is None else now
     if not isinstance(now, (int, float)) or not math.isfinite(now) or now < 0:
         raise CheckError("Invalid current time")
+    getter = http_get if fetch is None else fetch
     with lock(root) as acquired:
         if not acquired:
             return {"status": "busy", "action": "none"}
@@ -168,7 +345,8 @@ def check(root, receipt_path, *, now=None, fetch=github_json):
                 if not isinstance(baseline, dict):
                     raise CheckError("Invalid cached baseline; preserve cache for review")
                 sha(baseline.get("source_sha"))
-                sha(baseline.get("pattern_tree_sha"))
+                if "pattern_tree_sha" in baseline:
+                    sha(baseline.get("pattern_tree_sha"))
             last = cache.get("last_attempt")
             if last is not None:
                 if not isinstance(last, (int, float)) or not math.isfinite(last) or last < 0:
@@ -182,25 +360,32 @@ def check(root, receipt_path, *, now=None, fetch=github_json):
             # Persist before network/receipt work; interruption/failure also consumes this window.
             cache.update(last_attempt=now, result="checking")
             atomic_json(root / ".update-check.json", cache)
-            previous, baseline_tree = installed_source(root, receipt_path)
-            main = sha(fetch("/git/ref/heads/main").get("object", {}).get("sha"))
-            incoming_tree = pattern_tree(main, fetch)
-            if baseline_tree is None:
-                saved = cache.get("baseline", {})
-                if isinstance(saved, dict) and saved.get("source_sha") == previous:
-                    baseline_tree = sha(saved.get("pattern_tree_sha"))
-                else:
-                    baseline_tree = incoming_tree if previous == main else pattern_tree(previous, fetch)
-            cache["baseline"] = {"source_sha": previous, "pattern_tree_sha": baseline_tree}
-            available = incoming_tree != baseline_tree
-            result = {"status": "available" if available else "current", "action": "none",
-                      "mode": mode, "source_sha": previous, "upstream_sha": main,
-                      "upstream_pattern_tree_sha": incoming_tree, "next_check_at": now + DAY}
+            previous, _ = installed_source(root, receipt_path)
+            current_revision = installed_revision(root, receipt_path)
+            main_sha, upstream_rev, metadata_source = discover_upstream(previous, current_revision, getter)
+            if main_sha == previous:
+                available = False
+            elif current_revision is not None:
+                available = upstream_rev != current_revision
+            else:
+                available = True
+            result = {
+                "status": "available" if available else "current",
+                "action": "none",
+                "mode": mode,
+                "current_revision": current_revision,
+                "upstream_revision": upstream_rev,
+                "source_sha": previous,
+                "upstream_sha": main_sha,
+                "metadata_source": metadata_source,
+                "next_check_at": now + DAY,
+            }
             if available:
                 if mode == "notify":
-                    result.update(action="notify", message=MESSAGE)
+                    result.update(action="notify", message=format_notice(current_revision, upstream_rev))
                 else:
                     result["action"] = "request_safe_update"
+            cache["baseline"] = {"source_sha": previous}
             cache.update(result=result, last_success=now)
             atomic_json(root / ".update-check.json", cache)
             return result
@@ -221,7 +406,7 @@ def main():
                         help="Installed .director directory")
     commands = parser.add_subparsers(dest="command", required=True)
     daily = commands.add_parser("check")
-    daily.add_argument("--receipt", required=True, help="Exact PROJECT receipt pointer, relative to project root")
+    daily.add_argument("--receipt", required=True, help="Exact receipt pointer from project section, relative to project root")
     preference = commands.add_parser("set-policy")
     preference.add_argument("mode", choices=sorted(MODES))
     preference.add_argument("--authorization", required=True, help="Reference to the user's policy instruction")

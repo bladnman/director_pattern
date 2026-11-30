@@ -26,10 +26,12 @@ npm run dev
 ```
 
 The build copies exactly ten allowlisted files from `public/` into disposable
-`dist/`. It never traverses the source repository, `.director/`, or `.reference/`.
-Keep private receipts, screenshots, browser fixtures, and raw source evidence out
-of this directory. `dist/`, logs, and local Wrangler cache are ignored.
-Stop only the preview/browser processes started for this site's checks.
+`dist/` (dynamic Worker routes such as `/version.json` are handled in
+`src/worker.mjs`, not copied into `dist/`). It never traverses the source
+repository, `.director/`, or `.reference/`. Keep private receipts, screenshots,
+browser fixtures, and raw source evidence out of this directory. `dist/`, logs,
+and local Wrangler cache are ignored. Stop only the preview/browser processes
+started for this site's checks.
 
 ## Publication and rollback
 
@@ -47,10 +49,12 @@ and keyboard operation. Keep QA artifacts outside the repository. Compare
 the page with current contracts, especially setup/status and update claims.
 
 After publication: verify normal DNS/TLS, HTML and explicit Markdown root
-responses, HEAD, `install.md`, `llms.txt`, asset bytes, and missing/private-path
-404s. Check ordinary agent clients as well as a browser. Do not assume a shared
-edge policy is necessary; diagnose any specific failure before changing a
-hostname-scoped rule. Record the actual deployment/version and verified URL.
+responses, HEAD, `install.md`, `llms.txt`, `version.json` (`GET`/`HEAD` JSON
+fields and cache headers, plus `405` on disallowed methods), asset bytes, and
+missing/private-path 404s. Check ordinary agent clients as well as a browser. Do
+not assume a shared edge policy is necessary; diagnose any specific failure before
+changing a hostname-scoped rule. Record the actual deployment/version and verified
+URL.
 
 Record `wrangler deployments list --name director-pattern-site`. Roll back to a
 known-good version with `wrangler rollback VERSION_ID --name director-pattern-site`
@@ -64,6 +68,35 @@ The page visibly links `install.md`, with HTML and HTTP alternate links.
 preferring `text/markdown` receive the guide; browsers and wildcard clients
 receive HTML. Both vary on Accept. These conventions help discovery, without
 promising automatic installation or version detection.
+
+## Version metadata endpoint
+
+`GET` and `HEAD` `/version.json` are served dynamically by `src/worker.mjs`
+(routed before static assets via `run_worker_first` in `wrangler.jsonc`, not
+placed in `dist/`). Other methods return `405` with `Allow: GET, HEAD` and
+`Cache-Control: no-store`.
+
+On an edge cache miss, the Worker performs two bounded (`<= 65536` bytes,
+4-second timeout) non-API reads with `User-Agent: Director-Pattern-site-version`:
+
+- `https://github.com/bladnman/director_pattern/info/refs?service=git-upload-pack`:
+  Git smart-HTTP pkt-line advertisement, resolving exact `refs/heads/main` to a
+  lowercase 40-hex `source_sha`.
+- `https://raw.githubusercontent.com/bladnman/director_pattern/<source_sha>/pattern/starter/manifest.json`:
+  SHA-pinned starter manifest, validating `format: "director-flat-starter"`,
+  numeric `starter_version`, and safe `starter_revision`.
+
+A `200` response returns JSON (`schema_version: 1`, `source`, `source_sha`,
+`starter_version`, `starter_revision`) with
+`Content-Type: application/json; charset=utf-8`,
+`Cache-Control: public, max-age=60, s-maxage=60`, and
+`X-Content-Type-Options: nosniff`, and populates `caches.default` under the
+canonical `GET /version.json` key via `ctx.waitUntil`. `HEAD` returns status and
+headers with an empty body. Upstream fetch, timeout, size, pkt-line, or manifest
+validation failures return `502` JSON
+`{"error":"Upstream version metadata unavailable"}` with
+`Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and are never
+cached.
 
 ## Presentation and boundaries
 
@@ -92,6 +125,16 @@ it must not invent a pattern abstract in globally loaded startup files.
 The site makes no adoption, performance, customer, or behavioral guarantees.
 
 ## Local verification
+
+November 30, 2026, `/version.json` Worker endpoint: added `/version.json` routing
+in `wrangler.jsonc` (`run_worker_first`) and `src/worker.mjs` (edge-cached
+`GET`/`HEAD` JSON resolving GitHub non-API `info/refs` and SHA-pinned
+`raw.githubusercontent.com` manifest, `405` on other methods, `no-store` `502` on
+upstream/validation failures). Static HTML, `install.md`, `llms.txt`, and the
+ten-file `dist/` allowlist remain unchanged. All 17 local unit/contract tests
+(offline mocked upstream and cache) and the ten-file build passed; live Wrangler
+preview, rendered-browser checks, live GitHub network reads, and deployment did
+not run.
 
 November 1, 2026, source-only agent-guide correction: installation/update discovery
 now selects the actual package and manifest instead of imposing legacy-v1 staffing

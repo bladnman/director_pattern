@@ -27,10 +27,13 @@ An accepted baseline with a successful current setup check permits daily discove
 despite an unrelated pending trial. A real unaccepted baseline or required unrun
 check keeps its applicable gate; discovery grants no update authorization.
 
-The absent `update-policy.json` means **notify**. With a package change available,
-say exactly: **A new Director Pattern is available. Say “update director pattern”
-to install it.** Emit it once for that daily result; do not repeat cached notices
-on each turn. A failed check is a quiet best-effort result, not a reason to delay
+The absent `update-policy.json` means **notify**. With a new `starter_revision`
+available, tell the user once using the helper's `message`: **Director Pattern
+<new> is available (you have <current>). Say "update director pattern" to update.**
+(When the local receipt predates `starter_revision`, it renders as **Director Pattern
+<new> is available (current version unrecorded). Say "update director pattern" to
+update.**) Emit it once for that 24-hour window; do not repeat cached notices on each
+turn. A failed check is a quiet best-effort result, not a reason to delay
 the user's work or retry on every reply. Return errors once to the Director/Recorder;
 explain an actionable persistent gap when relevant without repeating user alerts on
 each turn. No check runs while the project is inactive; "daily" means the next active
@@ -71,7 +74,7 @@ for review rather than resetting it. It is project configuration, not a new
 request-ledger schema, and is never a completed template seed.
 
 The ignored `.update-check.json` caches schema 1, UTC `last_attempt` (including
-failure/interruption), last success/result, and a published-baseline tree identity.
+failure/interruption), last success/result, and the published source baseline.
 A nonblocking `.update-check.lock` serializes cooperating local chats and preference
 writes; atomic replacement prevents partial JSON. Busy callers return quietly. Retain `next_check_at` in the active conversation
 so same-day turns skip the helper too; do not spawn a model merely to read the
@@ -84,36 +87,43 @@ checkouts can each check once a day. This is no cross-machine scheduler or lock.
 
 ### Concrete metadata source and response
 
-The helper performs bounded HTTPS JSON reads against the existing public repository:
+The helper performs bounded HTTPS-only reads (no redirects, 4-second per-read timeout,
+65,536-byte response cap, and zero `api.github.com` calls so unauthenticated
+installs do not hit GitHub's 60 req/hr/IP rate limit):
 
-1. `https://api.github.com/repos/bladnman/director_pattern/git/ref/heads/main` → full `object.sha`.
-2. `/repos/bladnman/director_pattern/git/trees/<that-sha>` on the same API → the
-   entry with `path: "pattern"`, `type: "tree"`, and its Git tree `sha`.
-3. On first use, the same root-tree endpoint at the **installed published base SHA**
-   supplies its `pattern` identity, unless already recorded in the receipt or cache.
+1. **Primary (1 request):** `https://director.metal-sole.com/version.json` → validates
+   `schema_version: 1`, `source`, `source_sha`, and `starter_revision`.
+2. **Automatic fallback (if the primary fails):**
+   `https://github.com/bladnman/director_pattern/info/refs?service=git-upload-pack`
+   (Git smart-HTTP pkt-line `refs/heads/main` → `upstream_sha`). If `upstream_sha`
+   matches the installed `source.sha` and `starter_revision` is recorded locally, it
+   returns `current` in that single fallback request; otherwise it reads
+   `https://raw.githubusercontent.com/bladnman/director_pattern/<upstream_sha>/pattern/starter/manifest.json`
+   for `starter_revision`.
 
-Use an 8-second timeout per read, no retries, and bounded response sizes. Ordinarily
-this is two metadata reads, at most three on baseline bootstrap. No source code is
-fetched or executed. Compare package-tree identity, not whole-repository commit
-inequality: a website-only main commit must not alert, even when the installed
-receipt postdates the last package-changing commit. Any change within the
-self-contained `pattern/` package, including installation guidance/manifest, is
-relevant. Tree changes indicate a different published package, not semantic version
-ordering or proof of compatibility; a rollback also needs normal review.
+No source code is fetched or executed. Compare `starter_revision` (when recorded)
+rather than whole-repository commit inequality: `site/`-only and `development/`-only
+commits on `main` leave `starter_revision` unchanged and report `current`, staying
+quiet. When the local receipt predates `starter_revision`, any newer `main` commit
+alerts with `(current version unrecorded)` until the next update records it. Revision
+differences indicate a different published starter revision, not proof of
+compatibility; a rollback or update still needs normal review.
 
-The receipt format is `source: {url: "https://github.com/bladnman/director_pattern",
-sha: "<full published commit>", published: true, pattern_tree_sha: "<optional tree>"}`
-plus installed `managed_files` baselines. Existing receipts with `source.sha` and
-`published: true` bootstrap their tree from GitHub. Other older formats require
-review and a normalized receipt through the existing recording route; never guess
-or promote an unpublished SHA. Keep a local candidate delta labeled separately
-from its authoritative published base. A candidate later publishing still needs
-normal comparison/review and a new accepted receipt; tree equality alone never
-promotes source authority.
+The receipt format requires `source: {url: "https://github.com/bladnman/director_pattern",
+sha: "<full published commit>", published: true}` plus `starter_revision` (or an
+`integration.technical_receipt` or matching `install.json` carrying it) and installed
+`managed_files` baselines. Other older formats require review and a normalized receipt
+through the existing recording route; never guess or promote an unpublished SHA. Keep a
+local candidate delta labeled separately from its authoritative published base. A
+candidate later publishing still needs normal comparison/review and a new accepted
+receipt; metadata equality alone never promotes source authority.
 
 The helper returns JSON: `current`, `available`, `throttled`, `off`, `busy`, or
-`error`. An available notify result has `action: "notify"` and the exact message;
-an automatic result has `action: "request_safe_update"` and pinned `upstream_sha`.
+`error`, including `current_revision`, `upstream_revision`, `source_sha`,
+`upstream_sha`, `metadata_source` (`cloudflare`, `github-git`, or `github-raw`), and
+`next_check_at`. An available notify result has `action: "notify"` and the exact
+`message`; an automatic result has `action: "request_safe_update"` and pinned
+`upstream_sha`.
 The checked Director entrusts that update through its existing bounded execution
 route, retaining the same SHA for staging and review. The helper only changes
 policy/cache, never contracts, source pointers, receipts, or project state. Cached
