@@ -66,12 +66,15 @@ test('the public front door exposes an agent guide that proceeds to canonical Gi
   assert.match(guide, /Copy only the manifest-selected payload/);
 });
 
-test('the four sparse markers and exact periodic report label agree with the source contract', async () => {
+test('the four sparse markers and exact report label agree with the source contract, and the page states no report clock', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   const guide = await readFile(new URL('../public/install.md', import.meta.url), 'utf8');
   const contract = await readFile(new URL('../../pattern/engine/DIRECTION.md', import.meta.url), 'utf8');
   assert.deepEqual([...html.matchAll(/<dt>([^<]+)<\/dt>/g)].map(match => match[1]), ['❓', '🖐️', '🎬', '📋']);
   assert.match(html, /<h4 class="sitrep-heading">📋 SitRep<\/h4>/);
+  assert.match(html, /report when something changes, without being asked/);
+  assert.match(html, /No clock runs: a quiet stretch needs no report/);
+  assert.doesNotMatch(html, /five[ -]minutes?|periodic|interval|overdue|cadence/i);
   for (const document of [html, guide, contract]) {
     assert.ok(document.includes('📋 SitRep'));
     assert.doesNotMatch(document, /\bSitrep\b/);

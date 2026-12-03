@@ -106,7 +106,8 @@ recorder with a diagram and one labeled illustrative request.
 Installation, checking setup, and manual updates each have a copyable request.
 Tracked/lean options and existing tracker preservation stay visible. The status
 example explains the four sparse markers and the **📋 SitRep** report heading
-without claiming activity. That heading belongs to periodic report blocks, while
+without claiming activity. That heading belongs to a labeled status report, given
+when several streams moved or the user asks and not on a clock, while
 the checked project Director retains its `🎬` response prefix; managers and other
 actors use assigned identities. The page names the adoption prerequisites (role
 index, durable capability/authority policy, Recorder routing policy, identity
@@ -125,6 +126,17 @@ it must not invent a pattern abstract in globally loaded startup files.
 The site makes no adoption, performance, customer, or behavioral guarantees.
 
 ## Local verification
+
+December 3, 2026, report-on-change copy: the status example on the human page no
+longer describes a report about every five minutes. It now matches starter revision
+3.15: report when something changes, answer status when asked, and use the labeled
+**📋 SitRep** when several streams moved or status is requested; no clock or timer.
+The 📋 signal line and this file's presentation note changed with it. `install.md`,
+`llms.txt`, styles, script and the Worker are unchanged. The marker test was renamed
+and now also asserts the new sentences and the absence of cadence wording on the
+page. All 17 local tests and the ten-file build passed. The rest of the human page
+still tells the v1.1.0 Request Manager story, whose legacy engine keeps its own
+five-minute report. No rendered-browser check or deployment ran.
 
 November 30, 2026, `/version.json` Worker endpoint: added `/version.json` routing
 in `wrangler.jsonc` (`run_worker_first`) and `src/worker.mjs` (edge-cached
