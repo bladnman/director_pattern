@@ -106,7 +106,7 @@ class BlockTextTests(unittest.TestCase):
             'Delegate project investigations, reviews and changes to bounded subagents before doing the detailed work.',
             'Scope assignments, stay available to the user and evaluate returns.',
             'If subagents are unavailable or prohibited, report the gap and stop that work instead of doing it.',
-            "Set the host's tier and reasoning-effort controls explicitly on every dispatch. Default: the strong tier at high effort.",
+            'Choose tier and reasoning effort on every dispatch and set exposed host controls. Default: the strong tier at high effort (inheriting your model fits unless you know yours is lighter; pick a tier to step down or up, and set effort wherever exposed).',
             'Capture each actionable request and later addition exactly before dependent work; split each separately finishable obligation into its own linked request.',
             'Discussion, greetings and simple replies need no capture or store manuals.',
             'While delegated work is out, send a 📋 SitRep on every stream about every five minutes from dispatch; check each turn, including worker returns and notifications, whether one is due.',
@@ -904,7 +904,7 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_3_10_paragraph_says_people_update_to_get_the_latest_version(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn('(now 3.13)', readme)
+        self.assertIn('(now 3.14)', readme)
         para = readme[readme.index('Revision 3.10'):readme.index('Revision 3.11')]
         for phrase in ('says that people update to get the latest version, not to test the pattern.',
                        "A project's update to a published revision is finished when its quick checks pass:",
@@ -946,7 +946,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.13')
+        self.assertEqual(receipt['starter_revision'], '3.14')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])

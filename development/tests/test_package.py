@@ -377,14 +377,27 @@ class PackageBoundaryTests(unittest.TestCase):
         tier = staffing.split("## Tier and effort", 1)[1].split("## The brief", 1)[0]
         self.assertIn("No model name, vendor or price is ever a default", tier)
         self.assertIn("Default: the strong tier at high effort, chosen at dispatch", tier)
+        self.assertIn("Inheriting your model fits strong-tier work unless yours is lighter, since coarse host presets can route below the parent; pick a tier to step down or up, and set exposed effort controls.", tier)
         self.assertIn("Occasionally, as a suggestion and never a quota or cost target", tier)
         self.assertIn("for small, well-specified, easily checked work that you are very confident a lighter tier can do, choose a lighter tier at high effort (extra-high if a little less confident) or the strong tier at medium", tier)
         self.assertIn("Ambiguous, consequential or hard-to-check work stays on the strong tier", tier)
         self.assertIn("Map these words to the host's nearest real controls; never invent one", tier)
         self.assertIn("Your evaluation and any required independent review apply unchanged at every tier", tier)
         self.assertIn("Record each dispatch's requested tier and effort, what the tool selected, what was effective (or \"unknown\"), and a one-line reason", tier)
-        self.assertIn("Default: the strong tier at high effort.", block)
+        self.assertIn("Leaving a control unset needs a host constraint.", tier)
+        self.assertIn("When execution metadata shows a worker ran on a noticeably weaker model than intended, surface that mismatch plainly to the user and adjust subsequent strong-tier dispatches rather than logging it silently.", tier)
+        self.assertIn("Choose tier and reasoning effort on every dispatch and set exposed host controls. Default: the strong tier at high effort (inheriting your model fits unless you know yours is lighter; pick a tier to step down or up, and set effort wherever exposed).", block)
         self.assertIn("Checks are never silently dropped or expanded", staffing)
+        # No host, model, or vendor-alias names in block.md or cards/staffing.md.
+        forbidden = re.compile(
+            r"\b(codex|claude|cursor|antigravity|windsurf|copilot|openai|anthropic|google|"
+            r"opus|sonnet|haiku|fable|gemini|llama|mistral|deepseek|qwen|grok|"
+            r"gpt[-0-9a-z.]*|o[0-9](-mini)?|flash(_lite)?|pro|mini|nano)\b",
+            re.I,
+        )
+        for label, text in (("agents/block.md", block), ("payload/cards/staffing.md", staffing)):
+            with self.subTest(file=label):
+                self.assertIsNone(forbidden.search(text), f"Forbidden host/model/vendor alias in {label}: {forbidden.search(text)}")
 
     def test_flat_sitrep_checks_due_each_turn_and_suggests_a_shape(self):
         # Instruction wording only; actual SitRep cadence and uptake are unverified.
@@ -428,7 +441,7 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_starter_manifest_records_revision_and_format_number(self):
         # Static manifest check only; the installer's receipt is checked in test_flat_starter.
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["starter_revision"], "3.13")
+        self.assertEqual(manifest["starter_revision"], "3.14")
         self.assertEqual(manifest["starter_version"], 3)
 
     def test_updates_run_through_each_projects_own_director(self):
@@ -464,7 +477,7 @@ class PackageBoundaryTests(unittest.TestCase):
         for phrase in (
             "As the user's partner, not a literal executor, map each request onto the project's established mechanism and owner",
             "if the literal request would bypass it, or a better route appears mid-flight, pause the conflicting work, say so, recommend that route as a ❓ decision and hold that work until the user chooses",
-            "Set the host's tier and reasoning-effort controls explicitly on every dispatch. Default: the strong tier at high effort.",
+            "Choose tier and reasoning effort on every dispatch and set exposed host controls. Default: the strong tier at high effort (inheriting your model fits unless you know yours is lighter; pick a tier to step down or up, and set effort wherever exposed).",
             "tier, effort and a one-line reason",
         ):
             self.assertEqual(block.count(phrase), 1, phrase)
@@ -490,7 +503,7 @@ class PackageBoundaryTests(unittest.TestCase):
             "Hosts often fall back to the parent's settings, so leaving one out is not a choice",
             "Default: the strong tier at high effort, chosen at dispatch",
             "a one-line reason (size, how easily it is checked, consequence of error)",
-            '"Inherited" or "not set" is acceptable only with the forcing host constraint',
+            "Leaving a control unset needs a host constraint.",
             "An ordinary compatible update under `UPDATES.md` is one such case",
         ):
             self.assertIn(phrase, staffing)

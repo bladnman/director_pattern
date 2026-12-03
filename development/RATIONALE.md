@@ -1,6 +1,6 @@
 # Why the Director Pattern has this shape
 
-Living design rationale · updated November 30, 2026. This repository authors a
+Living design rationale · updated December 2, 2026. This repository authors a
 candidate pattern; it has not automatically adopted or installed that pattern.
 This document explains the current reasoning, tradeoffs, and revisit triggers.
 It is not an activity log or a claim that every design direction is approved.
@@ -139,6 +139,22 @@ and `wrangler.jsonc`), and `development/tests/`. Both local suites pass (`site/`
 `17/17` mocked; `development/tests/` `318` tests), while publication on `main`, live
 Cloudflare Worker deployment, the private-workspace `3.13` update, and fresh-session
 maintainer trials remain pending.
+
+On December 2, 2026 (`2026-12-02`), starter revision `3.14` clarified
+[agents/block.md](../pattern/starter/agents/block.md) Duty 3 and
+[cards/staffing.md](../pattern/starter/payload/cards/staffing.md) (`## Tier and effort`):
+on hosts whose subagent tool exposes only coarse tier presets rather than specific
+models, a named preset can route below the parent session, so inheriting the parent
+model is a valid strong-tier selection unless the parent is known to be lighter, while
+leaving a control unset still requires a host constraint; and when observable execution
+metadata shows a worker ran on a noticeably weaker model than intended, the Director
+surfaces that mismatch plainly to the user and adjusts subsequent strong-tier
+dispatches rather than logging it silently. Recorded under
+[R2](#r2--protect-judgment-and-conversation-from-executionbookkeeping); implemented in
+[pattern/starter/agents/block.md](../pattern/starter/agents/block.md),
+[pattern/starter/payload/cards/staffing.md](../pattern/starter/payload/cards/staffing.md),
+and [pattern/starter/manifest.json](../pattern/starter/manifest.json) (verified pending
+full suite).
 
 ## R1 — One accountable conversation, without a forced organization
 
@@ -387,6 +403,47 @@ record mapping only; no live manager behavior has been observed
 ([scenarios](DESIGN_NOTES.md#request-manager-scenarios--october-21-2026)).
 
 ## R2 — Protect judgment and conversation from execution/bookkeeping
+
+**December 2, 2026 (`2026-12-02`) — inheriting the parent model can be a valid
+strong-tier selection on coarse-preset hosts, and surface weaker-model mismatches
+(starter revision 3.14; clarifies R2 November 7):** On hosts whose subagent tool
+exposes only coarse tier presets rather than specific models, selecting a named preset
+can route below the parent session's model. Under the November 7 explicit-choice rule,
+a Director avoiding inheritance by omission could pick a coarse preset that silently
+downgrades strong-tier work. Starter `3.14` clarifies
+[agents/block.md](../pattern/starter/agents/block.md) Duty 3 and
+[cards/staffing.md](../pattern/starter/payload/cards/staffing.md) (`## Tier and effort`)
+while preserving the November 7 ban on silent omission: choosing tier and reasoning
+effort explicitly on every dispatch still stands, and leaving an exposed control unset
+still requires a host constraint, while inheriting the parent model is a valid
+strong-tier selection unless the parent is known to be lighter (with explicit tier
+selection to step down or up, and exposed effort controls still set). When observable
+execution metadata shows a worker ran on a noticeably weaker model than intended, the
+Director surfaces that mismatch plainly to the user and adjusts subsequent strong-tier
+dispatches rather than logging it silently.
+
+**Why/tradeoff:** The November 7 rule assumed named host presets map reliably upward
+or at par with the parent, which fails when a coarse preset routes to a lighter model
+than the parent session. Allowing parent inheritance as an intentional strong-tier
+selection avoids accidental downgrades without reviving silent omission; surfacing
+weaker-model mismatches keeps hidden routing visible so later dispatches can adapt.
+The risk is treating inheritance as a blanket habit rather than checking whether the
+parent is lighter or stepping down for small, well-specified work; the required
+one-line reason and observable-metadata check bound that risk.
+
+**Regression cases:** On a coarse-preset host where a named preset routes below a
+strong parent, a strong-tier dispatch intentionally inherits the parent model and sets
+exposed effort controls with a one-line reason; on a lighter parent, strong-tier work
+selects a stronger tier rather than inheriting; an unset control without a host
+constraint still fails review; and when execution metadata shows a worker ran on a
+noticeably weaker model than intended, the Director reports the mismatch plainly to the
+user and adjusts subsequent strong-tier dispatches.
+
+**Status:** Implemented in
+[pattern/starter/agents/block.md](../pattern/starter/agents/block.md),
+[pattern/starter/payload/cards/staffing.md](../pattern/starter/payload/cards/staffing.md),
+and [pattern/starter/manifest.json](../pattern/starter/manifest.json) (`starter_revision`
+`3.14`); verified pending full suite.
 
 **November 13 — the direct-answer category is narrowed by domain (cross-reference):**
 The later November 1 entry below kept acceptance judgments among the Director's

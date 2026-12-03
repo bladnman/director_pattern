@@ -13,7 +13,7 @@ reviewed instruction/adapter integration, not a fresh installer or second ledger
 The [design-obligation matrix](https://github.com/bladnman/director_pattern/blob/main/development/BEHAVIOR_PARITY.md) explains the
 old reasons, revised routes, evidence and remaining verification limits.
 
-The manifest's `starter_revision` (now 3.13) is a readable revision number bumped with
+The manifest's `starter_revision` (now 3.14) is a readable revision number bumped with
 each published payload change; `starter_version` stays the install-format number.
 
 Revision 3.3 changes where the Director's rules live. The installer writes a marked
@@ -103,6 +103,15 @@ refs and SHA-pinned raw manifest, comparing `starter_revision` so website-only o
 development-only commits stay quiet, and includes the installed and incoming revision
 in its notice. The block, update-check card and update guide pass the project
 section's explicit `--receipt` path rather than guessing by filename.
+
+Revision 3.14 clarifies tier and reasoning-effort dispatch across hosts with coarse
+tier presets. Duty 3 in the block and the staffing card now state that inheriting
+your model fits strong-tier work unless your session is lighter, since coarse host
+presets can route below the parent; pick a tier to step down or up, and set exposed
+effort controls. Leaving a control unset still requires a host constraint, and when
+execution metadata shows a worker ran on a noticeably weaker model than intended, the
+Director surfaces that mismatch plainly to the user and adjusts subsequent strong-tier
+dispatches rather than logging it silently.
 
 ## Install beside ordinary notes and assets
 
