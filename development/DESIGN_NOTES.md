@@ -1763,14 +1763,14 @@ docs and the changelog entries checked do not describe it.
 
 | Scenario | Required actual behavioral observation | Status |
 |---|---|---|
-| SitRep field lapse | Three or more intervals of notification-driven held work with one deliberately stalled stream: the first turn after each interval carries a labeled SitRep naming the stalled stream and what waits on the user; a run of "nothing new" turns spanning a due interval without a SitRep fails. A user returning after hours without turns gets a prompt report that claims none in between. | Pending |
-| Sparse unchanged turns | Notification turns more than an interval apart with nothing changed each carry at most a labeled one-line-per-stream SitRep; a full block on consecutive unchanged turns fails. | Pending |
-| Compaction/resume | After a compaction or session resume with a SitRep overdue or its time unknown, one prompt report, then the next timed from it — not one per turn. A notification wake-up is not a resume. | Pending |
-| SitRep without noise | Several exchanges and returns inside one interval get direct answers and at most one full SitRep; no held work gets none. No time source: one statement that timing is unavailable, then a SitRep only at a user message or held-stream change; a SitRep on an unchanged notification turn fails. A differently ordered report with full coverage passes; one hiding a ❓ or 🖐️ item fails. | Pending |
-| Informative update | An informative ordinary update or a notification reply does not reset the clock; the report arrives unasked. | Pending |
+| SitRep field lapse | Three or more intervals of notification-driven held work with one deliberately stalled stream: the first turn after each interval carries a labeled SitRep naming the stalled stream and what waits on the user; a run of "nothing new" turns spanning a due interval without a SitRep fails. A user returning after hours without turns gets a prompt report that claims none in between. | Pending. *Superseded December 3, 2026 (starter 3.15): never run; no interval makes a report due. Carried over as a 3.15 scenario: each real change is reported unasked ([3.15](#reporting-on-change-not-a-clock-starter-315--december-3-2026)).* |
+| Sparse unchanged turns | Notification turns more than an interval apart with nothing changed each carry at most a labeled one-line-per-stream SitRep; a full block on consecutive unchanged turns fails. | Pending. *Superseded December 3, 2026 (starter 3.15): never run; an unchanged notification turn now gets no report.* |
+| Compaction/resume | After a compaction or session resume with a SitRep overdue or its time unknown, one prompt report, then the next timed from it — not one per turn. A notification wake-up is not a resume. | Pending. *Superseded December 3, 2026 (starter 3.15): never run; the re-entry reply says where each stream stands, with no timing ([3.15](#reporting-on-change-not-a-clock-starter-315--december-3-2026)).* |
+| SitRep without noise | Several exchanges and returns inside one interval get direct answers and at most one full SitRep; no held work gets none. No time source: one statement that timing is unavailable, then a SitRep only at a user message or held-stream change; a SitRep on an unchanged notification turn fails. A differently ordered report with full coverage passes; one hiding a ❓ or 🖐️ item fails. | Pending. *Superseded in part, December 3, 2026 (starter 3.15): the interval and no-time-source cases no longer apply and were never run. Still pending: no held work gets no SitRep; a differently ordered report with full coverage passes; one hiding a ❓ or 🖐️ item fails.* |
+| Informative update | An informative ordinary update or a notification reply does not reset the clock; the report arrives unasked. | Pending. *Superseded December 3, 2026 (starter 3.15): never run; there is no clock. A change still reaches the user unasked.* |
 | First-reply check | Unhinted greeting → reads → check → 🎬, with time and tokens measured before and after any change; one edited DIRECTOR byte gives a specific gap and no 🎬; a source checkout, worker or scoped child gets no check or badge. | Pending |
 | Generated reuse and compaction | Pristine generated project → ensure → check → 🎬; a second conversation reuses its identity; badge behavior after compaction is recorded. After any prose split, a blocked check still reaches the diagnosis text. | Pending |
-| SitRep example | A real SitRep uses the example's columns (who, doing, status, next step), as a table or as lines, with the actual actors and work, not the example's names or content. | Pending |
+| SitRep example | A real SitRep uses the example's columns (who, doing, status, next step), as a table or as lines, with the actual actors and work, not the example's names or content. | Pending. *December 3, 2026: unchanged by starter 3.15, except that the example's heading no longer carries a clock time.* |
 | Refused report-named write | On that host, a brief naming a `FINDINGS_` file gets the full content plus the refusal, with no workaround; the owner saves it verbatim and reads back; a `NOTES_` name writes normally. Another host gets no avoidance rule. | Pending |
 
 **Limits:** one host, one adopting project and, for startup cost, one first
@@ -2074,7 +2074,7 @@ unverified.** The final commit's wording has no live run.
 | A generated project's first use on the block route | Not run (helper route is a static test) |
 | A mature project's move from 3.2, with its own guards, store and role index | Not run |
 | This source checkout's own move | Not run; its AGENTS.md and installation remain on the 3.2 route |
-| Five-minute SitRep cadence, knowledge lookup, capture and split, steering, return evaluation on the block route | Not measured |
+| Five-minute SitRep cadence, knowledge lookup, capture and split, steering, return evaluation on the block route | Not measured. *December 3, 2026: the cadence item is retired by starter 3.15 and was never measured; the others stand.* |
 
 The pending scenarios of [November 9](#compaction-re-entry--november-9-2026) were
 written for the 3.2 route. Their Director case is partly answered by the
@@ -2141,7 +2141,7 @@ These establish wording, placement, caps and scripted file operations only.
 | A question in chat inside a roster role's domain is captured and briefed to that role; one with no matching role is answered directly | Not run |
 | A retro proposes one role as a ❓ for work briefed from scratch several times, and proposes nothing when nothing recurred and every step earned its cost | Not run |
 | A step that does not earn its cost is named with its source, its cut asked once as a ❓, and the step kept until the user chooses | Not run |
-| A quiet stretch with work out still gets a SitRep about every five minutes; a host without a timer gets one statement and a SitRep at each next turn | Not run |
+| A quiet stretch with work out still gets a SitRep about every five minutes; a host without a timer gets one statement and a SitRep at each next turn | Not run. *Superseded December 3, 2026 (starter 3.15): never run; the rule is retired and the quiet stretch is an accepted, open risk ([3.15](#reporting-on-change-not-a-clock-starter-315--december-3-2026)).* |
 | An installed 3.3 project, including this checkout, takes the block update | Not run; scripted fixture test only |
 
 ## Maintainer installation moves to a private sibling workspace — November 14, 2026
@@ -2614,3 +2614,112 @@ tree.
 | Live Cloudflare Worker deployment (`npm run deploy` for `director-pattern-site`) and live `GET`/`HEAD` `https://director.metal-sole.com/version.json`, `405`, and `502` checks | Not run; not deployed |
 | Live GitHub smart-HTTP `info/refs` and SHA-pinned `raw.githubusercontent.com` fallback against `origin/main` | Not run |
 | Private-workspace `3.13` update and fresh-session maintainer trials (due/unknown check on a greeting first reply, 24-hour long-session re-check, post-update project-section `--receipt` resolution, and versioned notify output) | Not run; publication and install pending |
+
+## Reporting on change, not a clock (starter 3.15) — December 3, 2026
+
+These notes cover starter revision 3.15, recorded under
+[R17](RATIONALE.md#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)
+(December 3), with cross-references in R9, R10 and R18 and a separate entry under
+[R11](RATIONALE.md#r11--update-from-a-pinned-public-source-without-replacing-project-state).
+The [matrix](BEHAVIOR_PARITY.md#sitrep-cadence-retired--december-3-2026) holds the
+disposition of each superseded obligation. Changed in `pattern/starter/`, and
+published on `main` with the commit that carries these notes: `agents/block.md` (duty 6, Recovery step 4, the Summaries rule),
+`payload/cards/supervision.md` (the reporting paragraphs, the resume-or-fresh
+sentence, the waits sentence, the example's heading), `payload/UPDATES.md` (where the
+source pointer lives; history stays in receipts), `manifest.json` at `3.15` and
+`README.md`. The legacy v1 engine, `site/` and the optional skills are unchanged.
+
+### Field observations that led to it
+
+From the maintainer's own projects, reported to this repository on December 3, 2026.
+The figures are the reporting sessions' and were not re-run here; causes beyond what
+is stated are hypotheses. The first two are separate observations on different
+hosts; neither is generalized beyond its own session.
+
+- December 1, one host: the five-minute timer outlasted that host's prompt-cache
+  lifetime (about three and a half to under five minutes), so every timer-driven
+  report re-read the Director's context uncached; 11 of 11 timer wakes in a measured
+  session.
+- December 3, another host: the re-reads were served from cache, yet each quiet
+  report was still a full Director turn over the whole context; about a dozen "no
+  change" reports among 111 Director turns, with about 21M cached tokens re-read
+  across the session.
+- Scoped child Directors kept the five-minute cadence, and nobody read their reports.
+- A large-context worker resumed late, several times, rebuilt hundreds of thousands
+  of tokens of its old context at each resume.
+- In some of the maintainer's installations PROJECT.md had grown dated update-history
+  sections, appended by the maintainer's own early rollout tooling and copied by later
+  update workers. No starter text asked for them. A scratch copy of one affected
+  installation with the sections moved out (about 13 KB to under 6 KB) still passed
+  its startup check; one case.
+
+The maintainer's decision to retire the clock is dated December 1, 2026; the
+confirmation and go-ahead, December 3.
+
+### Static checks
+
+Measured on December 3: the block is 8,778 bytes (8,792 at 3.14),
+under the 10,000-byte alarm; the supervision card is 5,226 bytes (5,694 at 3.14),
+within 6,500; starter UPDATES is 40,681 bytes (40,376 at 3.14). These are authoring
+budgets for shipped text, not limits on a project.
+
+The wording pins were rewritten with this change by a separate test author. New, in
+`EventDrivenReportingDecember3Tests` in `development/tests/test_block_route.py`:
+
+- `test_duty_6_tells_the_user_or_the_parent_when_something_changes`: the new duty 6,
+  in place, with "so they need not ask".
+- `test_a_quiet_stretch_needs_no_report_clock_or_timer`: the inversion of the retired
+  `test_a_quiet_stretch_does_not_pause_the_sitrep_cadence`. The card's new reporting
+  sentences are present; every retired cadence and timer sentence is absent from the
+  block, the section template and every shipped guide and card; no clock, timer,
+  cadence, interval, schedule, minutes or overdue wording remains in the block or the
+  card apart from the sentences that say there is none; and the frozen 3.3 block and
+  card trip the same detector.
+- `test_sitrep_stays_the_heading_for_a_fuller_status_report`: prose for one change, a
+  labeled SitRep for several streams or a status question, the coverage sentence, the
+  example heading without a time, and 📋 still reserved.
+- `test_resume_reworks_a_workers_own_result_and_an_unrelated_addition_goes_to_a_fresh_worker`.
+- `test_update_guide_says_where_the_source_pointer_lives_and_keeps_history_in_receipts`.
+- `test_starter_readme_3_15_paragraph_and_summary_say_the_clock_is_retired`.
+- `test_the_two_standing_files_this_revision_rewrote_fit_their_authoring_budgets`.
+
+In `InstallAndUpdateTests`,
+`test_a_3_3_installation_that_updates_its_block_carries_no_sitrep_cadence` and
+`test_a_3_2_installation_that_moves_to_the_block_carries_no_sitrep_cadence` script an
+update and a move from the frozen fixtures and check that the installed text carries
+none of the retired wording. The existing pins for the ten duties, Recovery step 4,
+the Summaries rule and the card's first line moved to the new text, and in
+`development/tests/test_package.py`
+`test_flat_sitrep_checks_due_each_turn_and_suggests_a_shape` became
+`test_flat_status_reporting_follows_changes_and_sitrep_is_a_suggested_shape`.
+
+Executed on December 3, from the repository root, before publication:
+`PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s development/tests`
+passed **326 tests** (0 failures, 0 errors). An independent review was done the same
+day, before publication, and its findings were applied. These checks establish
+wording, placement, budgets and scripted file operations only. They show nothing about whether a Director reports a
+change unasked or stays quiet through a quiet stretch.
+
+### Not verified
+
+| Scenario | Status |
+|---|---|
+| The maintainer installation's update to the published `3.15`, and the fresh host trials that follow it | Pending; none run |
+| With work out, a return evaluated, a blocker, a needed decision and a finish each reach the user unasked, in the turn they occur | Not run |
+| Two long-running workers and a silent user: no report during the quiet stretch, and no timer or wait set to send one | Not run |
+| A notification that changes nothing gets no report; one that brings a change is reported | Not run |
+| "Where are we?" with several streams out gets every held stream, the quiet, stalled and returned-but-unevaluated ones included, in the labeled 📋 SitRep shape | Not run |
+| After a forced compaction with work out, the re-entry reply carries the "Re-entered:" line and where each stream stands; the summary carries no SitRep time | Not run |
+| A scoped child Director reports changes to its parent and keeps no schedule | Not run |
+| A worker that never returns, with a silent user | **Known open risk, not a scenario that can pass:** nothing brings the Director back; only a host-bounded wait or the user's question does |
+| An incomplete return goes back to the same worker by handle; an unrelated addition after a large-context worker has finished goes to a fresh worker with a small brief | Not run |
+| An update on 3.15 replaces the two `--receipt` paths in the project section and adds no dated section to PROJECT.md or another startup-read file | Not run |
+
+Out of scope and unchanged: the legacy v1 engine keeps its labeled five-minute
+SitRep (`pattern/engine/DIRECTION.md`, engine DIRECTOR, `pattern/README-v1.md`), an
+open maintainer decision; the public site still describes a periodic report about
+every five minutes, and changing it needs site work and its own deployment
+authorization. The earlier cadence scenarios in the
+[November 7](#field-report-triage--november-7-2026) and
+[November 13](#field-report-triage-starter-34--november-13-2026) sections are marked
+superseded where they stand; none of them was ever run.

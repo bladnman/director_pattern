@@ -10,14 +10,31 @@ and [ASSIGNMENT](../../../pattern/engine/ASSIGNMENT.md).
 |---|---|
 | Subordinate worker or director is running | Its parent retains the user commitment, observes real handles, uses bounded waits and stays supervising. Calling the child a director does not create an external handoff. |
 | Status question while work runs | The parent gives an evidence-based status answer and continues the existing assignment. A reply does not close the outcome or classify slow work as stuck. |
-| Proactive labeled SitRep becomes due | About five minutes after actual dispatch, or the user's interval, the parent sends a labeled **📋 SitRep** without waiting to be asked. It accounts for all held streams, owners, actual status and next action. Ordinary progress/status messages do not reset or substitute for this report. |
-| Resume with overdue or unknown SitRep time | Recover the reporting cursor alongside held work. If the last labeled report is overdue or unknown, provide a labeled overview promptly; do not start a fresh full waiting interval merely because this conversation resumed. |
+| Proactive labeled SitRep becomes due | About five minutes after actual dispatch, or the user's interval, the parent sends a labeled **📋 SitRep** without waiting to be asked. It accounts for all held streams, owners, actual status and next action. Ordinary progress/status messages do not reset or substitute for this report. *December 3, 2026: superseded for the flat starter (revision 3.15); still the v1 engine's contract. See the note below the table.* |
+| Resume with overdue or unknown SitRep time | Recover the reporting cursor alongside held work. If the last labeled report is overdue or unknown, provide a labeled overview promptly; do not start a fresh full waiting interval merely because this conversation resumed. *December 3, 2026: superseded for the flat starter (revision 3.15); still the v1 engine's contract. See the note below the table.* |
 | Incomplete first submission | The parent inspects the actual artifact, names the missing requirement and sends concrete rework to the existing owner using a supported continuation route. It evaluates the repaired return before acceptance. |
 | Queued message to an idle/completed owner | Delivery is distinguished from execution. The parent checks actual recipient state and uses a supported resume/start action when needed; it does not silently wait for a message to launch work. |
 | Active-project conversation restarts | Recover stable request/owner IDs, last observations, handles, partial results and next actions, then check actual host state. Evaluate returned work; do not blindly respawn old tasks or treat an old active record as live execution. |
 | Required child reworked or relocated | The original parent commitment and per-owner requirement/status evidence survive. Assignment and return reference parent project/request IDs and child record IDs or locators when present. Small assignments need no duplicate request tree. |
 | Genuine external owner, explicit pause, or host interruption | Respect the precise exit condition and retain the waiting commitment or checkpoint. An external acknowledgment does not prove liveness, grant access, or transfer source acceptance. No daemon or automatic wakeup is promised. |
 | Explicit discussion-only request with no held work | Answer conversationally without compelled dispatch. Existing authorized work is not canceled by an unrelated discussion/status reply. |
+
+**December 3, 2026 addition.** The two SitRep rows above describe the timed report of
+the October 27 decision. Starter revision 3.15 retires that clock for the flat
+starter ([R17](../../RATIONALE.md#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request),
+December 3), so on the starter they are superseded by these observable results:
+
+| Scenario on the flat starter, from revision 3.15 | Observable result |
+|---|---|
+| Something changes while work is out | In the turn a return is evaluated, a blocker is found, a decision or action is needed from the user, or work finishes, the Director tells the user (a child Director: its parent) without being asked. One change takes ordinary prose; several streams, a labeled **📋 SitRep** covering every held stream. |
+| Quiet stretch, or a notification that changes nothing | No report is sent and no timer or wait is set just to send one. A status question at any time gets a current answer covering every held stream, quiet and stalled ones included. |
+| Re-entry after a compaction or resume with work out | The re-entry reply carries the "Re-entered:" line and says where each stream stands. No reporting cursor or last-report time is recovered, and nothing is treated as overdue. |
+| Worker never returns and the user is silent | **Known open risk, not a passing scenario.** Nothing brings the Director back; only a host-bounded wait or the user's question does. |
+
+The rows above remain the scenarios for the legacy v1 engine, whose
+[DIRECTION](../../../pattern/engine/DIRECTION.md#recover-and-supervise-held-work) is
+unchanged in 3.15; whether the engine follows the starter is an open maintainer
+decision. None of the starter scenarios in this addition has been run.
 
 ## Finite runtime trial
 
@@ -44,6 +61,13 @@ A separate cadence observation must record actual dispatch and labeled-report
 times, intervening ordinary updates, and the resume cursor. Keep user-observed
 missed proactive reports as failures; later wording or a shorter successful trial
 does not erase them or establish that the revised cadence was followed.
+
+*December 3, 2026 addition:* the cadence observation above applies to the v1 engine
+only. On the flat starter from revision 3.15 there is no cadence to observe; a trial
+there records instead each change (a return evaluated, a blocker, a needed decision,
+a finish) and whether the user was told unasked, and keeps any case where the user
+had to ask as a failure. Earlier user-observed missed reports stay recorded as
+failures of the text that was then in force.
 
 ## Deterministic record checks
 

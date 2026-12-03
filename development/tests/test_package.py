@@ -399,16 +399,22 @@ class PackageBoundaryTests(unittest.TestCase):
             with self.subTest(file=label):
                 self.assertIsNone(forbidden.search(text), f"Forbidden host/model/vendor alias in {label}: {forbidden.search(text)}")
 
-    def test_flat_sitrep_checks_due_each_turn_and_suggests_a_shape(self):
-        # Instruction wording only; actual SitRep cadence and uptake are unverified.
+    def test_flat_status_reporting_follows_changes_and_sitrep_is_a_suggested_shape(self):
+        # Instruction wording only; whether a Director reports a change unasked is unverified.
+        # Starter 3.15 (December 3, 2026) superseded the cadence this test pinned as
+        # test_flat_sitrep_checks_due_each_turn_and_suggests_a_shape: no five-minute clock, per-turn due check,
+        # noted time or timer. The coverage of every held stream, the suggested shape and the example stay.
         read = lambda name: " ".join((PATTERN / "starter/payload" / name).read_text(encoding="utf-8").split())
         director = read("cards/supervision.md")
-        heading = "While delegated work is outstanding, proactively send a labeled **📋 SitRep**"
+        heading = "While delegated work is out, keep the user informed so they never have to ask what happened."
         self.assertEqual(director.count(heading), 1)
         start = director.index(heading)
         sitrep = director[start:director.index("Answer status questions briefly", start)]
-        self.assertIn("about every five minutes from actual dispatch (or the agreed interval)", sitrep)
-        self.assertIn("On every turn, including worker returns and notifications, check whether one is due, using host timestamps or a clock check, and note each SitRep's time", sitrep)
+        self.assertIn("Tell them when something changes: a return you have evaluated, a blocker, a decision or action needed from them, a finish.", sitrep)
+        self.assertIn("Answer status whenever asked.", sitrep)
+        self.assertIn("No clock runs: a quiet stretch, or a notification that changes nothing, needs no report, and no timer or wait is set just to send one.", sitrep)
+        self.assertIn("A child Director reports these changes to its parent, not on a schedule.", sitrep)
+        self.assertIn("One change takes ordinary prose. When several streams moved, or the user asks where things stand, a labeled **📋 SitRep** helps; reserve 📋 for that heading.", sitrep)
         self.assertIn("Cover every held stream, including quiet, stalled or returned-but-unevaluated work, with actual handles/observations, results, blockers, steering and next proof", sitrep)
         self.assertIn('A suggested shape: **Done** · **In progress** (who, what, actual status, next step) · **Waiting on you** (❓ questions, 🖐️ user-only actions, or "nothing") · **Next**', sitrep)
         self.assertNotIn("(owner, actual status)", sitrep)
@@ -426,22 +432,39 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertTrue(rows)
         for cells in rows:
             self.assertNotIn(cells[-1].strip(), ("", "—", "-"), "Every example row names a next step")
-        self.assertIn("When nothing changed since the last SitRep, give one line per held stream, not the full shape", sitrep)
-        self.assertIn("Reserve 📋 for that report heading; between due reports use ordinary prose, not another full block", sitrep)
-        self.assertIn("Ordinary progress/status answers and notification replies do not reset or replace it", sitrep)
-        self.assertIn("After compaction or session resume, if one is overdue or you cannot tell when the last one was sent, report once promptly and time the next from it", sitrep)
-        self.assertIn("Without any time source, say so once and report at each user message or held-stream change instead", sitrep)
-        self.assertIn("Stricter host progress updates stay concise and separate", sitrep)
-        self.assertIn("supported waits must leave both cadences usable", sitrep)
-        self.assertNotIn("report promptly if overdue or timing is unknown", director)
+        # The example heading stands alone: no time is noted, because nothing is timed from it.
+        self.assertIn("```text\n**📋 SitRep**\n\n**Done:**", raw_example)
         block = " ".join((PATTERN / "starter/agents/block.md").read_text(encoding="utf-8").split())
-        self.assertIn("While delegated work is out, send a 📋 SitRep on every stream about every five minutes from dispatch; check each turn, including worker returns and notifications, whether one is due.", block)
-        self.assertIn("With work out, if a 📋 SitRep is overdue or its last time unknown, send one now and time the next from it.", block)
+        self.assertIn("While delegated work is out, tell the user (a child Director: your parent) when something changes, so they need not ask: a return evaluated, a blocker, a decision needed, a finish. Answer status when asked. A quiet stretch needs no report, clock or timer.", block)
+        self.assertIn("With work out, say where each stream stands.", block)
+        # The superseded cadence wording is gone from the card and the block.
+        for retired in (
+            "While delegated work is outstanding, proactively send a labeled **📋 SitRep**",
+            "about every five minutes",
+            "(or the agreed interval)",
+            "check whether one is due",
+            "note each SitRep's time",
+            "When nothing changed since the last SitRep, give one line per held stream, not the full shape",
+            "between due reports",
+            "Ordinary progress/status answers and notification replies do not reset or replace it",
+            "report once promptly and time the next from it",
+            "Without any time source",
+            "supported waits must leave both cadences usable",
+            "arm a supported background timer",
+            "a quiet stretch does not pause the cadence",
+            "report promptly if overdue or timing is unknown",
+            "whether one is due",
+            "if a 📋 SitRep is overdue or its last time unknown",
+            "the last SitRep time",
+        ):
+            with self.subTest(retired=retired):
+                self.assertNotIn(retired, director)
+                self.assertNotIn(retired, block)
 
     def test_starter_manifest_records_revision_and_format_number(self):
         # Static manifest check only; the installer's receipt is checked in test_flat_starter.
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["starter_revision"], "3.14")
+        self.assertEqual(manifest["starter_revision"], "3.15")
         self.assertEqual(manifest["starter_version"], 3)
 
     def test_updates_run_through_each_projects_own_director(self):

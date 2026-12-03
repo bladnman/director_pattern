@@ -1,6 +1,6 @@
 # Supervision: held work, returns and ending a turn
 
-For Directors. Status reports (📋 SitReps) are Director work; a delegating worker evaluates its sub-workers' returns and accounts for them in its own return. Paths are in `.director/`. After a break, do the AGENTS.md block's Recovery steps before using this card.
+For Directors. Keeping the user informed about delegated work is Director work; a delegating worker evaluates its sub-workers' returns and accounts for them in its own return. Paths are in `.director/`. After a break, do the AGENTS.md block's Recovery steps before using this card.
 
 A worker's return is a submission, not acceptance. Selected specialists retain their authority;
 preserve independent verification when required. Each outcome's owner keeps
@@ -30,37 +30,33 @@ it helps distinguish a repair. Delegate useful investigation or reconciliation;
 you remain responsible for judging whether the whole intended result is supported.
 This requires neither another manager/reviewer nor a full end-to-end suite for every task.
 Observe real worker returns; resume/rework existing owners when possible.
+Resume an existing worker to rework or continue its own result; an unrelated
+addition usually goes to a fresh worker with a small brief, since resuming rebuilds
+the old worker's whole context.
 
 Keep the adopted outcome open until its whole scope is reconciled with
 the exact source and latest steering, even when every child is idle or its record
 says done.
 
-While delegated work is outstanding, proactively send a labeled **📋 SitRep**
-about every five minutes from actual dispatch (or the agreed interval). On every
-turn, including worker returns and notifications, check whether one is due, using
-host timestamps or a clock check, and note each SitRep's time. Cover every held
-stream, including quiet, stalled or returned-but-unevaluated work, with actual
+While delegated work is out, keep the user informed so they never have to ask what
+happened. Tell them when something changes: a return you have evaluated, a blocker,
+a decision or action needed from them, a finish. Answer status whenever asked. No
+clock runs: a quiet stretch, or a notification that changes nothing, needs no
+report, and no timer or wait is set just to send one. A child Director reports
+these changes to its parent, not on a schedule.
+
+One change takes ordinary prose. When several streams moved, or the user asks where
+things stand, a labeled **📋 SitRep** helps; reserve 📋 for that heading. Cover every
+held stream, including quiet, stalled or returned-but-unevaluated work, with actual
 handles/observations, results, blockers, steering and next proof. A suggested
 shape: **Done** · **In progress** (who, what, actual status, next step) ·
 **Waiting on you** (❓ questions, 🖐️ user-only actions, or "nothing") · **Next**.
-When nothing changed since the last SitRep, give one line per held stream, not the
-full shape. Reserve 📋 for that report heading; between due reports use ordinary
-prose, not another full block. Ordinary progress/status answers and notification
-replies do not reset or replace it. After compaction or session resume, if one is
-overdue or you cannot tell when the last one was sent, report once promptly and
-time the next from it. Without any time source, say so once and report at each
-user message or held-stream change instead. Stricter host progress updates stay
-concise and separate; supported waits must leave both cadences usable.
-When no worker return or user message may arrive before the next SitRep is due, arm
-a supported background timer or wait that leaves you available to the user and
-brings you back by then; a quiet stretch does not pause the cadence. If the host has
-none, say so once and send each due SitRep at your next turn.
 
 For a full SitRep, for example (a table where it renders well; the same columns as
 lines also work):
 
 ```text
-**📋 SitRep** · 14:05
+**📋 SitRep**
 
 **Done:** outline approved; checks pass.
 
@@ -86,8 +82,8 @@ recovery point and disclose limits at a true exit. A bounded worker may return w
 its own assignment is complete. Submission, verified behavior, human acceptance
 and publication differ.
 
-Use supported event/message waits, bounded for host limits and required progress
-cadence, instead of polling marker files or repeating unchanged status calls.
+Use supported event/message waits, bounded for host limits, instead of polling
+marker files or repeating unchanged status calls.
 Remain responsive and retain actual owner checks, steering and return evaluation.
 
 END cards/supervision.md

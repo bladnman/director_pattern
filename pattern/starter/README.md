@@ -13,7 +13,7 @@ reviewed instruction/adapter integration, not a fresh installer or second ledger
 The [design-obligation matrix](https://github.com/bladnman/director_pattern/blob/main/development/BEHAVIOR_PARITY.md) explains the
 old reasons, revised routes, evidence and remaining verification limits.
 
-The manifest's `starter_revision` (now 3.14) is a readable revision number bumped with
+The manifest's `starter_revision` (now 3.15) is a readable revision number bumped with
 each published payload change; `starter_version` stays the install-format number.
 
 Revision 3.3 changes where the Director's rules live. The installer writes a marked
@@ -113,6 +113,19 @@ execution metadata shows a worker ran on a noticeably weaker model than intended
 Director surfaces that mismatch plainly to the user and adjusts subsequent strong-tier
 dispatches rather than logging it silently.
 
+Revision 3.15 retires the five-minute 📋 SitRep clock. While delegated work is out,
+the Director tells the user when something changes (a return evaluated, a blocker, a
+decision needed, a finish) and answers status when asked, so the user need not ask
+what happened; a quiet stretch needs no report, and no timer is set to send one. A
+child Director reports to its parent. The 📋 SitRep heading and suggested shape stay
+for a fuller status report. This replaces duty 6 in the block, the SitRep clause of
+Recovery step 4, the last-SitRep-time item in Summaries and the cadence and timer
+paragraphs of the supervision card, including revision 3.4's quiet-stretch rule. The
+supervision card also notes that resuming a worker suits rework of its own result,
+while an unrelated addition usually goes to a fresh worker with a small brief. The
+update guide says where the project's source pointer lives and that update history
+stays in the receipts.
+
 ## Install beside ordinary notes and assets
 
 Python3.10+ on POSIX with stdlib `fcntl` (macOS/Linux); current executed checks are
@@ -201,8 +214,9 @@ a block that names `.director/WORKER.md` and has the `director-project` section 
 it; a block that still names `.director/START.md` passes only with its earlier full
 startup files.
 Actors have fitting **emoji Name** labels plus actual handles, without identityfiles.
-While delegated work is held, proactive **📋 SitRep** runs about five minutes from
-actual dispatch, independently of short host progress updates; no offline wakeup.
+While delegated work is held, the Director tells the user when something changes and
+answers status when asked, with **📋 SitRep** as the heading for a fuller status
+report; no clock, timer or offline wakeup.
 
 The Director chooses current capability/effort/verification for risk, preserves
 specialist discovery/authority and independent testing, records exact originals and
@@ -243,7 +257,7 @@ published pins, backups, baseline/current/incoming adaptation comparison, schema
 privacy preservation, rollback and receipt. The deterministic helper only checks
 metadata/saves preferences; automatic application is actual scoped owner/worker work,
 not unattended code execution. Missing transport/capability stays visibly pending.
-A file check or CLI fixture is not fresh-host compliance, periodic cadence, human
+A file check or CLI fixture is not fresh-host compliance, timely reporting, human
 acceptance, release, or proof the method is universally cheaper.
 
 Starter3's executable installer provisions tracked mode only. An explicit lean

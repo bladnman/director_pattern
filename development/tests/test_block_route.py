@@ -29,6 +29,46 @@ CARDS = ['staffing', 'requests', 'supervision', 'knowledge', 'update-check', 'pr
 MANUALS = ['WORKER.md', 'OPERATIONS.md', 'API.md', 'TOOLING.md', 'RECORDS.md', 'LEARNING.md', 'UPDATES.md', 'FIRST_USE.md']
 REENTRY = ('After every compaction or session resume, repeat this startup before your next reply. '
            'Read the files again; a summary that mentions them is not a substitute.')
+# Starter 3.15 (December 3, 2026) retired the five-minute SitRep clock and its timer. These are the sentences
+# revisions 3.3 to 3.14 shipped for it, in the block and on the supervision card; none may come back. The frozen
+# fixtures still carry the earliest of them, as evidence of what an update removes.
+RETIRED_CADENCE = (
+    # block: duty 6, Recovery step 4, Summaries
+    'send a 📋 SitRep on every stream',
+    'about every five minutes from dispatch',
+    'check each turn, including worker returns and notifications, whether one is due',
+    'if a 📋 SitRep is overdue or its last time unknown, send one now and time the next from it',
+    'the last SitRep time',
+    # supervision card: the cadence paragraph (R17 October 27 and November 7)
+    'Status reports (📋 SitReps) are Director work',
+    'proactively send a labeled **📋 SitRep**',
+    'about every five minutes from actual dispatch',
+    'the agreed interval',
+    'check whether one is due',
+    'using host timestamps or a clock check',
+    "note each SitRep's time",
+    'When nothing changed since the last SitRep',
+    'between due reports',
+    'do not reset or replace it',
+    'if one is overdue or you cannot tell when the last one was sent',
+    'time the next from it',
+    'Without any time source',
+    'supported waits must leave both cadences usable',
+    # supervision card: the timer paragraph (R17 November 13, revision 3.4)
+    'arm a supported background timer or wait',
+    'a quiet stretch does not pause the cadence',
+    'send each due SitRep at your next turn',
+    'required progress cadence',
+    # the example heading no longer carries a noted time
+    '**📋 SitRep** ·',
+)
+# Any wording that would bring a clock back under other words. In the 3.15 text these appear only in the
+# sentences that say there is none (NO_CLOCK below), and "due" only for the daily update check.
+CLOCK_WORDS = re.compile(r'\b(timers?|clocks?|cadences?|intervals?|schedules?|scheduled|overdue|minutes?|timestamps?|'
+                         r'periodic\w*|proactive\w*)\b', re.I)
+NO_CLOCK_BLOCK = 'A quiet stretch needs no report, clock or timer.'
+NO_CLOCK_CARD = ('No clock runs: a quiet stretch, or a notification that changes nothing, needs no report, and no timer '
+                 'or wait is set just to send one. A child Director reports these changes to its parent, not on a schedule.')
 
 
 def flat(text):
@@ -109,7 +149,10 @@ class BlockTextTests(unittest.TestCase):
             'Choose tier and reasoning effort on every dispatch and set exposed host controls. Default: the strong tier at high effort (inheriting your model fits unless you know yours is lighter; pick a tier to step down or up, and set effort wherever exposed).',
             'Capture each actionable request and later addition exactly before dependent work; split each separately finishable obligation into its own linked request.',
             'Discussion, greetings and simple replies need no capture or store manuals.',
-            'While delegated work is out, send a 📋 SitRep on every stream about every five minutes from dispatch; check each turn, including worker returns and notifications, whether one is due.',
+            # Revision 3.15: duty 6 is event-driven; the five-minute SitRep clock is retired (EventDrivenReportingDecember3Tests).
+            'While delegated work is out, tell the user (a child Director: your parent) when something changes, so they need not ask: a return evaluated, a blocker, a decision needed, a finish.',
+            'Answer status when asked.',
+            NO_CLOCK_BLOCK,
             'Judge each return against the whole intended result, not the part that passed; record a meaningful correction with it.',
             'Required independent review stays independent.',
             "Keep the user's request open until each obligation is reconciled with their exact words and latest steering.",
@@ -164,10 +207,12 @@ class BlockTextTests(unittest.TestCase):
             'Continue or rework existing workers by handle; never duplicate running work.',
             # A child Director runs no check, so only the Project Director reports one.
             '4. Report in that reply: "Re-entered: N requests held; N others open; N workers out" (Project Director: add "check run").',
-            # The recorded rule, as on the supervision card: only when overdue or the last time is unknown.
-            'With work out, if a 📋 SitRep is overdue or its last time unknown, send one now and time the next from it.',
+            # Revision 3.15: no SitRep timing after a break; the re-entry reply says where each held stream stands.
+            'With work out, say where each stream stands.',
         ):
             self.assertEqual(recovery.count(phrase), 1, phrase)
+        for retired in ('overdue', 'last time', 'send one now', 'time the next'):
+            self.assertNotIn(retired, recovery)
         # The steps are instructions in standing text: no file has to be opened to learn them.
         self.assertNotIn('cards/', recovery)
         self.assertNotIn('recovery.md', self.block)
@@ -196,9 +241,13 @@ class BlockTextTests(unittest.TestCase):
 
     def test_summaries_carry_role_work_and_the_reentry_next_step(self):
         self.assertIn('**Summaries (every role)** state your role, any opt-out and whom you report to; copy exactly the open '
-                      "request IDs, each live worker's emoji Name, handle and task, pending ❓ and 🖐️ items and the last "
-                      'SitRep time; and begin next steps with "Earlier reads are gone: repeat startup before the next reply:" '
+                      "request IDs, each live worker's emoji Name, handle and task, and pending ❓ and 🖐️ items; "
+                      'and begin next steps with "Earlier reads are gone: repeat startup before the next reply:" '
                       'and your startup steps, with the exact check command.', self.text)
+        # Revision 3.15: with no SitRep clock, a summary carries no last SitRep time.
+        summaries = self.section('**Summaries (every role)**', '**Roster (Directors only).**')
+        self.assertNotIn('SitRep time', summaries)
+        self.assertNotIn('last SitRep', summaries)
         # The staffer reads the selection and authority part before dispatch. Revision 3.4 narrows the rule: "only"
         # replaces "the rest is for its executor", and the file is the one the role's roster row names.
         self.assertIn("**Roster (Directors only).** Choose from the project section's roster, or the file it names. Before dispatch "
@@ -322,7 +371,8 @@ class CardAndManualTests(unittest.TestCase):
         read = lambda name: flat((PAYLOAD / 'cards' / (name + '.md')).read_text())
         supervision, knowledge, requests, staffing, badge, updates = (read(name) for name in (
             'supervision', 'knowledge', 'requests', 'staffing', 'badge', 'update-check'))
-        self.assertIn("For Directors. Status reports (📋 SitReps) are Director work; a delegating worker evaluates its sub-workers' returns and accounts for them in its own return.", supervision)
+        # Revision 3.15: the Director duty is keeping the user informed, not sending timed reports.
+        self.assertIn("For Directors. Keeping the user informed about delegated work is Director work; a delegating worker evaluates its sub-workers' returns and accounts for them in its own return.", supervision)
         self.assertIn("After a break, do the AGENTS.md block's Recovery steps before using this card.", supervision)
         self.assertIn('Looking up knowledge for a task is for every role; recording corrections, closing outcomes and looking back on the work are Director work.', knowledge)
         self.assertLess(knowledge.index("Load the project's required canonical I/O instructions before querying knowledge"),
@@ -427,7 +477,12 @@ class CardAndManualTests(unittest.TestCase):
 
 class FieldReportNovember13Tests(unittest.TestCase):
     """Revision 3.4 wording from the November 13, 2026 field report. Static text only: none of this
-    shows that a Director routes a role's call to it, proposes a role or a cut, or keeps a quiet cadence."""
+    shows that a Director routes a role's call to it or proposes a role or a cut.
+
+    The report's fourth rule, "a quiet stretch does not pause the SitRep cadence" with its background timer,
+    was superseded on December 3, 2026 by event-driven reporting (starter 3.15). Its oracle here,
+    test_a_quiet_stretch_does_not_pause_the_sitrep_cadence, is retired; the inverted case is
+    EventDrivenReportingDecember3Tests.test_a_quiet_stretch_needs_no_report_clock_or_timer."""
 
     def setUp(self):
         self.block = flat(installer.BLOCK)
@@ -486,15 +541,6 @@ class FieldReportNovember13Tests(unittest.TestCase):
         self.assertLess(requests.index('Do not start or resume the bypassing or paused work until the user chooses'),
                         requests.index(sentence))
         self.assertLess(requests.index(sentence), requests.index("The user's choice stands within project rules"))
-
-    def test_a_quiet_stretch_does_not_pause_the_sitrep_cadence(self):
-        supervision = self.card('supervision')
-        sitrep = supervision[supervision.index('While delegated work is outstanding'):supervision.index('For a full SitRep, for example')]
-        self.assertIn('When no worker return or user message may arrive before the next SitRep is due, arm a supported background '
-                      'timer or wait that leaves you available to the user and brings you back by then; a quiet stretch does '
-                      'not pause the cadence. If the host has none, say so once and send each due SitRep at your next turn.', sitrep)
-        # The existing fallback without any time source stays.
-        self.assertIn('Without any time source, say so once and report at each user message or held-stream change instead', sitrep)
 
     def test_update_guide_updates_an_installed_block_without_touching_the_section(self):
         updates = flat((PAYLOAD / 'UPDATES.md').read_text())
@@ -904,7 +950,7 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_3_10_paragraph_says_people_update_to_get_the_latest_version(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn('(now 3.14)', readme)
+        self.assertIn('(now 3.15)', readme)
         para = readme[readme.index('Revision 3.10'):readme.index('Revision 3.11')]
         for phrase in ('says that people update to get the latest version, not to test the pattern.',
                        "A project's update to a published revision is finished when its quick checks pass:",
@@ -914,6 +960,152 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
                        'but never holds an update open for it.',
                        'Backups, comparison, migrations, conflicts, authority and the independent review stay as they were.'):
             self.assertEqual(para.count(phrase), 1, phrase)
+
+
+class EventDrivenReportingDecember3Tests(unittest.TestCase):
+    """Revision 3.15 wording (December 3, 2026): the five-minute 📋 SitRep clock and its timer are retired. While
+    delegated work is out the Director tells the user when something changes and answers status when asked; a quiet
+    stretch needs no report. This supersedes the cadence obligation (R17 October 27 and November 7) and the
+    quiet-stretch timer (R17 November 13, revision 3.4). The same revision says when to resume a worker and when to
+    start a fresh one, and where an update's source pointer lives. Static text only: none of this shows that a
+    Director reports a change unasked, stays quiet through a quiet stretch or picks a fresh worker in a live run."""
+
+    def setUp(self):
+        self.block = flat(installer.BLOCK)
+        self.card = lambda name: flat((PAYLOAD / 'cards' / (name + '.md')).read_text())
+
+    def test_duty_6_tells_the_user_or_the_parent_when_something_changes(self):
+        duties = self.block[self.block.index('**Every turn (Directors only):**'):self.block.index('**🎬 and the check')]
+        # One duty, in place of the timed one: the events that warrant a report, status on request, and no clock.
+        # A child Director follows the same duty towards its parent.
+        duty = ('5. Every brief states:', ' 6. While delegated work is out, tell the user (a child Director: your parent) when '
+                'something changes, so they need not ask: a return evaluated, a blocker, a decision needed, a finish. '
+                'Answer status when asked. ' + NO_CLOCK_BLOCK + ' 7. Judge each return against the whole intended result')
+        self.assertEqual(duties.count(duty[1]), 1)
+        self.assertLess(duties.index(duty[0]), duties.index(duty[1]))
+        # The purpose the clock served stays in the duty: the user does not have to ask.
+        self.assertIn('so they need not ask', duties)
+
+    def test_a_quiet_stretch_needs_no_report_clock_or_timer(self):
+        # The inversion of the retired test_a_quiet_stretch_does_not_pause_the_sitrep_cadence (revision 3.4).
+        supervision = self.card('supervision')
+        report = supervision[supervision.index('While delegated work is out, keep the user informed'):
+                             supervision.index('For a full SitRep, for example')]
+        for phrase in (
+            'While delegated work is out, keep the user informed so they never have to ask what happened.',
+            'Tell them when something changes: a return you have evaluated, a blocker, a decision or action needed from '
+            'them, a finish.',
+            'Answer status whenever asked.',
+            # No clock, no report for a quiet stretch or an unchanged notification, no timer armed to send one; a
+            # child Director reports changes to its parent the same way.
+            NO_CLOCK_CARD,
+        ):
+            self.assertEqual(report.count(phrase), 1, phrase)
+        # Known-bad text: every sentence revisions 3.3 to 3.14 shipped for the clock and the timer is gone from the
+        # block, the project-section template and every shipped guide and card.
+        shipped = {'agents/block.md': self.block, 'agents/project-section.md': flat(installer.PROJECT_SECTION)}
+        for path in sorted(PAYLOAD.glob('*.md')) + sorted((PAYLOAD / 'cards').glob('*.md')):
+            shipped['payload/' + path.relative_to(PAYLOAD).as_posix()] = flat(path.read_text())
+        self.assertIn('payload/cards/supervision.md', shipped)
+        for label, text in shipped.items():
+            for retired in RETIRED_CADENCE:
+                with self.subTest(file=label, retired=retired):
+                    self.assertNotIn(retired, text)
+        # And no clock comes back in other words: apart from the sentences that say there is none, the block and the
+        # card name no timer, clock, cadence, interval, schedule, minutes or overdue report.
+        self.assertIsNone(CLOCK_WORDS.search(self.block.replace(NO_CLOCK_BLOCK, '')))
+        self.assertIsNone(CLOCK_WORDS.search(supervision.replace(NO_CLOCK_CARD, '')))
+        # "due" survives in the block only for the daily update check, and nowhere on the card.
+        self.assertEqual(len(re.findall(r'\bdue\b', self.block)), self.block.count('due or unknown'))
+        self.assertNotRegex(supervision, r'\bdue\b')
+        # The detector does catch the retired wording: the frozen 3.3 block and card both trip it.
+        for name in ('block.md', 'supervision.md'):
+            old = flat((OLD33 / name).read_text())
+            self.assertIsNotNone(CLOCK_WORDS.search(old), name)
+            self.assertTrue(any(retired in old for retired in RETIRED_CADENCE), name)
+
+    def test_sitrep_stays_the_heading_for_a_fuller_status_report(self):
+        supervision = self.card('supervision')
+        for phrase in (
+            # A single change is told in prose; the labeled report is for several streams or a status question.
+            'One change takes ordinary prose. When several streams moved, or the user asks where things stand, a labeled '
+            '**📋 SitRep** helps; reserve 📋 for that heading.',
+            # When one is sent it still covers every held stream (R9 October 19, restored November 7).
+            'Cover every held stream, including quiet, stalled or returned-but-unevaluated work, with actual '
+            'handles/observations, results, blockers, steering and next proof.',
+        ):
+            self.assertEqual(supervision.count(phrase), 1, phrase)
+        # The example heading carries no noted time: nothing is timed from it any more.
+        raw = (PAYLOAD / 'cards/supervision.md').read_text()
+        self.assertIn('```text\n**📋 SitRep**\n\n**Done:**', raw)
+        # 📋 stays a reserved marker, so no actor's emoji Name collides with the report heading.
+        self.assertIn('reserved 🎬, 📋, ❓ and 🖐️', flat((PAYLOAD / 'WORKER.md').read_text()))
+        self.assertIn('reserved 🎬, 📋, ❓, 🖐️', self.card('staffing'))
+
+    def test_resume_reworks_a_workers_own_result_and_an_unrelated_addition_goes_to_a_fresh_worker(self):
+        supervision = self.card('supervision')
+        sentence = ('Resume an existing worker to rework or continue its own result; an unrelated addition usually goes '
+                    "to a fresh worker with a small brief, since resuming rebuilds the old worker's whole context.")
+        self.assertEqual(supervision.count(sentence), 1)
+        # It follows the standing preference for existing owners, which it qualifies, and gives its reason (cost).
+        self.assertIn('Observe real worker returns; resume/rework existing owners when possible. ' + sentence
+                      + ' Keep the adopted outcome open', supervision)
+        # "usually" leaves the choice with the Director; Recovery step 3 still continues running work by handle.
+        self.assertIn('Continue or rework existing workers by handle; never duplicate running work.', self.block)
+
+    def test_update_guide_says_where_the_source_pointer_lives_and_keeps_history_in_receipts(self):
+        updates = flat((PAYLOAD / 'UPDATES.md').read_text())
+        pointer = ("Update the project's source pointer to that successful receipt. That pointer is the `--receipt` path "
+                   "in the AGENTS.md project section's check command and update-check command, plus any pointer file the "
+                   'project keeps of its own; replace the old value there, and leave update history in the receipts '
+                   'instead of appending it to PROJECT.md or another file read at startup. A no-op report must distinguish')
+        self.assertEqual(updates.count(pointer), 1)
+        # It names the same place the block-update steps already change.
+        self.assertIn("Change the `--receipt` path in the project section's check command, and in its update-check "
+                      'command if it states one, to the new receipt.', updates)
+        # The guide's only mention of PROJECT.md is that sentence: no step asks an updater to write history there.
+        self.assertEqual(updates.count('PROJECT.md'), 1)
+        # The receipt is where an update's record goes.
+        self.assertIn('write the update receipt', updates)
+        self.assertIn('under `.director/receipts/`', updates)
+
+    def test_starter_readme_3_15_paragraph_and_summary_say_the_clock_is_retired(self):
+        readme = flat((STARTER / 'README.md').read_text())
+        self.assertIn("The manifest's `starter_revision` (now 3.15)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.15')
+        para = readme[readme.index('Revision 3.15'):readme.index('## Install beside ordinary notes and assets')]
+        for phrase in (
+            'Revision 3.15 retires the five-minute 📋 SitRep clock.',
+            'While delegated work is out, the Director tells the user when something changes (a return evaluated, a '
+            'blocker, a decision needed, a finish) and answers status when asked, so the user need not ask what happened;',
+            'a quiet stretch needs no report, and no timer is set to send one.',
+            'A child Director reports to its parent.',
+            'The 📋 SitRep heading and suggested shape stay for a fuller status report.',
+            # The supersession is stated, so the 3.4 bullet above it reads as history.
+            'This replaces duty 6 in the block, the SitRep clause of Recovery step 4, the last-SitRep-time item in '
+            "Summaries and the cadence and timer paragraphs of the supervision card, including revision 3.4's "
+            'quiet-stretch rule.',
+            'The supervision card also notes that resuming a worker suits rework of its own result, while an unrelated '
+            'addition usually goes to a fresh worker with a small brief.',
+            "The update guide says where the project's source pointer lives and that update history stays in the receipts.",
+        ):
+            self.assertEqual(para.count(phrase), 1, phrase)
+        self.assertLess(readme.index('A quiet stretch with work out does not pause the SitRep cadence.'),
+                        readme.index('Revision 3.15'))
+        # The description of an installed starter says the same, and no longer promises a timed report.
+        self.assertIn('While delegated work is held, the Director tells the user when something changes and answers '
+                      'status when asked, with **📋 SitRep** as the heading for a fuller status report; no clock, timer '
+                      'or offline wakeup.', readme)
+        self.assertIn('A file check or CLI fixture is not fresh-host compliance, timely reporting, human acceptance',
+                      readme)
+        for stale in ('runs about five minutes from actual dispatch', 'proactive **📋 SitRep**', 'periodic cadence'):
+            self.assertNotIn(stale, readme)
+
+    def test_the_two_standing_files_this_revision_rewrote_fit_their_authoring_budgets(self):
+        # test_authoring_budgets owns the budgets for every shipped file; this repeats them for the block and the
+        # supervision card so the revision's own oracle fails if a later edit of this wording overruns either.
+        self.assertLessEqual(len((STARTER / 'agents/block.md').read_bytes()), 10000)
+        self.assertLess(len((PAYLOAD / 'cards/supervision.md').read_bytes()), 6500)
 
 
 class InstallAndUpdateTests(unittest.TestCase):
@@ -946,7 +1138,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.14')
+        self.assertEqual(receipt['starter_revision'], '3.15')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -1217,6 +1409,55 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertEqual(result['startup_hook']['block_bytes'], len(block.encode()))
         section = after[after.index('<!-- director-project -->'):after.index('<!-- /director-project -->\n') + len('<!-- /director-project -->\n')]
         self.assertEqual(result['project_section'], {'path': 'AGENTS.md', 'bytes': len(section.encode())})
+
+    def test_a_3_3_installation_that_updates_its_block_carries_no_sitrep_cadence(self):
+        # Revision 3.15: the frozen 3.3 fixture is the known-bad text. Before the update the installed block and
+        # supervision card carry the five-minute clock; after it they carry event-driven reporting and none of it.
+        self.build_3_3()
+        installed = lambda: (flat((self.project / 'AGENTS.md').read_text()), flat((self.home / 'cards/supervision.md').read_text()))
+        agents, card = installed()
+        for phrase in ('about every five minutes from dispatch', 'whether one is due', 'the last SitRep time'):
+            self.assertIn(phrase, agents)
+        self.assertIn('about every five minutes from actual dispatch (or the agreed interval)', card)
+        self.update_block()
+        agents, card = installed()
+        for retired in RETIRED_CADENCE:
+            with self.subTest(retired=retired):
+                self.assertNotIn(retired, agents)
+                self.assertNotIn(retired, card)
+        self.assertEqual(agents.count(NO_CLOCK_BLOCK), 1)
+        self.assertEqual(card.count(NO_CLOCK_CARD), 1)
+        self.assertIsNone(CLOCK_WORDS.search(card.replace(NO_CLOCK_CARD, '')))
+        # The project's own text around the block is untouched, and the old source pointer is replaced, not kept
+        # beside the new one (UPDATES, "Update the project's source pointer").
+        self.assertIn('Release approval stays with the owner.', agents)
+        self.assertIn('Run `make check` before any commit.', agents)
+        self.assertNotIn('update-3.3.json', agents)
+        result = self.check_as_stated()
+        self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
+
+    def test_a_3_2_installation_that_moves_to_the_block_carries_no_sitrep_cadence(self):
+        # The 3.2 route kept the clock in DIRECTOR.md. After the move that file is a redirect stub, and no
+        # installed startup text, guide or card carries the retired wording; the local backup keeps the old bytes.
+        self.build_3_2()
+        self.assertIn('about every five minutes from actual dispatch (or the agreed interval)',
+                      flat((self.home / 'DIRECTOR.md').read_text()))
+        self.move_to_block()
+        installed = {'AGENTS.md': flat((self.project / 'AGENTS.md').read_text())}
+        for path in sorted(self.home.rglob('*.md')):
+            name = path.relative_to(self.home).as_posix()
+            if not name.startswith(('backups/', 'roles/', 'requests/', 'sources/')):
+                installed['.director/' + name] = flat(path.read_text())
+        for name in ('.director/DIRECTOR.md', '.director/cards/supervision.md', '.director/OPERATIONS.md', '.director/WORKER.md'):
+            self.assertIn(name, installed)
+        for name, text in installed.items():
+            for retired in RETIRED_CADENCE:
+                with self.subTest(file=name, retired=retired):
+                    self.assertNotIn(retired, text)
+        self.assertEqual(installed['AGENTS.md'].count(NO_CLOCK_BLOCK), 1)
+        self.assertEqual(installed['.director/cards/supervision.md'].count(NO_CLOCK_CARD), 1)
+        self.assertIn('about every five minutes from actual dispatch',
+                      flat((self.home / 'backups/20261111-move/.director/DIRECTOR.md').read_text()))
 
     def test_a_3_2_installation_moves_to_the_block_and_keeps_project_content(self):
         self.build_3_2()

@@ -527,7 +527,11 @@ receipt the check reads, so it is written just before that check runs) under `.d
 paths and resulting SHA-256 baseline hashes, startup wiring/hash, preserved
 adaptations, backup location/hashes, scope and reason, performed checks, reused
 evidence and limits, and carried-forward gaps. Update the project's source pointer
-to that successful receipt. A no-op report must distinguish reviewed local
+to that successful receipt. That pointer is the `--receipt` path in the AGENTS.md
+project section's check command and update-check command, plus any pointer file the
+project keeps of its own; replace the old value there, and leave update history in
+the receipts instead of appending it to PROJECT.md or another file read at startup.
+A no-op report must distinguish reviewed local
 adaptations from unreviewed drift; it does not accept unreviewed edits. A partial
 or failed update retains the old accepted revision and records the actual mixed
 state and next action; it must not advertise complete adoption. Restore only owned

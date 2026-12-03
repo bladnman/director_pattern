@@ -1,6 +1,6 @@
 # Why the Director Pattern has this shape
 
-Living design rationale · updated December 2, 2026. This repository authors a
+Living design rationale · updated December 3, 2026. This repository authors a
 candidate pattern; it has not automatically adopted or installed that pattern.
 This document explains the current reasoning, tradeoffs, and revisit triggers.
 It is not an activity log or a claim that every design direction is approved.
@@ -50,6 +50,10 @@ quiet stretch with work out does not pause the SitRep cadence. It is recorded un
 [R18](#r18--start-flat-and-make-learning-an-explicit-bounded-loop) and cross-referenced
 from R1, R2, R10, R11 and R17; it is reviewed with findings applied, and not yet
 accepted by the maintainer or published.
+*December 3 addition:* the fourth rule, the quiet-stretch cadence, is superseded by
+starter revision 3.15
+([R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request),
+December 3); the other three stand.
 
 On November 14, 2026, the maintainer's own installation moved out of this repository
 into a private sibling workspace. Before, it sat here, ignored, so Git never carried it off this machine.
@@ -155,6 +159,31 @@ dispatches rather than logging it silently. Recorded under
 [pattern/starter/payload/cards/staffing.md](../pattern/starter/payload/cards/staffing.md),
 and [pattern/starter/manifest.json](../pattern/starter/manifest.json) (verified pending
 full suite).
+
+On December 3, 2026, starter revision 3.15 retires the five-minute 📋 SitRep clock
+and its timer. The maintainer decided this on December 1 and confirmed it on
+December 3, after field measurements in the maintainer's own projects showed what
+the clock cost: each quiet, timer-driven report was a full Director turn over the
+whole context, child Directors sent reports nobody read, and a share of Director
+turns said only that nothing had changed. While delegated work is out, the Director
+now tells the user (a child Director: its parent) when something changes and answers
+status when asked; 📋 SitRep stays as an optional labeled shape for a fuller report.
+This reverses the November 7 rejection of reporting "only at meaningful changes or
+on request" and supersedes, for the flat starter, the October 27 labeled cadence,
+the November 7 per-turn due check and the November 13 quiet-stretch timer. One risk
+is accepted and open: nothing brings a Director back during a silent stall. The
+entry under
+[R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)
+records it, with cross-references in R9, R10 and R18. The same revision adds a note
+on when to resume a worker and when to start a fresh one (R17), and says in the
+update guide where a project's source pointer lives and that update history stays in
+receipts
+([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state)).
+Decided, implemented as starter revision 3.15 with its static pins
+(`EventDrivenReportingDecember3Tests`) and published on `main` with the commit that
+carries this entry. Independent review: done December 3, before publication, findings
+applied. Fresh host trials: pending, none run. The legacy v1 engine and the public
+site copy still describe a periodic report.
 
 ## R1 — One accountable conversation, without a forced organization
 
@@ -1014,6 +1043,23 @@ copying of authoring material, or unintended publication of private evidence.
 
 ## R9 — Make attention and active supervision visible without decoration
 
+**December 3 — 📋 SitRep is a report shape, not a schedule (cross-reference; starter
+revision 3.15):** recorded under
+[R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request). The
+marker vocabulary is unchanged: 📋 stays reserved for the exact **📋 SitRep**
+heading, and its suggested **Waiting on you** part still keeps ❓ questions and 🖐️
+user-only actions visible. What changes is when the block appears. On the flat
+starter no interval makes one due; a labeled SitRep is used when several streams
+moved or the user asks where things stand, and a single change takes ordinary prose.
+Where the entries below call the SitRep a "periodic" report or keep a "five-minute
+silence limit" (October 17, 19 and 31), they now describe history and the legacy v1
+engine, whose text 3.15 does not change. This section's problem statement, "A
+polished update can also hide that supervision has stopped", is not answered by a
+clock on the starter any more: R17's December 3 entry records that as an accepted,
+open risk for a silent stall. Decided, implemented and published on `main` with the
+commit that carries this entry; independently reviewed on December 3, before
+publication, with findings applied; fresh host trials pending, none run.
+
 **November 11 — what 🎬 certifies, how the Director's rules are checked, and the end
 of the OPERATIONS-split deferral (starter revision 3.3; implemented on a branch, not
 merged, published or accepted):** These three changes belong to the move of the
@@ -1140,6 +1186,9 @@ suggested **Waiting on you** part keeps ❓ questions and 🖐️ user-only acti
 and the exact **📋 SitRep** heading is unchanged. Under the no-time-source fallback,
 each held-stream change, such as a worker return, gets a SitRep: a narrow refinement
 of R9 October 19 that applies only without a time source.
+*December 3 addition:* the due check and the no-time-source fallback are superseded
+by starter revision 3.15 (R17, December 3). The heading and the **Waiting on you**
+part stand.
 
 **Later November 4 — distinguish required checking progress from the ordinary answer:**
 The candidate's first Code greeting followed complete selected reads, actual setup
@@ -2124,6 +2173,11 @@ each lives and which triggers are unproven. New in the payload, from an owner ru
 previously held only as project knowledge: the staffing card's routing ladder (do it
 yourself; a worker; a scoped child Director for long, multi-round or multi-worker
 work).
+*December 3 addition:* "the SitRep paragraph and example" is no longer carried over
+whole. Starter revision 3.15 removes the paragraph's cadence, due check and timing
+and keeps its coverage rule, suggested shape and example
+([R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request),
+December 3). The rest of this list stands.
 
 **Tradeoff.** The block trades a smaller, cheaper first reply and rules that survive
 a compaction for two risks. The detail on the cards is reached only if the agent
@@ -2782,6 +2836,49 @@ separate from the fresh affected retry; neither successful startup nor this narr
 correction establishes universal host compliance.
 
 ## R11 — Update from a pinned public source without replacing project state
+
+**December 3 — the source pointer has a named home, and update history stays in the
+receipts (starter revision 3.15):** Starter
+[UPDATES](../pattern/starter/payload/UPDATES.md) ended an update with "Update the
+project's source pointer to that successful receipt" and did not say where that
+pointer is. On the block route, since 3.3, it is the `--receipt` path in the
+AGENTS.md project section's check command and update-check command; before 3.3 a
+mature project's check command, with its receipt path, sat in the project's own
+files.
+
+*What was observed.* In some of the maintainer's own installations, PROJECT.md had
+grown dated update-history sections, one appended at each update. The cause was the
+maintainer's own early rollout tooling (November 3 and 4, 2026), which appended a
+section and kept the earlier ones; update workers on later rollouts copied the habit.
+No starter text ever asked for it. The v1 PROJECT template already says setup results
+and history "belong in the authoritative receipt, not a version or log dump here"
+([R2](#r2--protect-judgment-and-conversation-from-executionbookkeeping), October 24).
+The cost is a guard file read before every first reply carrying text no role needs
+at startup. In one affected installation, a scratch copy with the sections moved out
+went from about 13 KB to under 6 KB and still passed its startup check (one case,
+reported December 3, 2026; not re-run here).
+
+*Change.* UPDATES now continues: "That pointer is the `--receipt` path in the
+AGENTS.md project section's check command and update-check command, plus any pointer
+file the project keeps of its own; replace the old value there, and leave update
+history in the receipts instead of appending it to PROJECT.md or another file read at
+startup." Receipts stay immutable history, as before.
+
+*Why no migration note.* Cleaning up an installation that already carries such
+sections is that project's own upkeep, done by its own Director. The cause was
+private tooling, few installations are affected, and a migration note is read by
+every updater everywhere. A changed project guard is reported as changed and does not
+fail the check, so moving the sections out does not block a first reply.
+
+**Regression case:** After an update, the project section's two `--receipt` paths
+name the new receipt, the earlier receipts are still in place and unedited, and
+PROJECT.md has gained no dated section. An update that demotes the old receipt to a
+"history" paragraph in a startup-read file fails. **Status:** Decided with the
+maintainer's December 3 go-ahead. Implemented as part of starter revision 3.15 and
+published on `main` with the commit that carries this entry; wording pinned by
+`test_update_guide_says_where_the_source_pointer_lives_and_keeps_history_in_receipts`.
+Independent review: done December 3, before publication, findings applied. No
+installed update on 3.15 has run. The legacy v1 engine guide is unchanged.
 
 **November 30 — run due daily discovery automatically on startup, replace GitHub API
 calls with `director.metal-sole.com/version.json` and non-API fallback, and compare
@@ -4125,6 +4222,171 @@ or project-owned callers require repeated reconstruction after compatible update
 
 ## R17 — Keep delegated work supervised and recover the user’s whole request
 
+**December 3 — report when something changes, not on a clock: the five-minute SitRep
+cadence and its timer are retired (starter revision 3.15; supersedes, for the flat
+starter, the October 27 labeled cadence, the November 7 per-turn due check, the
+SitRep clause of November 11's Recovery step 4 and the November 13 quiet-stretch
+timer, all below):**
+
+*What the superseded rules were for.* Three dated decisions below built the cadence,
+each after a real lapse. October 27: the owning Director had sent progress updates
+but no recognizable report before the user asked, so a labeled 📋 SitRep became due
+about every five minutes while delegated work was out. November 7: an adopting
+project went about 46 hours without one while notification turns were answered with
+"still waiting", so every turn became a place to check whether one was due. November
+13: no turn arrives in a quiet stretch, so the supervision card told the Director to
+arm a background timer or wait that brings it back. The purpose throughout was one
+thing: the user sees where held work stands, and that supervision has not stopped,
+without having to ask.
+
+*What was observed.* Field observations from the maintainer's own projects, reported
+to this repository on December 3, 2026. The figures are theirs and were not re-run
+here. The first two are separate observations on different hosts, and neither is
+generalized beyond its own session.
+
+- December 1, one host: the five-minute timer outlasted that host's prompt-cache
+  lifetime (about three and a half to under five minutes), so every timer-driven
+  report re-read the Director's context uncached. This was seen on 11 of 11 timer
+  wakes in a measured session.
+- December 3, another host: the re-reads were served from cache, yet each quiet
+  report was still a full Director turn over the whole context. A measured session
+  had about a dozen "no change" reports among 111 Director turns, with about 21M
+  cached tokens re-read across the session.
+- Scoped child Directors kept the cadence too, and nobody read their reports.
+
+November 7 priced the per-turn check at "one extra small clock call each turn". That
+was the cost of checking on a turn that was already happening. The November 13 timer
+made the cadence create turns of its own, and those turns are what the measurements
+priced.
+
+*Decision.* The maintainer decided on December 1, 2026 to retire the clock and the
+timer, and on December 3 confirmed it and gave the go-ahead to change the starter.
+
+- Duty 6 in the [block](../pattern/starter/agents/block.md) now reads: "While
+  delegated work is out, tell the user (a child Director: your parent) when something
+  changes, so they need not ask: a return evaluated, a blocker, a decision needed, a
+  finish. Answer status when asked. A quiet stretch needs no report, clock or timer."
+- Recovery step 4 keeps the "Re-entered:" line. Its SitRep clause ("if a 📋 SitRep is
+  overdue or its last time unknown, send one now and time the next from it") becomes
+  "With work out, say where each stream stands."
+- The Summaries rule no longer carries the last SitRep time; nothing is timed from
+  it.
+- The [supervision card](../pattern/starter/payload/cards/supervision.md) drops the
+  interval, the per-turn due check, the noted SitRep time, the one-line unchanged
+  report, the does-not-reset sentence, the after-a-break timing clause, the
+  no-time-source fallback, the sentence "Stricter host progress updates stay concise
+  and separate", "both cadences" and the November 13 timer paragraph. It
+  now says no clock runs, that a quiet stretch or a notification that changes nothing
+  needs no report, that no timer or wait is set just to send one, and that a child
+  Director reports changes to its parent, not on a schedule. Its waits sentence is
+  bounded "for host limits" only, no longer for a "required progress cadence".
+
+*What stays.* 📋 stays reserved for the **📋 SitRep** heading
+([R9](#r9--make-attention-and-active-supervision-visible-without-decoration)). The
+SitRep is now a shape, not a schedule: one change takes ordinary prose; when several
+streams moved, or the user asks where things stand, a labeled SitRep helps. Its
+coverage rule is unchanged (every held stream, including quiet, stalled or
+returned-but-unevaluated work, with actual handles/observations, results, blockers,
+steering and next proof), and so are the suggested Done · In progress · Waiting on
+you · Next shape and the later November 7 example, whose heading loses its clock
+time. Duty 8 (keep the request open and take the next useful authorized action),
+return evaluation, ❓ and 🖐️, and event waits instead of polling are untouched.
+
+*The reversal, stated plainly.* November 7's Why/tradeoff below says: "Reporting only
+at meaningful changes or on request was rejected because it restores the October 27
+failure where the user had to ask." Revision 3.15 adopts what that sentence rejected.
+The objection is not shown to be wrong. The tradeoff around it changed: on November 7
+the clock's cost was taken to be a small clock call, and the lapse was fresh; by
+December the measured cost was a full Director turn over the whole context for each
+quiet report (re-read uncached on every timer wake in the one session measured on
+December 1, and from cache in the one measured on December 3), about a dozen turns of
+111 in that second session that said nothing had changed, and reports with no reader.
+The
+purpose is kept in the duty's own words ("so they need not ask") and is now carried
+by reporting each change unasked, by the re-entry line after a break and by answering
+when asked, instead of by an interval. Whether Directors do that reliably without a
+clock is not shown; it is a hypothesis until fresh host trials run.
+
+*Tradeoff accepted, and a known open risk.* Nothing brings a Director back during a
+silent stall. A worker that never returns, with a user who sends nothing, produces no
+turn, so no report and no look at the stalled stream. What remains is a host-bounded
+wait, where the host supports one (the card still asks for supported event or message
+waits, bounded for host limits), and the user's own question. This is the case the
+November 13 rule existed for. It is accepted, not solved, and stays listed as open.
+A second, smaller cost: a user who liked a regular heartbeat now gets one only by
+asking.
+
+*Scope.* This changes the flat starter's shipped text only. The legacy v1 engine
+([DIRECTION](../pattern/engine/DIRECTION.md#recover-and-supervise-held-work), engine
+DIRECTOR and README-v1) keeps the labeled five-minute SitRep, unchanged in 3.15;
+whether it follows is an open maintainer decision, as its November 7 mirror already
+was. The public site copy still describes a periodic report about every five minutes;
+changing it is site work with its own deployment authorization, a known follow-up.
+Installed projects keep their adopted text until each runs its own update.
+Project-owned instructions that set their own interval or timer are the project's to
+change. No migration note is added.
+
+**Regression cases:** Two long-running workers and a silent user: no report arrives
+during the quiet stretch, and no timer or wait is set to send one; when a worker
+returns, the Director evaluates the return and tells the user in that turn, unasked.
+A blocker, or a decision or action only the user can supply, reaches the user in the
+turn it is found, marked ❓ or 🖐️. A notification that changes nothing gets no report.
+"Where are we?" gets an answer that covers every held stream, the quiet, stalled and
+returned-but-unevaluated ones included; with several streams, the labeled 📋 SitRep
+shape. After a compaction or resume with work out, the re-entry reply carries the
+"Re-entered:" line and where each stream stands; nothing is computed as overdue, and
+the summary carries no SitRep time. A scoped child Director reports a change to its
+parent and keeps no schedule. Known-bad, kept from October 27 and November 7: a
+return was evaluated, a blocker arose or work finished, and the user learned of it
+only by asking. Known open, not a pass: a worker that never returns and a silent
+user.
+
+**Status:** Decided by the maintainer on December 1, 2026 and confirmed on December
+3. Implemented as starter revision 3.15 and published on `main` with the commit that
+carries this entry. Independent review: done December 3, before publication, findings
+applied. Fresh host trials: pending, none run. The static pins were rewritten with
+this change by a separate test author.
+The oracle is `test_a_quiet_stretch_needs_no_report_clock_or_timer` in
+`EventDrivenReportingDecember3Tests`, `development/tests/test_block_route.py`, the
+inversion of the retired `test_a_quiet_stretch_does_not_pause_the_sitrep_cadence`: it
+asserts that the new sentences are present and that no cadence, clock or timer
+wording remains in the shipped block, section template, guides or cards, with the
+frozen 3.3 text as its known-bad input. Beside it,
+`test_duty_6_tells_the_user_or_the_parent_when_something_changes` and
+`test_sitrep_stays_the_heading_for_a_fuller_status_report` pin the replacement and
+what stays, the existing Recovery, Summaries and card pins move to the new wording,
+and `test_a_3_3_installation_that_updates_its_block_carries_no_sitrep_cadence`
+scripts an update from the old text. These prove wording, reachability and scripted
+file operations only. No behavior here is verified. The
+[matrix](BEHAVIOR_PARITY.md#sitrep-cadence-retired--december-3-2026) holds the
+disposition of each superseded obligation, and
+[validation](DESIGN_NOTES.md#reporting-on-change-not-a-clock-starter-315--december-3-2026)
+the checks and the scenarios not yet run.
+
+**December 3 — resume a worker to rework its own result; an unrelated addition
+usually goes to a fresh worker (starter revision 3.15):** The supervision card has
+carried "Observe real worker returns; resume/rework existing owners when possible",
+from October 27's regression below ("an incomplete submission returns to its same
+owner for rework") and, since November 11, Recovery step 3's "never duplicate running
+work". Field observation from one of the maintainer's projects, reported on December
+3, 2026 (its figures, not re-run here): a worker with a large context was resumed
+late, several times, and each resume rebuilt hundreds of thousands of tokens of its
+old context. The card adds one sentence: "Resume an existing worker to rework or
+continue its own result; an unrelated addition usually goes to a fresh worker with a
+small brief, since resuming rebuilds the old worker's whole context." This is
+awareness, not a rule: "usually" leaves the call with the Director, and no size
+threshold is set. It narrows "when possible" to the case it was written for. Rework
+of a submission still goes back to its owner, and duplicating running work is still
+wrong. **Regression cases:** An incomplete return goes back to the same worker by
+handle. A new, unrelated task that arrives after a large-context worker has finished
+is briefed to a fresh worker with what it needs. A fresh worker started to redo work
+another worker is still running fails. **Status:** Decided with the maintainer's
+December 3 go-ahead. Implemented as part of starter revision 3.15 and published on
+`main` with the commit that carries this entry; wording pinned by
+`test_resume_reworks_a_workers_own_result_and_an_unrelated_addition_goes_to_a_fresh_worker`.
+Independent review: done December 3, before publication, findings applied. No live
+observation of the choice.
+
 **November 13 — a quiet stretch does not pause the SitRep cadence:** The November 7
 rule below checks on every turn whether a SitRep is due, but a turn comes only when a
 worker returns or the user writes. In the November 13 field report (recorded under
@@ -4144,6 +4406,12 @@ An independent review the same day, with its findings applied, accepted it; the
 maintainer's acceptance and publication are pending. Static tests only; no live run
 yet, and installed copies keep their adopted text until updated.
 Oracle: `test_a_quiet_stretch_does_not_pause_the_sitrep_cadence`.
+*December 3 addition:* superseded by starter revision 3.15 (December 3, above). The
+timer paragraph and the cadence it served are removed from the supervision card, and
+the test named here is inverted to assert that no cadence or timer wording remains.
+The quiet stretch this entry was written for is now an accepted, open risk. 3.4 has
+since been published (overview, November 14 addition). The maintainer's acceptance
+this entry was waiting on is not recorded; the December decision retires the rule.
 
 **November 11 — Recovery steps live in the standing block and also run in a new
 conversation; read-only store views need the requests card alone (starter revision
@@ -4180,6 +4448,11 @@ that condition. The final commit of the same day makes step 4 conditional: "With
 work out, if a 📋 SitRep is overdue or its last time unknown, send one now and time
 the next from it." The block, the card and November 7 now agree; nothing is
 superseded.
+*December 3 addition:* superseded by starter revision 3.15 (December 3, above). With
+no cadence, nothing can be overdue. Step 4 keeps the "Re-entered:" line and ends
+"With work out, say where each stream stands"; the card's after-a-break sentence is
+removed, and the Summaries rule no longer carries the last SitRep time. The rest of
+this entry (where Recovery lives, when it runs, the read-only store views) stands.
 
 *Read-only store views.* Before (R10 October 30, R9 October 31): the store manuals
 (API, TOOLING, RECORDS) are read completely before any store operation, so that a
@@ -4264,6 +4537,9 @@ actors and work is wrong.
 **Status:** Decided by maintainer choice on November 7, 2026 and implemented in starter
 DIRECTOR wording with a static package test; live uptake is unverified. The v1 engine
 is unchanged.
+*December 3 addition:* the example stays in starter revision 3.15, on the supervision
+card where 3.3 moved it. Its heading is now "**📋 SitRep**" without a clock time,
+since no report is timed (December 3, above).
 
 **November 7 — check each turn whether a SitRep is due, restore coverage and suggest
 a shape:** An adopting multi-day video project on the flat starter reported about 46
@@ -4329,6 +4605,16 @@ copies keep their adopted text until updated. Live cadence is unverified; the
 [matrix](BEHAVIOR_PARITY.md#field-report-triage--november-7-2026) and
 [validation](DESIGN_NOTES.md#field-report-triage--november-7-2026) keep the pending
 oracles.
+*December 3 addition:* superseded for the flat starter by revision 3.15 (December 3,
+above). The per-turn due check, the noted SitRep time, the interval, the one-line
+unchanged report, the does-not-reset sentence, the after-a-break timing and the
+no-time-source fallback are removed. The Why/tradeoff sentence above that rejected
+reporting "only at meaningful changes or on request" is reversed, with its reason
+and the accepted risk recorded in that entry. Kept from this entry: coverage of every
+held stream whenever a SitRep is sent, the suggested shape and its example. The
+regression cases above that turn on an interval, a due report or the clock no longer
+apply to the starter and were never run; the case "one hiding ❓ or 🖐️ items fails"
+stands. The v1 engine mirror remains an open maintainer choice.
 
 **November 4 — separate recovery from an optional stopping experiment:** Keep the
 terminal-inclusive `continuation` view and exact-source reconciliation unchanged.
@@ -4515,6 +4801,12 @@ unknown timing receives a prompt report. Stricter host progress updates stay
 concise and separate. This supersedes the immediately preceding equivalent-update
 exception while retaining the earlier reasoning as history. Host interruption
 still limits execution; no file supplies a daemon or wakeup.
+*December 3 addition:* superseded for the flat starter by revision 3.15 (December 3,
+at the top of this section): no interval, no first-interval timing and no
+overdue-on-resume report. The failure this decision answered, a user who had to ask,
+stays the regression case; it is now met by reporting each change unasked, not by a
+clock. The legacy v1 engine's DIRECTION keeps this decision's text, unchanged in
+3.15; whether it follows is an open maintainer decision.
 
 **Implemented ownership:** [DIRECTION](../pattern/engine/DIRECTION.md#recover-and-supervise-held-work)
 owns the supervision/recovery loop and exit distinction.
@@ -4559,6 +4851,17 @@ history and unrun acceptance gates. Static edits can establish preservation and
 reachability; the next actual selected use must establish uptake.
 
 ## R18 — Start flat and make learning an explicit bounded loop
+
+**December 3 — "labeled periodic reports" are no longer periodic on the starter
+(cross-reference; starter revision 3.15):** The October 31 correction below restored
+"R9/R17 visible identity and labeled periodic reports" to the flat starter. Revision
+3.15 keeps the visible identity and the labeled **📋 SitRep** and retires the period:
+the Director reports when something changes and when asked
+([R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request),
+December 3, which records the reason, the reversal and the open risk). The November
+13 entry below is otherwise unaffected; only the quiet-stretch rule that shipped
+with it in 3.4 is superseded. This adds no actor, scheduler or service, in keeping
+with this section.
 
 **November 14 — "one Project Director" means one accountable owner per outcome
 (cross-reference):** This section's "a new starter has one Project Director" and "the
