@@ -38,6 +38,14 @@ The table contains proposed agent/adoption cases, not claims of those behavioral
 trials having run. The folder/link implementation is authorized and present in
 the candidate helper; that does not migrate a real store or establish adoption.
 
+*December 4, 2026 addition:* two rows above describe the reporting cadence the
+legacy v1 engine dropped on December 4
+([section](#the-legacy-v1-engine-reports-on-change-too--december-4-2026)). "Quiet
+ongoing managed work" no longer expects a timed overview or a five-minute silence
+limit: a quiet stretch gets no report, and a status question gets every held stream.
+"Ordinary host progress updates" has no SitRep timing requirement left to satisfy.
+Neither was recorded as run. "Rapid director turns" and "Meaningful change" stand.
+
 ## Executed checks — October 16, 2026
 
 The self-contained INSTALL/TOOLING walkthrough passed from a temporary copy of only
@@ -190,7 +198,7 @@ actors use subagents sensibly, scope checks, or batch records.
 
 | Scenario | Required actual behavioral observation | Status |
 |---|---|---|
-| Independent phases | A manager dispatches independent streams together; any serial dispatch names its dependency or exclusive resource in the next SitRep. | Pending |
+| Independent phases | A manager dispatches independent streams together; any serial dispatch names its dependency or exclusive resource in the next SitRep. | Pending. *December 4, 2026: the engine now says "in your next report"; no SitRep is scheduled, and the duty to name the reason is unchanged.* |
 | Worker subagents | A worker with independent parts and no prohibition uses subagents where they help, within its ownership, and keeps small or coupled work itself; a prohibition in a brief carries a reason. | Pending |
 | Shared-file blocker | Work blocked on one shared file is split into new files behind a seam and runs in parallel in the same working tree; no worktree or checkout is created. | Pending |
 | Tiered verification | A smoke-tier mockup gets a render and key-interaction check, with no exhaustive suite or repeated polish loop; production code at integration gets the full suite and freeze checks. | Pending |
@@ -2628,6 +2636,10 @@ published on `main` with the commit that carries these notes: `agents/block.md` 
 sentence, the waits sentence, the example's heading), `payload/UPDATES.md` (where the
 source pointer lives; history stays in receipts), `manifest.json` at `3.15` and
 `README.md`. The legacy v1 engine, `site/` and the optional skills are unchanged.
+*December 4, 2026 addition:* that was true of revision 3.15's own commit. The site's
+source copy changed in a separate commit later on December 3, and the legacy v1
+engine's reporting text on December 4
+([section](#the-legacy-v1-engine-reports-on-change-too--december-4-2026)).
 
 ### Field observations that led to it
 
@@ -2723,3 +2735,73 @@ authorization. The earlier cadence scenarios in the
 [November 7](#field-report-triage--november-7-2026) and
 [November 13](#field-report-triage-starter-34--november-13-2026) sections are marked
 superseded where they stand; none of them was ever run.
+*December 4, 2026 addition:* the first sentence of this paragraph no longer holds.
+The legacy v1 engine dropped its labeled five-minute SitRep on December 4, at the
+maintainer's request, so that decision is closed
+([next section](#the-legacy-v1-engine-reports-on-change-too--december-4-2026)). The
+site's source copy was changed in a separate commit later on December 3
+([site notes](../site/README.md#local-verification)); no deployment is claimed here.
+
+## The legacy v1 engine reports on change too — December 4, 2026
+
+These notes cover the December 4 change to the legacy v1 engine, recorded under
+[R17](RATIONALE.md#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)
+(December 4), with notes in R9 and R15. The
+[matrix](BEHAVIOR_PARITY.md#legacy-v1-engine-follows-no-sitrep-clock--december-4-2026)
+holds the disposition of each v1 obligation. Changed in `pattern/`:
+`engine/DIRECTION.md` (the 📋 marker bullet, the serial-dispatch sentence and the
+reporting paragraphs of "Recover and supervise held work"), `engine/DIRECTOR.md`,
+`engine/REQUEST_MANAGER.md` and `README-v1.md` (one passage each). Nothing under
+`pattern/starter/` changed, so `manifest.json` stays at `3.15`. No site page, Worker,
+test or deployed copy changed; `site/README.md` carries a December 4 note. The
+optional skills are unchanged.
+
+No field observation was taken for it. The maintainer asked on December 4, 2026 that
+the engine follow revision 3.15; the December 3 observations
+([above](#field-observations-that-led-to-it)) are the only evidence, and none was
+measured for this change.
+
+### Static checks
+
+The wording pins were written with this change by a separate test author, in
+`LegacyV1EventDrivenReportingDecember4Tests` in
+`development/tests/test_block_route.py`:
+
+- Two checks over the files as a whole: no retired cadence wording in the four v1
+  files.
+- `test_v1_direction_states_the_event_driven_reporting_rule`: DIRECTION's new
+  sentences, each once, with the kept coverage sentence, the no-full-block sentence
+  and the 📋 bullet without "periodic".
+- `test_v1_director_request_manager_and_readme_follow_direction`: the replacement
+  sentences in the other three files.
+
+Executed on December 4, from the repository root, with the four v1 files and this
+test class in the working tree:
+`PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s development/tests`
+passed **330 tests** (0 failures, 0 errors). An independent review the same day read
+the whole change, ran the development suite (330 tests, OK) and the site tests (17 of
+17), and confirmed that the new tests fail on the previous text. It found the runtime
+text and the tests sound and asked for corrections to this record, which were applied
+before the commit. These checks establish wording only. They show nothing about
+whether a v1 Director or Request Manager reports a change unasked or stays quiet
+through a quiet stretch. No host trial has run, and no publication is claimed here.
+
+### Not verified
+
+| Scenario | Status |
+|---|---|
+| A v1 Director with a Request Manager and two long-running workers, and a silent user: no report during the quiet stretch, and no timer or wait set to send one | Not run |
+| On the v1 route, a return evaluated, a blocker, a needed decision and a finish each reach the user unasked in the turn they occur; a Request Manager tells the Director it reports to | Not run |
+| "Where are we?" on the v1 route gets a labeled 📋 SitRep covering every held stream, the quiet, stalled and returned-but-unevaluated ones included | Not run |
+| A resumed v1 Director with work outstanding says where each stream stands; nothing is computed as overdue and no due time is recovered | Not run |
+| A v1 installation updates to this text; one that has not updated keeps its adopted five-minute text and gets no notice from this change | Not run; no installation has updated |
+| A worker that never returns, with a silent user | **Known open risk, not a scenario that can pass:** nothing brings the Director back; only a host-bounded wait or the user's question does |
+
+The engine's earlier cadence scenarios are dated history. The
+[manual-scenarios table](#manual-scenarios-before-adoption-claims) is marked: a
+December 4 note under it names its two cadence rows as retired. The
+[October 27 notes](#active-supervision-recovery-and-traceability--october-27-2026)
+are left as written. The five-minute cadence was never verified live on the engine.
+The
+[supervision fixture guide](fixtures/supervision/README.md) marks its two timed rows
+superseded for the engine and lists the v1 scenarios above as observable results.

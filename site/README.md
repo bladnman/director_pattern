@@ -138,6 +138,10 @@ page. All 17 local tests and the ten-file build passed. The rest of the human pa
 still tells the v1.1.0 Request Manager story, whose legacy engine keeps its own
 five-minute report. No rendered-browser check or deployment ran.
 
+*December 4, 2026 addition:* the legacy engine dropped its five-minute report on
+December 4, 2026 and also reports on change. No site page, Worker, test or
+deployment changed with it.
+
 November 30, 2026, `/version.json` Worker endpoint: added `/version.json` routing
 in `wrangler.jsonc` (`run_worker_first`) and `src/worker.mjs` (edge-cached
 `GET`/`HEAD` JSON resolving GitHub non-API `info/refs` and SHA-pinned

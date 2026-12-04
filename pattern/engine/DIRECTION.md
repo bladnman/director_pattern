@@ -68,7 +68,7 @@ Lead with the answer or current situation. Use these markers for their meaning:
   interaction, or a physical step. State the concrete action and where to do it.
 - `🎬` identifies the checked project Director as described above; it is not a
   status icon.
-- `📋` introduces a periodic situation-report block with the exact heading
+- `📋` introduces a situation-report block with the exact heading
   **📋 SitRep**. Reserve it for that block so the user can scan or skip reports;
   do not add it to every progress sentence.
 - An assigned identity such as 🦫 **Mason** — prefixes a bounded actor's progress
@@ -139,7 +139,7 @@ acceptance and actual reserved gates remain with the accountable Director.
 
 Run a parallelization check before each dispatch: list the independent streams and
 dispatch them together. Serial dispatch needs a named dependency or exclusive
-resource; state it in the next SitRep. When the blocker is a shared file, prefer
+resource; state it in your next report. When the blocker is a shared file, prefer
 splitting the work into new files behind a seam, such as an interface or
 registration point, so the parts can still run in parallel. Keep every actor in the
 project's one shared tree; do not create separate worktrees or checkouts. Git is
@@ -274,30 +274,27 @@ with live workers before assigning overlapping replacements. This loop uses actu
 host capabilities; it cannot keep a model alive after interruption, create a
 wake-up, or grant new authority.
 
-While delegated work is outstanding, proactively give a consolidated report
-labeled **📋 SitRep** about every five minutes, or at the project/user's agreed
-interval, without waiting to be asked. Cover all held streams, including quiet or
-stalled work and returned work awaiting evaluation, with owners and the director's
-next action. The first report is due from actual dispatch; each labeled SitRep
-starts the next interval. On resume or after interruption, reconcile the last
-labeled report time and give one immediately if due or unknown, rather than wait
-a fresh full interval. Keep this due time in the compact recovery state.
+While delegated work is outstanding, tell the user (a Request Manager: the
+Director it reports to) when something changes, without waiting to be asked: a
+return evaluated, a blocker, a decision or action needed from them, a finish.
+Answer status when asked. A quiet stretch, or a notification that changes nothing,
+needs no report, clock or timer.
 
-Ordinary progress updates and answers to status questions are separate; neither
-resets the SitRep due time, even when informative. An already labeled consolidated
-SitRep satisfies the overview and needs no duplicate. Answer discussion and direct
-questions promptly, and report meaningful changes between overviews. A stricter
-host progress cadence calls for concise updates, not a full SitRep at every host
-interval. Do not add a full block to every reply, return, or status change. This
-is an active-turn duty within the host interruption/continuation limits above,
-not a daemon or a promised wake-up after the host stops.
+One change takes ordinary prose. When several streams moved, or the user asks where
+things stand, a consolidated report labeled **📋 SitRep** helps. Cover all held
+streams, including quiet or stalled work and returned work awaiting evaluation,
+with owners and the director's next action. On resume or after interruption with
+work outstanding, say where each stream stands. Do not add a full block to every
+reply, return, or status change. This is an active-turn duty within the host
+interruption/continuation limits above, not a daemon or a promised wake-up after
+the host stops.
 
 In a SitRep, account for active, waiting, newly finished, and pending-evaluation
 work without letting a quiet workstream disappear. Name owners by their identity
 when needed, current state, material changes, the Director's current action or next
 visible proof, and any blocker or needed user input. Ground execution claims in
 actual host observations; saved records, an old receipt, or the badge do not prove
-current liveness. Say when current status is unknown. Keep unchanged reports brief;
+current liveness. Say when current status is unknown. Keep unchanged streams brief;
 do not repeat polling noise.
 
 Example after checked setup and actual observations, with three outcomes:

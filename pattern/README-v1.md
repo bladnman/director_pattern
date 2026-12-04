@@ -60,13 +60,13 @@ stays in assignments, receipts, or activity. Reuse the project's
 existing maintained roles and guardrails. Missing roles/routes stay visible;
 routine supported model remapping follows MODELS within existing authority.
 
-Periodic supervision overviews use **📋 SitRep** so they are easy to scan or skip.
-While delegated work is outstanding, proactively give a labeled **📋 SitRep**
-about every five minutes or at the user/project interval, covering all held
-streams, owners, and next actions. Ordinary progress does not replace or reset
-that report; stricter host updates remain concise. The checked project Director's `🎬` identity, `❓` questions, and
+While delegated work is outstanding, tell the user when something changes, without
+waiting to be asked, and answer status when asked; a quiet stretch needs no report,
+clock or timer. When several streams moved or the user asks where things stand, a
+supervision overview uses **📋 SitRep** so it is easy to scan or skip, covering all
+held streams, owners, and next actions. The checked project Director's `🎬` identity, `❓` questions, and
 `🖐️` user-only actions keep their meanings. See [DIRECTION.md](engine/DIRECTION.md) for the
-sparse marker rules, timing, and continuing supervision requirements.
+sparse marker rules, reporting, and continuing supervision requirements.
 
 Every actor follows the small [bootstrap](PATTERN.md), one canonical project-owned
 index, selected standalone definitions and applicable authority before task work.

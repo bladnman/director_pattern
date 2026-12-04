@@ -62,10 +62,10 @@ dispatch receipts promptly under STATE. Workers write assigned artifacts and ret
 evidence; they do not mutate canonical state independently. Records are not liveness.
 
 Report with the assigned emoji and **bold name**, retained through resume and parent
-summaries; never use `🎬`. Keep proactive **📋 SitRep** reporting and the host's
-continuation limits under DIRECTION. Submit a reviewable integrated result with
-all descendants, required returns, remaining gates and completion obligations
-accounted for. Stay responsible through Director review/rework. Technical success,
+summaries; never use `🎬`. Follow DIRECTION for reporting changes, the labeled
+**📋 SitRep** and the host's continuation limits. Submit a reviewable integrated
+result with all descendants, required returns, remaining gates and completion
+obligations accounted for. Stay responsible through Director review/rework. Technical success,
 observed behavior, human approval, delivery and follow-up are distinct claims.
 A supported limitation returns completed work, remaining obligations and next action;
 elapsed effort or difficulty alone is not completion or permission to abandon it.

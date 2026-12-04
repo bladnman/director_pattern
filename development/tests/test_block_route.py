@@ -70,6 +70,53 @@ NO_CLOCK_BLOCK = 'A quiet stretch needs no report, clock or timer.'
 NO_CLOCK_CARD = ('No clock runs: a quiet stretch, or a notification that changes nothing, needs no report, and no timer '
                  'or wait is set just to send one. A child Director reports these changes to its parent, not on a schedule.')
 
+# December 4, 2026: the legacy v1 text (engine DIRECTION, DIRECTOR and REQUEST_MANAGER, and README-v1) follows
+# revision 3.15. These are the sentences it carried for the clock until then, by the file that carried them.
+V1_REPORTING_FILES = ('engine/DIRECTION.md', 'engine/DIRECTOR.md', 'engine/REQUEST_MANAGER.md', 'README-v1.md')
+RETIRED_V1_CADENCE = {
+    'engine/DIRECTION.md': (
+        'introduces a periodic situation-report block',
+        'state it in the next SitRep',
+        'proactively give a consolidated report',
+        'about every five minutes',
+        "the project/user's agreed interval",
+        'The first report is due from actual dispatch',
+        'starts the next interval',
+        'reconcile the last labeled report time',
+        'if due or unknown',
+        'a fresh full interval',
+        'Keep this due time in the compact recovery state',
+        'resets the SitRep due time',
+        'needs no duplicate',
+        'between overviews',
+        'A stricter host progress cadence',
+        'at every host interval',
+        'Keep unchanged reports brief',
+    ),
+    'engine/DIRECTOR.md': (
+        'Proactively give a labeled **📋 SitRep**',
+        'about every five minutes',
+        'at the agreed interval',
+        'ordinary updates do not reset it',
+        'if overdue or timing is unknown',
+    ),
+    'engine/REQUEST_MANAGER.md': (
+        'Keep proactive **📋 SitRep** reporting',
+    ),
+    'README-v1.md': (
+        'Periodic supervision overviews',
+        'proactively give a labeled **📋 SitRep**',
+        'about every five minutes',
+        'at the user/project interval',
+        'Ordinary progress does not replace or reset that report',
+        'stricter host updates remain concise',
+        'sparse marker rules, timing, and',
+    ),
+}
+# The v1 sentences that say there is no clock; apart from them the four files name none.
+NO_CLOCK_V1 = ('A quiet stretch, or a notification that changes nothing, needs no report, clock or timer.',
+               'a quiet stretch needs no report, clock or timer.')
+
 
 def flat(text):
     return ' '.join(text.split())
@@ -1106,6 +1153,107 @@ class EventDrivenReportingDecember3Tests(unittest.TestCase):
         # supervision card so the revision's own oracle fails if a later edit of this wording overruns either.
         self.assertLessEqual(len((STARTER / 'agents/block.md').read_bytes()), 10000)
         self.assertLess(len((PAYLOAD / 'cards/supervision.md').read_bytes()), 6500)
+
+
+class LegacyV1EventDrivenReportingDecember4Tests(unittest.TestCase):
+    """December 4, 2026: the legacy v1 text follows revision 3.15. Engine DIRECTION, DIRECTOR and REQUEST_MANAGER
+    and README-v1 drop the five-minute 📋 SitRep interval and its due time; DIRECTION states the event-driven rule
+    and the other three point to it or repeat it briefly. Static text only: none of this shows that a v1 Director
+    or Request Manager reports a change unasked or stays quiet through a quiet stretch."""
+
+    def setUp(self):
+        self.raw = {name: (ROOT / 'pattern' / name).read_text() for name in V1_REPORTING_FILES}
+        self.v1 = {name: flat(text) for name, text in self.raw.items()}
+
+    def reporting_passage(self, name):
+        """The part of a v1 file that carries the reporting rule: DIRECTION's "Recover and supervise held work"
+        section, and in the other three files the one paragraph that names the 📋 SitRep."""
+        raw = self.raw[name]
+        if name == 'engine/DIRECTION.md':
+            start = raw.index('\n### Recover and supervise held work\n')
+            return flat(raw[start:raw.index('\n## ', start + 1)])
+        paragraphs = [para for para in re.split(r'\n\s*\n', raw) if '📋 SitRep' in para]
+        self.assertEqual(len(paragraphs), 1, name)
+        return flat(paragraphs[0])
+
+    @staticmethod
+    def without_no_clock(text):
+        for sentence in NO_CLOCK_V1:
+            text = text.replace(sentence, '')
+        return text
+
+    def test_v1_files_carry_none_of_the_retired_cadence_sentences(self):
+        self.assertEqual(set(RETIRED_V1_CADENCE), set(V1_REPORTING_FILES))
+        retired_v1 = sorted({phrase for phrases in RETIRED_V1_CADENCE.values() for phrase in phrases})
+        # Each retired sentence is gone from all four files, not only the one that carried it, and so is the
+        # starter's retired wording (RETIRED_CADENCE), so neither text can be pasted back into the other.
+        for name, text in self.v1.items():
+            for retired in retired_v1 + list(RETIRED_CADENCE):
+                with self.subTest(file=name, retired=retired):
+                    self.assertNotIn(retired, text)
+
+    def test_v1_files_name_no_clock_apart_from_the_sentences_that_say_there_is_none(self):
+        # Scoped to each file's reporting passage, so unrelated text elsewhere in these files (the daily update
+        # check in DIRECTOR.md, for one) may use "due", "schedule" or "minutes" without failing here. The
+        # retired-sentence test above stays whole-file.
+        passages = {name: self.reporting_passage(name) for name in V1_REPORTING_FILES}
+        for name, passage in passages.items():
+            with self.subTest(file=name):
+                self.assertIsNone(CLOCK_WORDS.search(self.without_no_clock(passage)))
+                # No report is "due" in the reporting passage.
+                self.assertNotRegex(passage, r'\bdue\b')
+        # The three passages that state the rule each say once that there is no clock; REQUEST_MANAGER defers to
+        # DIRECTION and names none.
+        self.assertEqual(passages['engine/DIRECTION.md'].count(NO_CLOCK_V1[0]), 1)
+        for name in ('engine/DIRECTOR.md', 'README-v1.md'):
+            self.assertEqual(passages[name].count(NO_CLOCK_V1[1]), 1, name)
+        self.assertNotIn('clock', passages['engine/REQUEST_MANAGER.md'])
+        # Known-bad: the detector catches the retired v1 wording. Every file's retired sentences trip it, taken
+        # together and with the no-clock sentences removed the same way.
+        for name, phrases in RETIRED_V1_CADENCE.items():
+            old = self.without_no_clock(' '.join(phrases))
+            with self.subTest(known_bad=name):
+                self.assertIsNotNone(CLOCK_WORDS.search(old))
+        self.assertRegex(' '.join(RETIRED_V1_CADENCE['engine/DIRECTION.md']), r'\bdue\b')
+
+    def test_v1_direction_states_the_event_driven_reporting_rule(self):
+        direction = self.v1['engine/DIRECTION.md']
+        section = self.reporting_passage('engine/DIRECTION.md')
+        for phrase in (
+            # Tell the user when something changes, unasked; a Request Manager tells the Director it reports to.
+            'While delegated work is outstanding, tell the user (a Request Manager: the Director it reports to) when '
+            'something changes, without waiting to be asked: a return evaluated, a blocker, a decision or action '
+            'needed from them, a finish.',
+            'Answer status when asked.',
+            NO_CLOCK_V1[0],
+            # The SitRep is a shape for several streams or a status question, and still covers every held stream.
+            'One change takes ordinary prose. When several streams moved, or the user asks where things stand, a '
+            'consolidated report labeled **📋 SitRep** helps.',
+            "Cover all held streams, including quiet or stalled work and returned work awaiting evaluation, with "
+            "owners and the director's next action.",
+            # Resume: where each stream stands, with nothing computed as due.
+            'On resume or after interruption with work outstanding, say where each stream stands.',
+            'Do not add a full block to every reply, return, or status change.',
+        ):
+            self.assertEqual(section.count(phrase), 1, phrase)
+        # 📋 stays reserved for the report heading, no longer called periodic.
+        self.assertEqual(direction.count('`📋` introduces a situation-report block with the exact heading '
+                                         '**📋 SitRep**.'), 1)
+
+    def test_v1_director_request_manager_and_readme_follow_direction(self):
+        self.assertEqual(self.v1['engine/DIRECTOR.md'].count(
+            'Tell the user when something changes, without waiting to be asked, and answer status when asked; a quiet '
+            'stretch needs no report, clock or timer. A labeled **📋 SitRep** helps when several streams moved or the '
+            'user asks where things stand. On resume say where each stream stands.'), 1)
+        self.assertEqual(self.v1['engine/REQUEST_MANAGER.md'].count(
+            "Follow DIRECTION for reporting changes, the labeled **📋 SitRep** and the host's continuation limits."), 1)
+        readme = self.v1['README-v1.md']
+        self.assertEqual(readme.count(
+            'While delegated work is outstanding, tell the user when something changes, without waiting to be asked, '
+            'and answer status when asked; a quiet stretch needs no report, clock or timer. When several streams moved '
+            'or the user asks where things stand, a supervision overview uses **📋 SitRep** so it is easy to scan or '
+            'skip, covering all held streams, owners, and next actions.'), 1)
+        self.assertIn('sparse marker rules, reporting, and continuing supervision requirements', readme)
 
 
 class InstallAndUpdateTests(unittest.TestCase):

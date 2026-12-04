@@ -1,5 +1,67 @@
 # Preserving the design obligations in the flat foundation
 
+## Legacy v1 engine follows: no SitRep clock — December 4, 2026
+
+On December 4, 2026 the maintainer asked that the legacy v1 engine drop the
+five-minute 📋 SitRep clock too, one day after starter revision 3.15 dropped it on
+the flat starter ([section below](#sitrep-cadence-retired--december-3-2026)). This
+section is the design-intent disposition against the engine's previous text, the
+October 27 cadence in `pattern/engine/DIRECTION.md`, `pattern/engine/DIRECTOR.md`,
+`pattern/engine/REQUEST_MANAGER.md` and `pattern/README-v1.md`. As on December 3,
+each cadence obligation is **superseded by an explicit dated review with its
+tradeoff**, not preserved and not silently dropped;
+[R17](RATIONALE.md#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)
+(December 4) holds the decision, and its December 3 entry the reasons. **Decided, and
+implemented as text in those four files. `starter_revision` stays 3.15, because no
+starter payload changed. Static pins written by a separate test author
+(`LegacyV1EventDrivenReportingDecember4Tests` in
+`development/tests/test_block_route.py`). Independent review: done December 4,
+record corrections applied before the commit. No host trial has run on the v1 route
+with this text; no behavior here is verified, and no publication is claimed.**
+
+**Active route in the v1 engine.** Unchanged: the bootstrap
+(`pattern/engine/PATTERN.md`) selects the role definition. Engine DIRECTOR carries
+the short rule as part of that definition, and REQUEST_MANAGER points to DIRECTION
+for it. PATTERN's "direction" trigger loads DIRECTION before delegation and
+held-work supervision; its section "Recover and supervise held work" holds the full
+rule, the SitRep coverage and the example. README-v1 is the readable summary, not a
+runtime read.
+
+| Obligation in the v1 engine until December 4, and the failure it prevented | Disposition on December 4 and where it lives | Oracle and claim boundary |
+|---|---|---|
+| **A consolidated report labeled 📋 SitRep about every five minutes, or at the project/user's agreed interval, without waiting to be asked** (DIRECTION; DIRECTOR; README-v1; R17 Oct 27). Prevented: progress updates but no recognizable report, so the user had to ask where things stood. | **Superseded, December 4.** DIRECTION: "While delegated work is outstanding, tell the user (a Request Manager: the Director it reports to) when something changes, without waiting to be asked: a return evaluated, a blocker, a decision or action needed from them, a finish. Answer status when asked. A quiet stretch, or a notification that changes nothing, needs no report, clock or timer." DIRECTOR and README-v1 say the same in brief. Purpose kept ("without waiting to be asked"); mechanism changed from an interval to named events. Tradeoff: December 3's, with no new measurement for the engine. | Static: `test_v1_direction_states_the_event_driven_reporting_rule` and `test_v1_director_request_manager_and_readme_follow_direction`. Live, not run: a return evaluated, a blocker, a needed decision and a finish each reach the user unasked in the turn they occur. Known-bad: the user learns of any of them only by asking. |
+| **The first report is due from actual dispatch; each labeled SitRep starts the next interval; ordinary progress and status answers do not reset the due time; an already labeled SitRep needs no duplicate** (DIRECTION; DIRECTOR; README-v1; R17 Oct 27). Prevented: an informative update standing in for the report indefinitely. | **Dropped with the clock, December 4.** Nothing is due, so nothing is timed, reset or duplicated. One change takes ordinary prose. | Static: the same test class asserts that no retired cadence wording remains in the four v1 files. Wording only. |
+| **On resume or after interruption, reconcile the last labeled report time and give a report immediately if due or unknown; keep the due time in the compact recovery state** (DIRECTION; DIRECTOR; R17 Oct 27). Prevented: a resumed Director silent about held work, or waiting a fresh full interval. | **Replaced, December 4.** DIRECTION: "On resume or after interruption with work outstanding, say where each stream stands." DIRECTOR: "On resume say where each stream stands." Unconditional, with no timing; the recovery state carries no due time. | Static: the two tests in the first row. Live, not run: a resumed v1 Director with work outstanding names where each stream stands. |
+| **A stricter host progress cadence calls for concise updates, not a full SitRep at every host interval; do not add a full block to every reply, return, or status change** (DIRECTION; R9 Oct 19). Prevented: full blocks as noise. | **First clause removed with the clock; second preserved verbatim, December 4.** With no SitRep interval there is nothing for a host's own progress timing to be confused with. | Static: `test_v1_direction_states_the_event_driven_reporting_rule` pins the kept sentence. Live, not run. |
+| **Cover all held streams, including quiet or stalled work and returned work awaiting evaluation, with owners and the director's next action; what a SitRep accounts for; the example; 📋 reserved for the heading** (DIRECTION; R9 Oct 17 and 19; R17 Oct 27). Prevented: a stream vanishing from view. | **Preserved in text; trigger changed; weakened for quiet streams.** The coverage sentence, the paragraph on what a SitRep accounts for and the example stay. A SitRep is now used when several streams moved or the user asks. Nothing schedules a look at a quiet or stalled stream. The 📋 bullet says "a situation-report block", no longer "a periodic" one, and "Keep unchanged reports brief" becomes "Keep unchanged streams brief". | Static: `test_v1_direction_states_the_event_driven_reporting_rule` pins the coverage sentence and the 📋 bullet's opening sentence only. Unpinned, as before December 4: the paragraph on what a SitRep accounts for, the example and the sentence reserving 📋 for the block. Live, not run: "where are we?" gets every held stream, the stalled one included. **Known open, acceptance-relevant:** a worker that never returns, with a silent user, brings no turn. The engine never armed a timer, so this case had no answer in v1 before either; it is now stated, not solved. |
+| **A Request Manager keeps proactive 📋 SitRep reporting under DIRECTION** (REQUEST_MANAGER). | **Replaced, December 4.** "Follow DIRECTION for reporting changes, the labeled **📋 SitRep** and the host's continuation limits." DIRECTION names whom it tells: the Director it reports to. | Static: `test_v1_director_request_manager_and_readme_follow_direction`. Wording only; no Request Manager has been observed on this text. |
+| **Before each dispatch, name the dependency or exclusive resource behind any serial dispatch in the next SitRep** (DIRECTION; R15 Oct 23). Prevented: serial dispatch with no stated reason. | **Preserved; reworded, December 4.** "state it in your next report". No SitRep is scheduled, so the reason goes in whatever the Director reports next. | Static: the new phrase is not pinned. Live scenario pending since October 23, not run. |
+
+**Acceptance-blocking and open.** Said plainly:
+
+1. No host trial has run on the v1 route with this text. Nothing shows that a v1
+   Director or Request Manager reports changes unasked without a clock.
+2. The silent stall is an accepted, open risk on the engine as on the starter.
+3. Independent review was done on December 4, 2026; it is no longer open. It read
+   the whole change, ran the development suite (330 tests, OK) and the site tests (17
+   of 17), confirmed that the new tests fail on the previous text, found the runtime
+   text and the tests sound, and asked for corrections to this record, which were
+   applied before the commit.
+4. `starter_revision` is unchanged, so the daily check raises no notice for it. An
+   installed v1 project keeps its adopted five-minute text until its next update;
+   no v1 installation has updated to this text. Project-owned instructions that set
+   their own interval are untouched.
+5. The engine's five-minute cadence was never verified live: the October 27 runtime
+   observations did not run long enough
+   ([validation](DESIGN_NOTES.md#active-supervision-recovery-and-traceability--october-27-2026)).
+   Its cadence scenarios are retired with no recorded run.
+
+The dated rows and notes below that say the v1 engine keeps the five-minute SitRep,
+or that whether it follows is open, carry a December 4 note and are otherwise kept as
+written.
+[Validation](DESIGN_NOTES.md#the-legacy-v1-engine-reports-on-change-too--december-4-2026)
+holds the checks and the scenarios not run.
+
 ## SitRep cadence retired — December 3, 2026
 
 Starter revision 3.15 removes the five-minute 📋 SitRep clock and its timer. The
@@ -47,9 +109,14 @@ card.
 4. The coverage rule for quiet and stalled streams is reached only when a SitRep is
    sent, and it sits behind a card whose read after a compaction was skipped in one
    of three earlier sessions.
-5. The legacy v1 engine keeps the five-minute labeled SitRep; whether it follows is
-   an open maintainer decision. The public site copy still describes a periodic
-   report; that is site work with its own deployment authorization.
+5. Closed on December 4 for the engine: the legacy v1 engine follows and no longer
+   keeps the five-minute labeled SitRep
+   ([dated section](#legacy-v1-engine-follows-no-sitrep-clock--december-4-2026)).
+   When this list was written the engine kept it, and whether it follows was an open
+   maintainer decision. The site's source copy, which then still described a periodic
+   report, was changed in a separate commit later on December 3
+   ([site notes](../site/README.md#local-verification)); its deployment keeps its own
+   authorization and is not claimed here.
 6. Installed projects keep their adopted text until each updates. Project-owned
    instructions that set their own interval or timer are untouched.
 
@@ -264,6 +331,9 @@ are pending.
 update gate; they are the maintainers' work on published revisions in their own
 installation, and pending entries in earlier receipts are left as written
 ([R11](RATIONALE.md#r11--update-from-a-pinned-public-source-without-replacing-project-state), November 15).
+*December 4 addition to item 8:* still true of the block route, which does not apply
+to the legacy v1 engine. The engine's own reporting text did change on December 4
+([dated section](#legacy-v1-engine-follows-no-sitrep-clock--december-4-2026)).
 
 Closed by the final commit of November 11 and removed from this list: a receipt
 without a block baseline no longer passes; the SitRep-after-break wording in the
@@ -402,6 +472,14 @@ has none, and whether the engine follows is an open maintainer decision. "Site c
 ... stay unchanged (same cadence meaning)" no longer holds for the starter: the site
 copy still describes a periodic report, a known follow-up behind the site's own
 deployment gate.
+*December 4 addition:* the question is answered. The per-turn mirror stays
+unapplied, and on December 4, at the maintainer's request, the v1 engine dropped its
+five-minute labeled SitRep instead
+([dated section](#legacy-v1-engine-follows-no-sitrep-clock--december-4-2026)).
+README-v1 changed with it, so "README-v1 ... stay unchanged" above no longer holds
+either. The site's source copy was changed in a separate commit later on December 3
+([site notes](../site/README.md#local-verification)); its deployment is not claimed
+here.
 
 [R2](RATIONALE.md#r2--protect-judgment-and-conversation-from-executionbookkeeping), [R9](RATIONALE.md#r9--make-attention-and-active-supervision-visible-without-decoration),
 [R10](RATIONALE.md#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes), [R17](RATIONALE.md#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)

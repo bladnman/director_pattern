@@ -64,10 +64,11 @@ At active conversation entry reconcile authorized unfinished commitments under
 [DIRECTION's recovery loop](DIRECTION.md#recover-and-supervise-held-work), without
 delaying discussion or restarting paused/unrelated work. While descendants execute
 or await evaluation, keep supervising actual handles and returns; a queued message,
-saved status, silence, or badge is not liveness. Proactively give a labeled
-**📋 SitRep** about every five minutes or at the agreed interval, from actual
-dispatch; ordinary updates do not reset it. On resume report promptly if overdue
-or timing is unknown. Keep assigned emoji and **bold names** in summaries.
+saved status, silence, or badge is not liveness. Tell the user when something
+changes, without waiting to be asked, and answer status when asked; a quiet
+stretch needs no report, clock or timer. A labeled **📋 SitRep** helps when several
+streams moved or the user asks where things stand. On resume say where each
+stream stands. Keep assigned emoji and **bold names** in summaries.
 
 Before claiming completion or ending supervision, use DIRECTION's exit accounting:
 no unattended required descendants or unevaluated returns. A subordinate director
