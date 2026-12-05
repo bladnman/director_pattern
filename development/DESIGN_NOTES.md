@@ -3092,6 +3092,33 @@ the rationale, these notes or the matrix.
 These checks establish wording, placement and size only. They show nothing about
 whether a Director asks the four questions, starts a retro brief from the roster's
 role, or writes a report that opens with what it found.
+*December 5, 2026 addition:* the site was deployed again on December 5, 2026 from
+`main` at `7e0599b`, at the maintainer's explicit request: Worker version
+`bbb404ec-65e4-4fd1-904e-598f28bf12d3`, replacing
+`f0e6cdff-f39c-46b4-b479-a03e10a6c719` (the 3.16 deployment). `site/` is unchanged
+since `006b576`, so the ten built files match the 3.16 build byte for byte and
+Wrangler uploaded no changed asset. Before this deploy `/version.json` already
+returned 3.17 and `7e0599b`, because the Worker reads `main` from GitHub on a cache
+miss; the deploy ties the live Worker version to the published revision. From a
+clean export of `7e0599b` the 18 site tests and the ten-file build passed, and the
+page was checked as rendered at widths of 1440, 390 and 320 (overflow, navigation,
+the three copy buttons with the clipboard allowed and denied, reduced motion and
+keyboard operation) in headless automation builds of Chromium, Firefox and WebKit;
+the rendered check was repeated on the live site. Live, the pages and their bytes,
+`HEAD`, the Markdown negotiation at the root, `install.md`, `llms.txt`,
+`/version.json` (`GET` and `HEAD` fields, 3.17 and `7e0599b`; `405` with
+`Allow: GET, HEAD` and `no-store` for other methods), the missing and private-path
+404s, plain agent clients and all 18 distinct link targets on the page, the guide
+and `llms.txt` returned as expected. The one console error in the live WebKit run
+comes from the test tool's screenshot step, which injects a style the page's
+Content-Security-Policy refuses; without a screenshot WebKit logs no error. Not
+checked: shipped Safari, Firefox or Chrome, a real phone, a screen reader. The
+`/version.json` cache header observation from the 3.16 deployment stands: on the
+custom domain an edge cache hit carries `Cache-Control: public, max-age=14400,
+s-maxage=60`, while the Worker's own workers.dev address returns the documented
+`max-age=60`. A zone-level browser cache setting is a hypothesis, unconfirmed; no
+zone policy was changed. A deployed site shows nothing about how an agent follows
+the pattern.
 
 ### Not verified
 
@@ -3107,3 +3134,4 @@ role, or writes a report that opens with what it found.
 | A host delivers the retro role file, and the brief, to the delegated worker so that both are read before the work | Not run; depends on each host's delegation |
 | A retro role that sits in the project's template but not on its roster is used | Not covered by the rule; it reaches roster roles only. In the field case the role reached the roster only after the retro ran |
 | An installed project takes 3.17 through a reviewed update | Not run; installed copies keep their adopted text until then |
+| The public site at 3.17 | *December 5, 2026 addition:* deployed that day from `7e0599b`, with `site/` unchanged by 3.17, and checked locally and live (note above). Not checked: shipped browsers, a real phone, a screen reader. Open: the `/version.json` cache header on the custom domain differs from the documented one, cause unconfirmed |

@@ -5176,6 +5176,11 @@ text, and no installed project has taken 3.17. The maintainer's acceptance and
 publication are pending. Installed copies keep their adopted text until their next
 reviewed update; a card text change needs no migration entry. The [matrix](BEHAVIOR_PARITY.md#the-look-back-asks-what-won-and-what-the-user-fixed--december-5-2026)
 holds the disposition and the validation notes the checks.
+*December 5, 2026 addition:* the site was deployed on December 5, 2026 from `main`
+at `7e0599b`, at the maintainer's explicit request. Its own copy is unchanged by
+3.17, and `/version.json` serves 3.17. The validation notes hold what was checked
+live and what was not. This records the deployment only; it shows nothing about a
+live retro, an installed project or a host trial.
 
 **December 4 — the starter is the only layout (cross-reference; starter revision
 3.16):** The October 30 decision below made the flat starter the route for new
