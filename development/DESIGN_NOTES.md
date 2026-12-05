@@ -2856,11 +2856,11 @@ decisions of December 4, 2026.
 
 Run on December 4, from the repository root, on the 3.16 tree after the review's
 fixes: `PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s development/tests`
-passed **309 tests** (0 failures, 0 errors), and `npm test` in `site/` passed 18 of
+passed **310 tests** (0 failures, 0 errors), and `npm test` in `site/` passed 18 of
 18. The development suite had 330 tests at `d6bf26c`. 24 that exercised only the
 removed files are deleted, the six progressive-loading tests and the four December 4
 v1 wording tests among them; three pins on the starter README's changelog became
-one; five tests are new. Other pins were repointed from the engine files to the
+one; six tests are new. Other pins were repointed from the engine files to the
 starter payload or moved to the new wording. For this change:
 
 - `test_the_starter_ships_no_start_or_director_file` (was
@@ -2939,6 +2939,16 @@ the installer refuses, "checked on macOS", and a sentence beside the first claim
 that how an agent follows the rules is a separate thing to check. The rework was
 checked by the two suites and by the Director. It was not reviewed again
 independently.
+*December 4, 2026 correction, after 3.16 was published:* the published engine-layout
+entry and guides used "`.director/engine/` present" as the test, which wrongly
+stopped starter installations that keep a backend under `.director/engine/tools/`.
+It was found when the maintainer installation updated to 3.16, after the independent
+review, which did not catch it. The test is now the startup route (a hook that reads
+`.director/PATTERN.md` and no Director block), pinned by the sixth new test,
+`test_a_starter_installation_with_engine_tools_is_not_on_the_engine_layout`. The
+suite count above, 310, includes it; the published commit ran 309. No revision bump.
+The site tests were not re-run for this correction. MIGRATIONS.md is now 12,917
+bytes.
 
 ### Not verified
 

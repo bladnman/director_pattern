@@ -31,9 +31,11 @@ is absent or unusable, resolve published `main` to one exact commit and read its
 [update guide](starter/payload/UPDATES.md) in staging. Steps that depend on the
 revision an installation comes from are in the
 [migration notes](starter/MIGRATIONS.md) of that same pinned revision, read only
-during an update. Do not copy the starter over a project on the engine layout
-(`.director/engine/` present) or over a mature template; for those a starter
-revision is not an update.
+during an update. Do not copy the starter over a project on the engine layout (no
+Director block; its startup hook reads `.director/PATTERN.md`) or over a mature
+template; for those a starter revision is not an update. A project with the
+Director block is a starter installation and updates normally, whatever sits under
+`.director/engine/tools/`.
 
 Use [INSTALL.md](INSTALL.md) to choose between a fresh install, an update and
 reviewed integration. No repository history, tests, private conversations or

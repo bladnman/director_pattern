@@ -16,12 +16,15 @@ case the project is in before changing any file:
 - **Installed starter** (the Director block in its AGENTS.md and a starter receipt
   under `.director/`): update it from that project's own conversation under the
   [update guide](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/payload/UPDATES.md).
-  An update is a reviewed operation, never a reinstall.
-- **Engine layout** (`.director/engine/` present): stop. A new starter revision is
-  not an update for it, so do not copy the starter payload over it or run the
-  installer; the [migration notes](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/MIGRATIONS.md)
-  entry "From the engine layout" says what to report to the owner, who decides any
-  move to the starter as a reviewed integration.
+  An update is a reviewed operation, never a reinstall. Files under
+  `.director/engine/tools/` do not make a starter installation an engine layout: a
+  project generated from a template keeps its request-store backend there.
+- **Engine layout** (no Director block; its startup hook reads
+  `.director/PATTERN.md`): stop. A new starter revision is not an update for it, so
+  do not copy the starter payload over it or run the installer; the
+  [migration notes](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/MIGRATIONS.md)
+  entry "From the engine layout" says how to tell the two apart and what to report
+  to the owner, who decides any move to the starter as a reviewed integration.
 - **Project with its own startup instructions or another tracker**: stop automatic
   installation and prepare a reviewed integration with backups. The installer
   refuses only the names listed in the next section and cannot detect any other
@@ -100,11 +103,14 @@ neither execution nor accepted work. The checked 🎬 marker, actor names and
 Update the Director Pattern in this project from https://director.metal-sole.com
 ```
 
-This section is for an installed starter; for the engine layout, stop as the case
-list above says. Update an installation from its own project's conversation: its
-Director, or an agent it authorizes there, performs it. When no working Director exists there, an
-agent the user directs in that conversation does. Never patch another project's
-installation from outside.
+This section is for an installed starter. Tell the layouts apart by the startup
+route, never by a directory: a project with the Director block updates here,
+whatever sits under `.director/engine/tools/`; one with no Director block, whose
+startup hook reads `.director/PATTERN.md`, is on the engine layout and stops, as
+the case list above says. Update an installation from its own project's
+conversation: its Director, or an agent it authorizes there, performs it. When no
+working Director exists there, an agent the user directs in that conversation does.
+Never patch another project's installation from outside.
 
 Follow the installed update pointer first: `.director/cards/update-check.md`, then
 all of `.director/UPDATES.md`. If that pointer is absent or unusable, resolve

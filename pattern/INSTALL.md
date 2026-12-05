@@ -10,13 +10,16 @@ For a project with an **installed starter** (the Director block in its AGENTS.md
 and a starter receipt under `.director/`), update from that project's own
 conversation under its [update guide](starter/payload/UPDATES.md), with the pinned
 revision's [migration notes](starter/MIGRATIONS.md). An update is a reviewed
-operation, never a reinstall.
+operation, never a reinstall. Files under `.director/engine/tools/` do not change
+this: a project generated from a template keeps its request-store backend there.
 
-For a project on the **engine layout** (`.director/engine/` present), a new starter
-revision is not an update. Stop: do not copy the starter payload over it. The last
-engine files are in Git history at commit `d6bf26c`. Moving to the starter is the
-reviewed integration below, and the owner decides it; the migration notes' entry
-"From the engine layout" says what to report and how to quiet the update notice.
+For a project on the **engine layout** (no Director block; its startup hook reads
+`.director/PATTERN.md`, which routes to the engine's files such as
+`.director/engine/DIRECTOR.md`), a new starter revision is not an update. Stop: do
+not copy the starter payload over it. The last engine files are in Git history at
+commit `d6bf26c`. Moving to the starter is the reviewed integration below, and the
+owner decides it; the migration notes' entry "From the engine layout" says how to
+tell the two apart, what to report and how to quiet the update notice.
 
 The installer refuses, and writes nothing, when the target already holds any of
 `.director`, `.producer`, `.team`, `.program`, `requests`, `AGENTS.md` or

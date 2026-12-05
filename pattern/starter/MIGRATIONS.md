@@ -10,11 +10,22 @@ Keep entries while supported upgrades need them. Follow
 [UPDATES](payload/UPDATES.md) for same-pin retries, backups, comparison, review,
 rollback and receipts.
 
-## From the engine layout (`.director/engine/` present)
+## From the engine layout (the startup hook reads `.director/PATTERN.md`)
 
-An installation that has `.director/engine/` is the earlier engine layout, not a
-starter installation. Its update check reads the starter's `starter_revision`, so
-it announces each new starter revision, but taking one is not an update.
+Tell the two layouts apart by the startup route, never by a directory. On the
+engine layout the marked hook in the loaded entrypoint (AGENTS.md or a file it
+imports) says to read `.director/PATTERN.md`. That bridge names `engine/PATTERN.md`
+as its bootstrap, and the engine's contracts, such as `.director/engine/DIRECTOR.md`,
+are the startup route. There is no Director block.
+
+A starter installation has the marked Director block, which names
+`.director/WORKER.md` (or `.director/START.md` before 3.3), and the starter receipt
+its check command reads. It is not on the engine layout and updates normally under
+the entries below, whatever sits under `.director/engine/tools/`: a project
+generated from a template keeps its request-store backend there.
+
+The engine layout's update check reads the starter's `starter_revision`, so it
+announces each new starter revision, but taking one is not an update.
 
 - **Stop.** Do not lay the starter payload over it, run the starter installer (it
   refuses a project that has `.director`) or apply the other entries here. Leave

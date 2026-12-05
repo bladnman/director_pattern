@@ -18,8 +18,9 @@ The starter's `starter_revision` on `main` is the current pattern; publication o
 `main` is separate from a release tag and from installed-project adoption. This
 checkout, the website and installed projects can therefore sit at different
 revisions; source changes do not update them automatically. The engine layout
-(`.director/engine/` in a project) is retired, and its last files are in Git history
-at commit `d6bf26c`. A new starter revision is not an update for such a project:
+(a project with no Director block, whose startup hook reads `.director/PATTERN.md`
+and the engine's files under `.director/engine/`) is retired, and its last files are
+in Git history at commit `d6bf26c`. A new starter revision is not an update for such a project:
 do not copy the starter over it. Moving it to the starter is a reviewed integration
 that its owner decides ([pattern/INSTALL.md](pattern/INSTALL.md)).
 

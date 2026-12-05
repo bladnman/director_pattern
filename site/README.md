@@ -127,14 +127,17 @@ or dependency installation is described or added.
 
 The agent guide separates a fresh install, an update of an installed starter made
 from the project's own conversation, and reviewed integration for a project with
-its own startup instructions or tracker. It tells a project on the engine layout
-(`.director/engine/` present) to stop, because a starter revision is not an update
-for it, and points to the migration notes' entry for that case. It gives the installer commands and their limits and sends
-update work to the pinned revision's update guide and migration notes. An installer
-need not already be a Director. Beside its first claim, in the hero, the page says
-that these are the rules the pattern gives an agent and that how an agent follows
-them is a separate thing to check. The site makes no adoption, performance,
-customer, or behavioral guarantees.
+its own startup instructions or tracker. It tells the layouts apart by the startup
+route, never by a directory: a project with the Director block is a starter
+installation whatever sits under `.director/engine/tools/`, and it tells a project
+on the engine layout (no Director block; its startup hook reads
+`.director/PATTERN.md`) to stop, because a starter revision is not an update for
+it, and points to the migration notes' entry for that case. It gives the installer
+commands and their limits and sends update work to the pinned revision's update
+guide and migration notes. An installer need not already be a Director. Beside its
+first claim, in the hero, the page says that these are the rules the pattern gives
+an agent and that how an agent follows them is a separate thing to check. The site
+makes no adoption, performance, customer, or behavioral guarantees.
 
 ## Local verification
 

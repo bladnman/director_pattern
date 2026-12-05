@@ -1538,8 +1538,13 @@ class InstallAndUpdateTests(unittest.TestCase):
         # A project on the engine layout is told of each starter revision by its own update check, and this
         # revision ships no engine files. The notes and the install guides say it is not an update.
         notes = flat(MIGRATIONS.read_text())
-        entry = notes[notes.index('## From the engine layout (`.director/engine/` present)'):notes.index('## From before 3.1')]
-        for phrase in ('taking one is not an update',
+        entry = notes[notes.index('## From the engine layout (the startup hook reads `.director/PATTERN.md`)'):notes.index('## From before 3.1')]
+        for phrase in ('Tell the two layouts apart by the startup route, never by a directory.',
+                       'On the engine layout the marked hook in the loaded entrypoint (AGENTS.md or a file it imports) says to read `.director/PATTERN.md`.',
+                       "That bridge names `engine/PATTERN.md` as its bootstrap, and the engine's contracts, such as `.director/engine/DIRECTOR.md`, are the startup route. There is no Director block.",
+                       'A starter installation has the marked Director block, which names `.director/WORKER.md` (or `.director/START.md` before 3.3), and the starter receipt its check command reads.',
+                       'It is not on the engine layout and updates normally under the entries below, whatever sits under `.director/engine/tools/`',
+                       'taking one is not an update',
                        'Do not lay the starter payload over it, run the starter installer (it refuses a project that has `.director`) or apply the other entries here.',
                        'Automatic mode never starts this move.',
                        "the last ones are in the source repository's Git history at commit `d6bf26c`",
@@ -1548,17 +1553,49 @@ class InstallAndUpdateTests(unittest.TestCase):
                        '"stop checking for updates"; that saves **off** for this installation'):
             self.assertIn(phrase, entry)
         install = flat((ROOT / 'pattern/INSTALL.md').read_text())
-        for phrase in ('For a project on the **engine layout** (`.director/engine/` present), a new starter revision is not an update. Stop: do not copy the starter payload over it.',
+        for phrase in ("For a project on the **engine layout** (no Director block; its startup hook reads `.director/PATTERN.md`, which routes to the engine's files such as `.director/engine/DIRECTOR.md`), a new starter revision is not an update. Stop: do not copy the starter payload over it.",
+                       'Files under `.director/engine/tools/` do not change this: a project generated from a template keeps its request-store backend there.',
                        'The installer refuses, and writes nothing, when the target already holds any of `.director`, `.producer`, `.team`, `.program`, `requests`, `AGENTS.md` or `CLAUDE.md`.',
                        'for any other tracker or startup instructions the project keeps: stop and integrate by review'):
             self.assertIn(phrase, install)
         # The guide names exactly the names the installer refuses.
         for name in installer.GUARDS:
             self.assertIn('`' + name + '`', install)
-        self.assertIn('Do not copy the starter over a project on the engine layout (`.director/engine/` present) or over a mature template',
-                      flat((ROOT / 'pattern/README.md').read_text()))
-        self.assertIn('A new starter revision is not an update for such a project: do not copy the starter over it.',
-                      flat((ROOT / 'README.md').read_text()))
+        package = flat((ROOT / 'pattern/README.md').read_text())
+        self.assertIn('Do not copy the starter over a project on the engine layout (no Director block; its startup hook reads `.director/PATTERN.md`) or over a mature template',
+                      package)
+        self.assertIn('A project with the Director block is a starter installation and updates normally, whatever sits under `.director/engine/tools/`.',
+                      package)
+        root = flat((ROOT / 'README.md').read_text())
+        self.assertIn("The engine layout (a project with no Director block, whose startup hook reads `.director/PATTERN.md` and the engine's files under `.director/engine/`) is retired",
+                      root)
+        self.assertIn('A new starter revision is not an update for such a project: do not copy the starter over it.', root)
+        # Known-bad wording: no guide makes the presence of a directory the test.
+        for text in (notes, install, package, root):
+            self.assertNotIn('`.director/engine/` present', text)
+            self.assertNotIn('that has `.director/engine/`', text)
+
+    def test_a_starter_installation_with_engine_tools_is_not_on_the_engine_layout(self):
+        # Known-bad case from the published 3.16 notes: a starter installation can hold `.director/engine/tools/`
+        # (first use requires `.director/engine/tools/requests.py` for a generated project's bundled backend), and a
+        # directory test told it to stop. The route is the test: the check passes on the Director block whatever
+        # sits under engine/tools, and a hook that reads `.director/PATTERN.md` is not a starter route.
+        first_use = (PAYLOAD / 'first_use.py').read_text()
+        self.assertIn("required |= {backend['helper'], '.director/engine/tools/requests.py'}", first_use)
+        installer.operation('install', self.project)
+        tools = self.home / 'engine/tools'
+        tools.mkdir(parents=True)
+        (tools / 'requests.py').write_bytes((self.home / 'requests.py').read_bytes())
+        result = self.run_json(self.home / 'startup_check.py')
+        self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
+        self.assertEqual(result['startup_hook']['target'], '.director/WORKER.md')
+        # The same files with a hook that routes through the project bridge instead of the Director block.
+        (self.home / 'PATTERN.md').write_text('# Project startup bridge\n\nEngine bootstrap: [engine/PATTERN.md](engine/PATTERN.md)\n')
+        (self.project / 'AGENTS.md').write_text('<!-- director-pattern:start -->\nYour first tool invocation must only read '
+                                                '`.director/PATTERN.md`.\n<!-- director-pattern:end -->\n')
+        blocked = self.run_json(self.home / 'startup_check.py', ok=False)
+        self.assertEqual(blocked['status'], 'blocked')
+        self.assertIn('marked startup hook does not reference selected route: .director/WORKER.md', blocked['gap'])
 
 
 class UpdateDiscoveryRevision313Tests(unittest.TestCase):

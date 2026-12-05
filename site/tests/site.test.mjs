@@ -157,21 +157,30 @@ test('the human page and agent guide tell the current starter story, checked aga
   assert.match(installer, /conflicts = \[name for name in GUARDS/);
 
   // The guide's cases follow pattern/INSTALL.md: installed starter, engine-layout stop, reviewed integration.
-  const selector = await repoText('pattern/INSTALL.md');
-  const migrations = await repoText('pattern/starter/MIGRATIONS.md');
+  // Pattern prose is matched with its line wraps flattened, so a rewrap there does not fail these pins.
+  const selector = (await repoText('pattern/INSTALL.md')).replace(/\s+/g, ' ');
+  const migrationNotes = await repoText('pattern/starter/MIGRATIONS.md');
+  const migrations = migrationNotes.replace(/\s+/g, ' ');
   for (const document of [guide, selector]) {
     assert.match(document, /An update is a reviewed\s+operation, never a reinstall/);
-    assert.match(document, /`\.director\/engine\/` present/);
+    assert.match(document, /no Director block; its startup hook reads\s+`\.director\/PATTERN\.md`/);
+    assert.match(document, /`\.director\/engine\/tools\/`/);
+    assert.doesNotMatch(document, /`\.director\/engine\/` present/);
     assert.match(document, /"From the engine layout"/);
     assert.doesNotMatch(document, /The installer refuses an existing\s+installation/);
   }
   assert.match(guide, /\*\*Installed starter\*\* \(the Director block in its AGENTS\.md and a starter receipt\s+under `\.director\/`\)/);
   assert.match(selector, /\*\*installed starter\*\* \(the Director block in its AGENTS\.md\s+and a starter receipt under `\.director\/`\)/);
-  assert.match(guide, /\*\*Engine layout\*\* \(`\.director\/engine\/` present\): stop\. A new starter revision is\s+not an update for it, so do not copy the starter payload over it or run the\s+installer/);
-  assert.match(selector, /a new starter\s+revision is not an update\. Stop: do not copy the starter payload over it/);
-  assert.match(migrations, /^## From the engine layout \(`\.director\/engine\/` present\)$/m);
+  assert.match(guide, /\*\*Engine layout\*\* \(no Director block; its startup hook reads\s+`\.director\/PATTERN\.md`\): stop\. A new starter revision is not an update for it, so\s+do not copy the starter payload over it or run the installer/);
+  assert.match(guide, /Files under\s+`\.director\/engine\/tools\/` do not make a starter installation an engine layout: a\s+project generated from a template keeps its request-store backend there/);
+  assert.match(selector, /Files under `\.director\/engine\/tools\/` do not change\s+this: a project generated from a template keeps its request-store backend there/);
+  for (const document of [guide, migrations]) assert.match(document, /[Tt]ell the (?:two )?layouts apart by the startup\s+route, never by a directory/);
+  assert.match(migrations, /It is not on the engine layout and updates normally under\s+the entries below, whatever sits under `\.director\/engine\/tools\/`/);
+  assert.match(guide, /a project with the Director block updates here,\s+whatever sits under `\.director\/engine\/tools\/`/);
+  assert.match(selector, /a new starter\s+revision\s+is\s+not\s+an\s+update\.\s+Stop:\s+do\s+not\s+copy\s+the\s+starter\s+payload\s+over\s+it/);
+  assert.match(migrationNotes, /^## From the engine layout \(the startup hook reads `\.director\/PATTERN\.md`\)$/m);
   assert.match(migrations, /\*\*Stop\.\*\* Do not lay the starter payload over it, run the starter installer/);
-  assert.match(guide, /This section is for an installed starter; for the engine layout, stop as the case\s+list above says/);
+  assert.match(guide, /one with no Director block, whose\s+startup hook reads `\.director\/PATTERN\.md`, is on the engine layout and stops, as\s+the case list above says/);
   assert.match(starterReadme, /The executable installer provisions tracked mode only/);
   assert.doesNotMatch(html, /\blean\b/i);
 
@@ -179,7 +188,7 @@ test('the human page and agent guide tell the current starter story, checked aga
   const installed = [...guide.matchAll(/`\.director\/([^`]+)`/g)].map(match => match[1]).filter(Boolean);
   assert.ok(installed.includes('UPDATES.md') && installed.includes('cards/update-check.md') && installed.includes('cards/badge.md'));
   for (const name of installed) {
-    if (name === 'engine/') assert.ok(!manifest.payload.some(file => file.startsWith('engine')), 'the starter installs no engine directory');
+    if (name === 'engine/tools/' || name === 'PATTERN.md') assert.ok(!manifest.payload.some(file => file === 'PATTERN.md' || file.startsWith('engine')), 'the starter manifest installs neither');
     else assert.ok(manifest.payload.includes(name) || name === 'install.json', name);
   }
   assert.ok(guide.includes('`python3 .director/startup_check.py`') && section.includes('`python3 .director/startup_check.py`'));
@@ -220,7 +229,7 @@ test('no public file links or teaches a retired layout (the guide only tells an 
     assert.doesNotMatch(document, /Request\s+Manager|Recorder|(?<!package[- ])\bmanagers?\b|specialists?|\bv1\b|v\d+\.\d+\.\d+|README-v1|INSTALL-v1|pattern\/engine|pattern\/manifest\.json|\blegacy\b|flat[- ]starter|source candidate|releases\/tag/i, name);
   }
   for (const name of ['index.html', 'llms.txt', '404.html']) assert.doesNotMatch(await publicText(name), /engine/i, name);
-  assert.doesNotMatch((await publicText('install.md')).replace(/`\.director\/engine\/`|[Ee]ngine layout/g, ''), /engine/i);
+  assert.doesNotMatch((await publicText('install.md')).replace(/`\.director\/engine\/tools\/`|[Ee]ngine layout/g, ''), /engine/i);
   const html = await publicText('index.html');
   const [, badgeLine] = html.match(/<p class="candidate">(.*?)<\/p>/);
   assert.equal(badgeLine, `<a href="${blob}pattern/starter/README.md">Current version on GitHub</a> · Evolving in public`);

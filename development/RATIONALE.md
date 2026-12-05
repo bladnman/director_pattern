@@ -951,6 +951,17 @@ is written or tested. The installed engine guide names none of those files, so n
 run shows its agent reaching the stop. Whether such a project exists outside the
 maintainer's own is unknown. The dated entries here are now the only description of
 that layout's reasons.
+*December 4, 2026 correction, after 3.16 was published:* as published, the entry and
+the three guides identified the engine layout by "`.director/engine/` present". That
+wrongly told starter installations that keep a request-store backend under
+`.director/engine/tools/` (generated projects and the maintainer installation) to
+stop. The test is now the startup route: a hook that reads `.director/PATTERN.md`
+and no Director block. The defect was found when the maintainer installation updated
+to 3.16, after the independent review, which did not catch it. No revision bump: the
+migration notes and guides are not installed payload. Pinned by
+`test_a_starter_installation_with_engine_tools_is_not_on_the_engine_layout`; where
+this entry says "has `.director/engine/`", read "is on the engine layout by that
+test". MIGRATIONS.md is now 12,917 bytes.
 
 *Left for a follow-up.* The check and the first-use helper still accept a project
 that keeps `.director/tools/requests.py` with `.director/engine/tools/requests.py`;
@@ -971,7 +982,7 @@ rule deleted as if it were history.
 
 **Status:** Decided by the maintainer on December 4, 2026. Implemented as starter
 revision 3.16 and published on `main` with the commit that carries this entry.
-Checked by the development suite (309 tests), the site tests (18) and two scripted
+Checked by the development suite (310 tests), the site tests (18) and two scripted
 checks in scratch projects. An independent review ran over the whole change and its
 fixes were applied; the rework was checked by the suite and the Director, not
 reviewed again independently. The site's source copy is not deployed. No host trial
