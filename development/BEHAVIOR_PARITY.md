@@ -1,5 +1,47 @@
 # Preserving the design obligations in the flat foundation
 
+## The look-back asks what won and what the user fixed — December 5, 2026
+
+Starter revision 3.17 changes the knowledge card's "Look back on the work" and the
+staffing card's brief bullet, after a second field report from the adopting video
+project behind the [November 13 triage](#field-report-triage--november-13-2026): a
+retro briefed from the card's two questions, with no retro role on the project's
+roster, audited process cost and missed a competition and what won, and the user's
+hand fixes. Its report was a file in the project's notes folder, but it did not open
+with what it found; the user, asked to decide its proposals within minutes, had not
+read it all and could not tell what it had found. The sources it skipped were named
+only at the end. This repository's Project Director decided the change on December 5,
+2026 ([R18](RATIONALE.md#r18--start-flat-and-make-learning-an-explicit-bounded-loop),
+December 5). This section is the design-intent disposition against the November 13
+look-back, the previous recommended path. **Decided, and implemented as starter
+revision 3.17. Independently reviewed on December 5 ("accept with fixes"; all eight
+findings applied, see the
+[validation notes](DESIGN_NOTES.md#the-look-back-asks-what-won-and-what-the-user-fixed-starter-317--december-5-2026)).
+Static tests only. No live retro has run, and no behavior here is verified.**
+
+**Active route in 3.17.** Unchanged: the block's table row "close an outcome, or hold
+or brief a retro" sends the Director to the knowledge card; the staffing card's brief
+fields apply at dispatch. New on that route: a delegated look-back's brief starts from
+the roster's retro role, if any, so the Director reads that role's file before
+briefing. The block is unchanged.
+
+| Obligation in the November 13 look-back, and the failure it prevented | Disposition in 3.17 and where it lives | Oracle and claim boundary |
+|---|---|---|
+| **Two questions of this conversation's work, not of all history: work briefed more than once or rebuilt with no roster role; steps, records or rules that cost more than they return or could merge** (R18 Nov 13). Prevented: recurring work and costly steps never questioned unless something failed. | **Preserved verbatim and extended.** Both questions stand word for word as the "process cost" pair. Two questions about the work join them: what we did more than one way, what won and by whose call; what the user had to fix or redo by hand. **Scope reworded:** asked "of the work being looked back on, not of all history". "Not of all history" stays as the bound; "this conversation held" is dropped because work run in other sessions or on another host would fall outside it, against the card's rule to name unread sources. | `test_knowledge_card_looks_back_with_four_questions_from_the_retro_role` (`FieldReportDecember5Tests`, `development/tests/test_block_route.py`) pins both pairs, the scope phrase and the absence of "ask two questions". Live, not run: a retro after a three-way competition reports options, winner and whose call; a look-back over work run mostly elsewhere treats it as in scope. |
+| **Each supported answer is one ❓ proposal; a proposal changes nothing until the user decides; an accepted one becomes a request for the owning maintainer; a new role is registered before use; a step from a user rule, an authority gate or required independent review stays unless the user changes it; no automatic role** (R18 Nov 13). Prevented: a Director that adds a role or cuts a step on its own. | **Preserved, and narrowed to answers that call for a change.** "Bring the user each supported answer that calls for a change as one ❓ proposal"; an answer that calls for no change is reported, not proposed, so four questions do not multiply the decisions. A third kind joins: a change to the role or step that should carry a winner forward or catch what the user fixed; it too changes nothing until the user decides. The kept-step sentence and the decide-and-register sentence are unchanged in meaning. | Same test: the three-kind ❓ sentence and the decide-and-register sentence, once each. Known-bad, not run: a Director that edits a role or step on its own; a report that puts every answer to the user as a decision. |
+| **"One repeat is a candidate, not a department: say how thin the evidence is"; propose nothing when nothing recurred and every step earned its cost** (R18 Nov 13, chosen over a count threshold). Prevented: a department proposed on one occurrence. | **Narrowed to a new role; propose-nothing guard preserved.** "For a new role, one repeat is a candidate"; "a comparison's result or a hand fix is reported even if it happened once", which does not make one occurrence enough for a role; "Propose nothing when no answer calls for a change." | Same test: the three sentences, once each, and "propose nothing when nothing recurred" absent. Live, not run. |
+| **A delegated look-back carries both questions in its brief; the staffing card's brief puts them in every retro or look-back brief** (R18 Nov 13). Prevented: a delegated retro briefed without the questions. | **Extended.** "A delegated look-back's brief starts from the roster's retro role, if any, and carries these questions." The staffing bullet uses the same terms: a retro or look-back brief starts from the roster's retro role, if any, and carries the knowledge card's look-back questions. | Same test: the delegation sentence opening its own paragraph, and the staffing bullet once. Live, not run: a project with a retro role gets a brief that starts from it. **Open:** a retro role held only in a project's template, not on its roster, is not reached; in the field case the role reached the roster only after the retro ran. |
+| **Keep the answers where the project keeps findings the user reads back, not only in chat** (R18 Nov 13). Prevented: a process answer given once in chat and never found again. | **Preserved, with the report's opening added.** "Keep the answers in a report where the project keeps findings the user reads back; a chat summary alone does not keep them." New: "The report opens with what the four questions found, then names the sources it did not read and why." In the field case a findable report already existed; what was missing was an opening the user could read for the findings, and the unread sources came only at the end. Where the report lives stays the project's. | Same test: the report sentence and the opening sentence, once each. Live, not run: a report that opens with its findings, then its unread sources; a chat-only summary fails. |
+| **Residual risk accepted November 13: the look-back is on a card read only at the table's trigger.** | **Unchanged.** A delegated look-back now also depends on the Director reading the role file it starts from, and on the host delivering it to the worker. | None static. A live retro is the oracle. |
+
+**Acceptance-blocking and open for 3.17.** No live retro has run. Whether a Director
+opens the card at the trigger, and whether a host delivers a role file to a delegated
+worker, are unproven. An independent review on December 5 returned "accept with
+fixes"; all eight of its findings were applied, and the
+[validation notes](DESIGN_NOTES.md#the-look-back-asks-what-won-and-what-the-user-fixed-starter-317--december-5-2026)
+record them and the test runs. The maintainer's acceptance and publication are
+pending. No installed project has taken 3.17.
+
 ## Only the current pattern in the tree — December 4, 2026
 
 Starter revision 3.16 removes the engine layout from the tree, removes the two
@@ -272,6 +314,13 @@ missing live run is no longer an open item. The other three rules' unknowns stan
 private sibling workspace, and this repository's AGENTS.md no longer carries a block
 ([R14](RATIONALE.md#r14--commit-the-installation-with-the-project)). The block-update unknown above now concerns the installation in
 that workspace.
+
+*December 5 addition:* the look-back row above is extended by starter 3.17: asked of
+the work being looked back on, four questions, proposals only from answers that call
+for a change, a third proposal kind, a brief that starts from the roster's retro role
+and a report that opens with what the questions found. Its oracle is now
+`test_knowledge_card_looks_back_with_four_questions_from_the_retro_role`, in
+`FieldReportDecember5Tests` ([dated section](#the-look-back-asks-what-won-and-what-the-user-fixed--december-5-2026)).
 
 ## Standing block and cards — November 11, 2026
 

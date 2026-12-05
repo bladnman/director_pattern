@@ -16,7 +16,7 @@ before the action the block's table names. The block's source is
 checks and the installer do not show that an agent follows the block after a
 compaction.
 
-The manifest's `starter_revision` (now 3.16) is a readable revision number bumped with
+The manifest's `starter_revision` (now 3.17) is a readable revision number bumped with
 each published payload change; `starter_version` stays the install-format number.
 An installed project updates through [UPDATES](payload/UPDATES.md); steps that
 depend on the revision it comes from are in the [migration notes](MIGRATIONS.md),

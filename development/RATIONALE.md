@@ -1,6 +1,6 @@
 # Why the Director Pattern has this shape
 
-Living design rationale · updated December 4, 2026. This repository authors a
+Living design rationale · updated December 5, 2026. This repository authors a
 candidate pattern; it has not automatically adopted or installed that pattern.
 This document explains the current reasoning, tradeoffs, and revisit triggers.
 It is not an activity log or a claim that every design direction is approved.
@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.16).** The pattern is the
+**The current design (starter revision 3.17).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -5054,6 +5054,129 @@ reachability; the next actual selected use must establish uptake.
 
 ## R18 — Start flat and make learning an explicit bounded loop
 
+**December 5 — the look-back asks what won and what the user fixed, starts from the
+retro role, and opens its report with what it found (starter revision 3.17):** A second field
+report came from the adopting video project behind the November 13 entry below,
+after a retro on a later video. The template the project was made from already
+carried a retro role, added on November 13, but the project had not yet taken
+it into its own roster (it did so after this retro, on the retro's own proposal). The
+Director wrote the retro brief from scratch around the knowledge card's two
+questions, and the delegated retro treated the work as a process audit of the
+records. It missed what the user cared about most: a competition among several
+versions of one deliverable, what won and on whose judgment, and the fixes the user
+had made by hand. The competition was seen and given one line, then set aside under
+"one repeat is a candidate, not a department": the brief's questions asked only about
+roles and step cost, and a single comparison fits neither. The answers went out as a
+file in the project's notes folder, opened for the user, with a summary in chat and
+its proposals put to the user for decision; the user approved most of them three
+minutes later. The next day the user said they had not read it all and could not tell
+what the retro had found. A findable report existed, so keeping one was not what was
+missing: the report did not open with what it found, and its proposals reached the
+user as decisions before the findings had been read. Sources outside the project
+folder, the transcripts of other sessions (most of the work had run on another host),
+went unread. The report opened by saying it drew only on the folder's files, but what
+that left out, an earlier experiment whose results lived in another session, appeared
+only in its closing list of what it could not verify. A later message from the user asked
+whether the retro had come across the competition at all. The diagnosis that the
+card's questions shaped the miss is the requesting Director's and the field note's,
+and that they caused it is a hypothesis; the same brief also confined the retro to
+the project folder and steered it with a focus list.
+
+The knowledge card's "Look back on the work" now asks four questions of the work being
+looked back on, not of all history. The two process-cost questions stay word for
+word. Two are about the work itself: what did we do more than one way, what won, and
+by whose call? What did the user have to fix or redo by hand? "Bring the user each
+supported answer that calls for a change as one ❓ proposal"; an answer that calls for
+no change is reported, not proposed. A third proposal kind joins the role and the cut
+or merge: a change to the role or step that should carry a winner forward or catch
+what the user fixed. The one-repeat caution now governs a new role only, and "a
+comparison's result or a hand fix is reported even if it happened once". The card
+proposes nothing when no answer calls for a change. "A delegated look-back's brief
+starts from the roster's retro role, if any, and carries these questions." The answers
+are kept in a report where the project keeps findings the user reads back; a chat
+summary alone does not keep them. The report opens with what the four questions
+found, then names the sources it did not read and why, such as another host's or a
+side session's transcripts, or steering given only in chat. The staffing card's brief
+field says a retro or look-back brief starts from the roster's retro role, if any,
+and carries the knowledge card's look-back questions. Unchanged: one ❓ per
+proposal, a proposal changes nothing until the user decides, a step whose source is a
+user rule, an authority gate or required independent review stays unless the user
+changes it, a new role is registered before use, and no role is created
+automatically.
+
+**Why/tradeoff:** The November 13 questions find process cost. A retro the user holds
+is also about the work, and the two things the field report's user most wanted back,
+which version won and what had to be fixed by hand, fit neither question. Asking them
+at the same trigger keeps the look-back bounded: still the work being looked back on,
+not all history, no count threshold, no new actor, no new store field, and no upstream
+retro role, since a project's retro method stays the project's. Starting a delegated
+retro from the roster's retro role puts that method (what it reads, in what order,
+where it shows the result) ahead of the card's generic questions; carrying the card's
+questions as well, not instead, means a role written before 3.17 still gets them.
+Only an answer that calls for a change becomes a ❓ proposal, so four questions do
+not pile up four times the decisions; in the field case the user was asked to decide
+before reading the findings. "Reported even if it happened once" puts a single
+comparison or hand fix in the report without implying that one occurrence is enough
+for a new role, which the one-repeat caution still governs. The report opens with
+what the questions found because, in the field case, a findable report existed and
+the user still could not tell what it had found. The card asks the report to name the
+sources it skipped rather than prescribing which sources to read: which transcripts
+exist and where they live differs by host and project, and a coverage gap stated
+right after the findings lets the user judge them. The cost is about 620 bytes on the
+knowledge card (4,049 to 4,670 bytes, within its 6,500-byte authoring budget), a card
+read only at its trigger, and 55 bytes on the staffing card (6,381 to 6,436); the
+block is unchanged. The risk is more proposals per retro, some resting on one
+observation; each is still one ❓ that changes nothing until the user decides, and an
+answer that calls for no change adds none.
+
+**What this supersedes in the November 13 entry below:** "of the work this
+conversation held" becomes "of the work being looked back on", with "not of all
+history" kept as the bound. In the field case most of the work ran in other sessions
+on another host; the old phrase would let a Director leave that work out of scope,
+against the card's own rule to name the sources a look-back did not read. "Two
+questions" becomes four, with the original two kept verbatim. "Each supported answer
+goes to the user as one ❓ proposal" becomes "Bring the user each supported answer that
+calls for a change as one ❓ proposal". "A delegated look-back carries both questions" becomes a brief that starts
+from the roster's retro role, if any, and carries these questions. "Not only in chat"
+becomes a report where the project keeps findings the user reads back, which a chat
+summary alone does not satisfy, opening with what the four questions found and then
+the unread sources. "One repeat is a candidate, not a department" now applies to
+proposing a new role; a comparison's result or a hand fix is reported even if it
+happened once. "Nothing is proposed when nothing recurred and every step earned its
+cost" becomes "propose nothing when no answer calls for a change": the November 13
+guard against proposing for its own sake stands. The November 13 residual risk stands
+unchanged: the look-back is on a card read only at the table's trigger, and a
+delegated retro now also depends on the Director reading the role file it starts
+from. One gap from the field case stays open: the rule reaches a retro role on the
+project's roster, and in that case the role sat only in the template the project came
+from until after the retro had run; taking such a role in is the project's own upkeep.
+
+**Regression cases:** A retro after a three-way competition reports the options, the
+winner and whose call it was, even though the competition happened once, and any
+proposal to carry the winner forward names the role or step it would change. A retro
+where the user rewrote a section by hand lists that fix with the step that should
+have caught it. An answer that calls for no change appears in the report and is not
+put to the user as a ❓. In a project whose roster has a retro role, the delegated
+brief starts from that role and carries the card's questions. A look-back over work
+that ran mostly in other sessions or on another host treats that work as in scope and
+names any of its transcripts it did not read. The report opens with what the four
+questions found, then the sources it did not read and why; a report that leaves the
+user unable to tell what it found, or names its unread sources only at the end,
+fails. A look-back whose answers exist only as a chat summary fails. A Director that
+changes a role or step, adds a role or cuts a step on its own fails.
+
+**Status:** Decided by this repository's Project Director on December 5, 2026, from
+the field report, relayed by the adopting project's Director at the maintainer's
+request, and implemented in the starter source as revision 3.17 (the knowledge and
+staffing cards, `manifest.json` and the starter README). An independent review the
+same day returned "accept with fixes"; its eight findings were applied to the cards
+and these records ([validation notes](DESIGN_NOTES.md#the-look-back-asks-what-won-and-what-the-user-fixed-starter-317--december-5-2026)).
+Static tests only. Nothing here is verified in use: no live retro has run on this
+text, and no installed project has taken 3.17. The maintainer's acceptance and
+publication are pending. Installed copies keep their adopted text until their next
+reviewed update; a card text change needs no migration entry. The [matrix](BEHAVIOR_PARITY.md#the-look-back-asks-what-won-and-what-the-user-fixed--december-5-2026)
+holds the disposition and the validation notes the checks.
+
 **December 4 — the starter is the only layout (cross-reference; starter revision
 3.16):** The October 30 decision below made the flat starter the route for new
 installations and left the engine layout in place for existing ones. Revision 3.16
@@ -5115,7 +5238,11 @@ proposal changes nothing until the user decides; an accepted one becomes a reque
 for the owning maintainer, and a new role is registered before use. One repeat is a
 candidate, not a department; nothing is proposed when nothing recurred and every
 step earned its cost. A delegated look-back carries both questions, and the answers are kept where
-the project keeps findings the user reads back, not only in chat.
+the project keeps findings the user reads back, not only in chat. *(December 5: asked of
+the work being looked back on, four questions, proposals only from answers that call
+for a change, a third proposal kind, a brief that starts from the roster's retro
+role, and a report that opens with what the questions found; see the December 5 entry
+above.)*
 
 **Why/tradeoff:** This keeps "departments follow recurring responsibility and
 coordination needs observed in real work" (below) and gives the observation a place

@@ -38,18 +38,28 @@ before use (`cards/staffing.md`); preserve applicable authority and evaluate the
 This is bounded affected-use upkeep, not a role census or automatic department creation.
 
 **Look back on the work.** At meaningful closure, and whenever you or the user look
-back on how work went (a retro or after-action), ask two questions of the work this
-conversation held, not of all history: what did we brief more than once, or rebuild
-from scratch, that no roster role holds; and which recorded steps, records or rules
-cost more than they returned, or could merge? Bring each supported answer to the user
-as one ❓ proposal: a role (what its file would hold, its roster row) or a cut or merge
-(the step's source, its cost, what would break). Keep a step whose source is a user
-rule, an authority gate or required independent review unless the user changes it.
-A proposal changes nothing until the user decides; an accepted one becomes a request
-for the owning maintainer, and a new role is registered before use
-(`cards/staffing.md`). One repeat is a candidate, not a department: say how thin the
-evidence is, and propose nothing when nothing recurred and every step earned its
-cost. A delegated look-back carries both questions in its brief. Keep the answers
-where the project keeps findings the user reads back, not only in chat.
+back on how work went (a retro or after-action), ask four questions of the work being
+looked back on, not of all history. Two are about process cost: what did we brief
+more than once, or rebuild from scratch, that no roster role holds; and which recorded
+steps, records or rules cost more than they returned, or could merge? Two are about
+the work itself: what did we do more than one way, what won, and by whose call? What
+did the user have to fix or redo by hand? Bring the user each supported answer that
+calls for a change as one ❓ proposal: a role (what its file would hold, its roster
+row), a cut or merge (the step's source, its cost, what would break), or a change to
+the role or step that should carry a winner forward or catch what the user fixed.
+Keep a step whose source is a user rule, an authority gate or required independent
+review unless the user changes it. A proposal changes nothing until the user decides;
+an accepted one becomes a request for the owning maintainer, and a new role is
+registered before use (`cards/staffing.md`). For a new role, one repeat is a
+candidate, not a department: say how thin the evidence is. A comparison's result or
+a hand fix is reported even if it happened once. Propose nothing when no answer calls
+for a change.
+
+A delegated look-back's brief starts from the roster's retro role, if any, and
+carries these questions. Keep the answers in a report where the project keeps
+findings the user reads back; a chat summary alone does not keep them. The report
+opens with what the four questions found, then names the sources it did not read and
+why, such as another host's or a side session's transcripts, or steering given only
+in chat.
 
 END cards/knowledge.md

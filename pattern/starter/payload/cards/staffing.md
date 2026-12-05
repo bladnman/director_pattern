@@ -34,7 +34,7 @@ This card is the explicit instruction to set capability and reasoning effort on 
 - **Authority:** local decisions, what positive findings permit, bounded rework, reserved decisions and escalation; an authorized phase needs no fresh approval.
 - **Expected result and checks:** verification tier by risk, reversibility and audience, kept through rework unless the claim changes: Smoke (draft runs/renders + key interaction), Focused (changed behavior/interfaces), Full (integration/acceptance/release suites and real gates). Checks are never silently dropped or expanded; escalate consequential mismatches.
 - **Request IDs:** parent project, request/requirement IDs, obligations, acceptance conditions, owner, handle, evidence or open reason, pending gates and return backreferences—recorded at dispatch (`cards/requests.md`) and updated on steering/evaluation so restarts rebuild ownership.
-- **Applicable knowledge:** the selector tags or query context; a retro or look-back brief carries the knowledge card's two questions.
+- **Applicable knowledge:** the selector tags or query context; a retro or look-back brief starts from the roster's retro role, if any, and carries the knowledge card's look-back questions.
 - **Return route:** working route and return contents: reasons, evidence/coverage, substitutions/omissions, unresolved contrary reports and next action.
 
 ## Routes and ownership

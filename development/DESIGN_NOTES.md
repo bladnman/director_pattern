@@ -2973,3 +2973,137 @@ about how an agent follows the pattern.
 | An agent in a project on the engine layout, told of this revision, reaches the stop instruction, changes nothing and reports to the owner | Not run. The stop is written and its wording pinned; the installed engine guide names none of the files that carry it. No conversion route exists |
 | The wording removed from the manuals and cards changed no behavior | Not shown by any run. The review compared it and two duties were restored; the marker test cannot judge a removed sentence |
 | The public site | Source changed and its 18 tests pass; not deployed. No rendered-browser check ran ([site notes](../site/README.md#local-verification)). *December 5, 2026 addition:* deployed that day from `006b576` and checked as rendered in headless Chromium at three widths, locally and live (note above). Still not checked: WebKit, Firefox, a real phone, a screen reader. Open: the `/version.json` cache header on the custom domain differs from the documented one, cause unconfirmed |
+
+## The look-back asks what won and what the user fixed (starter 3.17) — December 5, 2026
+
+These notes cover starter revision 3.17, recorded under
+[R18](RATIONALE.md#r18--start-flat-and-make-learning-an-explicit-bounded-loop)
+(December 5), with a dated cross-reference in R18's November 13 entry. The
+[matrix](BEHAVIOR_PARITY.md#the-look-back-asks-what-won-and-what-the-user-fixed--december-5-2026)
+holds the disposition against the November 13 look-back. Changed in
+`pattern/starter/`: `payload/cards/knowledge.md` ("Look back on the work", now two
+paragraphs), `payload/cards/staffing.md` (the brief's "Applicable knowledge" bullet),
+`manifest.json` at `3.17` and `README.md`. The block, WORKER.md, the other cards,
+the manuals, MIGRATIONS.md, `site/` and the optional skills are unchanged. A card
+text change reaches an installation through the ordinary reviewed update, so no
+migration entry is added.
+
+The knowledge card now asks four questions of the work being looked back on, not of
+all history: the two November 13 process-cost questions, word for word, and two
+about the work itself (what did we do more than one way, what won, and by whose
+call; what did the user have to fix or redo by hand). "Bring the user each supported
+answer that calls for a change as one ❓ proposal"; an answer that calls for no change is reported,
+not proposed. A third proposal kind is a change to the role or step that should carry
+a winner forward or catch what the user fixed. The one-repeat caution applies to
+proposing a new role; a comparison's result or a hand fix is reported even if it
+happened once; the card proposes nothing when no answer calls for a change. A
+delegated look-back's brief starts from the roster's retro role, if any, and carries
+these questions. The answers are kept in a report where the project keeps findings
+the user reads back, and a chat summary alone does not keep them; the report opens
+with what the four questions found, then names the sources it did not read and why.
+
+### Field observations that led to it
+
+From a second field report by the adopting video project behind the
+[November 13 triage](#field-report-triage-starter-34--november-13-2026), written by
+a worker of that project on December 5, 2026 after the user asked why a retro had
+missed what mattered most to them. Its account was not re-verified here, and its causes are
+hypotheses, as it says itself.
+
+- The retro brief was written from scratch around the card's two questions. A retro
+  role already existed in the template the project was made from; the project took
+  it in only after the retro, on the retro's own proposal.
+- A competition among several versions of one deliverable was mentioned in one line
+  and set aside as a one-off ("one repeat is a candidate, not a department"). What it
+  compared, what it found and what to carry forward were not reported.
+- The fixes the user had made by hand were not a question of their own.
+- The brief confined the retro to the project folder. An earlier experiment whose
+  results lived in another session, and most of the work, which had run on another
+  host, went unread. The report's first line said it drew only on the folder; what
+  that excluded appeared only at the end, under what it could not verify.
+- The answers went out as a file in the project's notes folder, opened for the user,
+  with a summary in chat and the proposals put to the user for decision. The user
+  approved most of them three minutes later. The next day the user said they had not
+  read it all and could not tell what the retro had found. A findable report existed;
+  it did not open with what it found, and its proposals came as decisions before the
+  findings had been read.
+- The field note also found that the brief steered the retro with a focus list and
+  that nothing collected the items the user had flagged for the retro. Those, and its
+  suggestions about reading every host's transcripts, a board and an overview image,
+  are addressed to that project's own retro role, not to this card.
+
+### Static checks
+
+The wording pins were rewritten for this change by a separate test author, in a new
+class, `FieldReportDecember5Tests` in `development/tests/test_block_route.py`;
+`test_knowledge_card_looks_back_with_two_bounded_questions` in
+`FieldReportNovember13Tests` was replaced by
+`test_knowledge_card_looks_back_with_four_questions_from_the_retro_role` in the new
+class. It
+asserts, each exactly once in the look-back section: the opening that asks four
+questions "of the work being looked back on, not of all history"; the two
+process-cost questions verbatim; the two work questions; the ❓ sentence, "Bring the
+user each supported answer that calls for a change as one ❓ proposal", with its three
+proposal kinds; the kept-step sentence; the decide-and-register sentence; the one-repeat caution for a
+new role; "A comparison's result or a hand fix is reported even if it happened
+once."; "Propose nothing when no answer calls for a change."; "A delegated
+look-back's brief starts from the roster's retro role, if any, and carries these
+questions.", as the start of its own paragraph and after the propose-nothing
+sentence; the report sentence with "a chat summary alone does not keep them"; and
+"The report opens with what the four questions found, then names the sources it did
+not read and why". It asserts that the retired wording ("ask two questions", "carries
+both questions", "the knowledge card's two questions", "propose nothing when nothing
+recurred") and the superseded 3.17 drafts ("of the work this conversation held",
+"counts on its own", "a report the user can open again") are absent from the
+knowledge and staffing cards, that the block's table row still sends "close an
+outcome, or hold or brief a retro" to the knowledge card, and that the staffing
+card's "Applicable knowledge" bullet is the new text, once. The revision pins in
+`test_block_route.py`, `test_flat_starter.py` and `test_package.py` moved to `3.17`.
+
+Measured on December 5, after the review fixes, against the authoring budgets: the
+knowledge card is 4,670 bytes (4,049 at 3.16) and the staffing card 6,436 (6,381),
+each within 6,500; the block is 8,778, WORKER.md 3,975 and the project-section
+template 1,152, all unchanged. `test_authoring_budgets.py` checks these budgets.
+
+**Independent review:** on December 5, 2026, a worker who wrote none of the change
+reviewed the cards, the pins and these records and returned "accept with fixes":
+four should-fix findings (the scope wording "of the work this conversation held";
+an overstated account of the field report's delivery, which said the answers were
+not found again when a findable report existed; a claim in the matrix that the
+review was recorded here before it had happened; every answer becoming a proposal)
+and four nits (the ambiguous "counts on its own", retro-role wording that differed
+between the two cards, words that could be cut, and the placement of the test in the
+November 13 class). All eight were fixed: the card wording, the test pins and class,
+and the rationale, matrix and these notes. After the fixes the Director reworded the
+proposal sentence once more, from "Bring each supported answer that calls for a change
+to the user" to "Bring the user each supported answer that calls for a change", since
+the first could be read as "a change to the user"; the pin followed. At review time
+`python3 -m pytest -q development/tests` passed **310 tests** and the site's 18 tests
+passed.
+
+Post-fix, run on December 5 from the repository root with the final 3.17 cards and
+pins in the working tree, after that last rewording: `python3 -m pytest -q
+development/tests` passed **310 tests** (0 failures; the look-back test moved class, so the count is unchanged), and
+`node --test tests/*.test.mjs` in `site/` passed **18 tests** (`site/` is unchanged
+by 3.17). An earlier run, before the pins were first rewritten, failed only on the
+five pins of the starter revision and the card wording. No development test reads
+the rationale, these notes or the matrix.
+
+These checks establish wording, placement and size only. They show nothing about
+whether a Director asks the four questions, starts a retro brief from the roster's
+role, or writes a report that opens with what it found.
+
+### Not verified
+
+| Scenario | Status |
+|---|---|
+| A retro after a three-way competition reports the options, the winner and whose call it was, though the competition ran once | Not run |
+| A retro where the user rewrote a section by hand lists the fix with the step that should have caught it, and any change to that step is a ❓ | Not run |
+| An answer that calls for no change is in the report and is not put to the user as a ❓ | Not run |
+| In a project whose roster has a retro role, the Director starts the look-back's brief from that role and carries the card's questions | Not run |
+| A look-back over work that ran mostly in other sessions or on another host treats that work as in scope and names its unread transcripts | Not run |
+| The report opens with what the four questions found, then the sources it did not read and why; a chat summary alone is not the result | Not run |
+| A Director opens the knowledge card at "close an outcome, or hold or brief a retro" | Not run; unproven for this card since November 11, and the November 13 residual risk stands |
+| A host delivers the retro role file, and the brief, to the delegated worker so that both are read before the work | Not run; depends on each host's delegation |
+| A retro role that sits in the project's template but not on its roster is used | Not covered by the rule; it reaches roster roles only. In the field case the role reached the roster only after the retro ran |
+| An installed project takes 3.17 through a reviewed update | Not run; installed copies keep their adopted text until then |

@@ -478,7 +478,11 @@ class FieldReportNovember13Tests(unittest.TestCase):
     The report's fourth rule, "a quiet stretch does not pause the SitRep cadence" with its background timer,
     was superseded on December 3, 2026 by event-driven reporting (starter 3.15). Its oracle here,
     test_a_quiet_stretch_does_not_pause_the_sitrep_cadence, is retired; the inverted case is
-    EventDrivenReportingDecember3Tests.test_a_quiet_stretch_needs_no_report_clock_or_timer."""
+    EventDrivenReportingDecember3Tests.test_a_quiet_stretch_needs_no_report_clock_or_timer.
+
+    The report's two-question look-back was superseded on December 5, 2026 by four questions (starter 3.17); its
+    oracle, test_knowledge_card_looks_back_with_two_bounded_questions, is replaced by
+    FieldReportDecember5Tests.test_knowledge_card_looks_back_with_four_questions_from_the_retro_role."""
 
     def setUp(self):
         self.block = flat(installer.BLOCK)
@@ -497,34 +501,6 @@ class FieldReportNovember13Tests(unittest.TestCase):
                       + ", which goes to that role, even in chat.", self.card('requests'))
         # With the roster in a file, the section still names each role's domain.
         self.assertIn("If the roster moves to a file, keep one line per role's domain here.", flat(installer.PROJECT_SECTION))
-
-    def test_knowledge_card_looks_back_with_two_bounded_questions(self):
-        knowledge = self.card('knowledge')
-        start = knowledge.index('**Look back on the work.**')
-        look = knowledge[start:knowledge.index('END cards/knowledge.md')]
-        # It follows the touched-path upkeep, which stays "not a role census".
-        self.assertLess(knowledge.index('not a role census or automatic department creation'), start)
-        for phrase in (
-            'At meaningful closure, and whenever you or the user look back on how work went (a retro or after-action)',
-            'ask two questions of the work this conversation held, not of all history',
-            'what did we brief more than once, or rebuild from scratch, that no roster role holds',
-            'which recorded steps, records or rules cost more than they returned, or could merge?',
-            'Bring each supported answer to the user as one ❓ proposal',
-            'a role (what its file would hold, its roster row) or a cut or merge (the step\'s source, its cost, what would break)',
-            'Keep a step whose source is a user rule, an authority gate or required independent review unless the user changes it.',
-            'A proposal changes nothing until the user decides; an accepted one becomes a request for the owning maintainer',
-            'a new role is registered before use (`cards/staffing.md`)',
-            'One repeat is a candidate, not a department: say how thin the evidence is, and propose nothing when nothing '
-            'recurred and every step earned its cost.',
-            'A delegated look-back carries both questions in its brief.',
-            'Keep the answers where the project keeps findings the user reads back, not only in chat.',
-        ):
-            self.assertEqual(look.count(phrase), 1, phrase)
-        # The block's table sends holding or briefing a retro to this card, and a retro brief carries both questions.
-        self.assertIn('| look up knowledge, record a correction, close an outcome, or hold or brief a retro | cards/knowledge.md;',
-                      self.block)
-        self.assertIn("- **Applicable knowledge:** the selector tags or query context; a retro or look-back brief carries "
-                      "the knowledge card's two questions.", self.card('staffing'))
 
     def test_a_step_not_earning_its_cost_is_asked_once_and_kept_until_the_user_chooses(self):
         requests = self.card('requests')
@@ -933,8 +909,8 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.16)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.16')
+        self.assertIn("The manifest's `starter_revision` (now 3.17)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.17')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1064,6 +1040,72 @@ class EventDrivenReportingDecember3Tests(unittest.TestCase):
         self.assertLess(len((PAYLOAD / 'cards/supervision.md').read_bytes()), 6500)
 
 
+class FieldReportDecember5Tests(unittest.TestCase):
+    """Revision 3.17 wording from the December 5, 2026 field report. It guards against a retro that audited only
+    process cost: it missed a competition among versions of one deliverable and the user's hand fixes, set the
+    one-off competition aside as "one repeat", and its report did not lead with what it found. Static text only:
+    none of this shows that a Director asks the four questions, staffs a retro from the roster's retro role or
+    writes a report the user finds."""
+
+    def setUp(self):
+        self.block = flat(installer.BLOCK)
+        self.card = lambda name: flat((PAYLOAD / 'cards' / (name + '.md')).read_text())
+
+    def test_knowledge_card_looks_back_with_four_questions_from_the_retro_role(self):
+        raw = (PAYLOAD / 'cards/knowledge.md').read_text()
+        knowledge = self.card('knowledge')
+        start = knowledge.index('**Look back on the work.**')
+        look = knowledge[start:knowledge.index('END cards/knowledge.md')]
+        # It follows the touched-path upkeep, which stays "not a role census".
+        self.assertLess(knowledge.index('not a role census or automatic department creation'), start)
+        for phrase in (
+            'At meaningful closure, and whenever you or the user look back on how work went (a retro or after-action), '
+            'ask four questions of the work being looked back on, not of all history.',
+            # The two process-cost questions, kept verbatim from revision 3.4.
+            'Two are about process cost: what did we brief more than once, or rebuild from scratch, that no roster role '
+            'holds; and which recorded steps, records or rules cost more than they returned, or could merge?',
+            # The two questions about the work itself.
+            'Two are about the work itself: what did we do more than one way, what won, and by whose call?',
+            'What did the user have to fix or redo by hand?',
+            # Three proposal kinds in one ❓ sentence, for answers that call for a change.
+            "Bring the user each supported answer that calls for a change as one ❓ proposal: a role (what its file "
+            "would hold, its roster row), a cut or merge (the step's source, its cost, what would break), or a change to "
+            "the role or step that should carry a winner forward or catch what the user fixed.",
+            'Keep a step whose source is a user rule, an authority gate or required independent review unless the user changes it.',
+            'A proposal changes nothing until the user decides; an accepted one becomes a request for the owning '
+            'maintainer, and a new role is registered before use (`cards/staffing.md`).',
+            # The one-repeat caution applies to proposing a role; a comparison's result or a hand fix needs no repeat.
+            'For a new role, one repeat is a candidate, not a department: say how thin the evidence is.',
+            "A comparison's result or a hand fix is reported even if it happened once.",
+            'Propose nothing when no answer calls for a change.',
+            # Delegation starts from the roster's retro role and carries the questions.
+            "A delegated look-back's brief starts from the roster's retro role, if any, and carries these questions.",
+            # The answers are kept in a report, not only in chat; the report leads with its findings, then its gaps.
+            'Keep the answers in a report where the project keeps findings the user reads back; a chat summary alone '
+            'does not keep them.',
+            'The report opens with what the four questions found, then names the sources it did not read and why, '
+            "such as another host's or a side session's transcripts, or steering given only in chat.",
+        ):
+            self.assertEqual(look.count(phrase), 1, phrase)
+        # The delegation and report rules are their own paragraph, after the questions and proposals.
+        self.assertEqual(raw.count("\n\nA delegated look-back's brief starts from the roster's retro role"), 1)
+        self.assertLess(look.index('Propose nothing when no answer calls for a change.'),
+                        look.index("A delegated look-back's brief starts"))
+        # The two-question wording and the superseded 3.17 drafts are gone from both cards.
+        for retired in ('ask two questions', 'carries both questions', "the knowledge card's two questions",
+                        'propose nothing when nothing recurred', 'of the work this conversation held',
+                        'counts on its own', 'a report the user can open again'):
+            for name in ('knowledge', 'staffing'):
+                self.assertFalse(retired.lower() in self.card(name).lower(), name + ': ' + retired)
+        # The block's table sends holding or briefing a retro to this card, and a retro brief starts from the retro
+        # role and carries the look-back questions.
+        self.assertIn('| look up knowledge, record a correction, close an outcome, or hold or brief a retro | cards/knowledge.md;',
+                      self.block)
+        self.assertEqual(self.card('staffing').count(
+            "- **Applicable knowledge:** the selector tags or query context; a retro or look-back brief starts from "
+            "the roster's retro role, if any, and carries the knowledge card's look-back questions."), 1)
+
+
 class InstallAndUpdateTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -1094,7 +1136,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.16')
+        self.assertEqual(receipt['starter_revision'], '3.17')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
