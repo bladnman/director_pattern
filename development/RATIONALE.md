@@ -12,12 +12,47 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-The v1 compatibility contracts are [PATTERN.md](../pattern/PATTERN.md),
-[MODELS.md](../pattern/engine/MODELS.md), and [STATE.md](../pattern/engine/STATE.md), with the
-responsibility contracts [DIRECTOR.md](../pattern/engine/DIRECTOR.md),
-[REQUEST_MANAGER.md](../pattern/engine/REQUEST_MANAGER.md), [ROLES.md](../pattern/engine/ROLES.md),
-[RECORDER.md](../pattern/engine/RECORDER.md), [IDENTITIES.md](../pattern/engine/IDENTITIES.md), and
-[ASSIGNMENT.md](../pattern/engine/ASSIGNMENT.md). This public rationale distills design
+**The current design (starter revision 3.16).** The pattern is the
+[starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
+layout this repository carries. One Project Director holds the conversation, the
+intended result and acceptance, and assigns bounded work to workers; a scoped child
+Director is added only when sustained coordination warrants it
+([R1](#r1--one-accountable-conversation-without-a-forced-organization),
+[R18](#r18--start-flat-and-make-learning-an-explicit-bounded-loop)). The Director's
+standing rules are a managed block that the installer writes into the project's
+AGENTS.md from [agents/block.md](../pattern/starter/agents/block.md), followed by a
+project-owned section that holds the check command, the guard files and the roster
+([R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)).
+Detail sits on seven cards in `.director/cards/`, each read before the action the
+block's table names; workers read WORKER.md. Before its first reply the Project
+Director runs a read-only check, and 🎬 means only that the check passed and the
+actor confirmed the items it lists
+([R9](#r9--make-attention-and-active-supervision-visible-without-decoration)).
+Requests and exact sources are kept in the request-bundle store through the bundled
+helper; a project that already has a tracker keeps it
+([R3](#r3--retain-commitments-by-default-preserve-original-intent),
+[R6](#r6--standardize-request-folders-without-losing-recovery-guarantees)). While
+delegated work is out, the Director reports when something changes, not on a clock
+([R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)).
+An installation is updated from its own project against one pinned public commit,
+and the daily check compares `starter_revision`
+([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state)).
+
+**Where earlier versions live.** Installed and startup-route text states only the
+current rule. Steps that depend on the revision an installation comes from are in
+[MIGRATIONS.md](../pattern/starter/MIGRATIONS.md), read only during an update. No
+earlier layout is kept in the tree; Git history is the archive. The December 4 entry
+under [R8](#r8--separate-the-installed-method-from-its-workshop) records that
+decision and what revision 3.16 removed. Dated entries below are history wherever
+they describe the engine layout (a Request Manager, a shared Recorder, a roster and
+an identity pool), the "v1" or "legacy" route, or START.md and DIRECTOR.md as shipped
+files. Their links to removed files point at commit `d6bf26c`, which holds them. The
+summaries of revisions 3.3 to 3.15 that stood in this overview until December 4 are
+kept as written in the
+[decision history](#decision-history--overview-summaries-to-december-4-2026).
+
+What has been checked for a revision, and what has not, is in its dated entry and in
+the [validation notes](DESIGN_NOTES.md). This public rationale distills design
 decisions, alternatives, and regression cases. Source conversations and internal
 references remain private. Public contracts must be understandable without access
 to those materials or provider memory.
@@ -26,191 +61,6 @@ Entries dated before October 21, 2026 were written for the predecessor Producer
 Pattern and now read in this fork's renamed vocabulary. That is a terminology change
 only; their reasoning and dates are unchanged. Later dated additions record what the
 [October 21 design](#decision-history--october-21-2026) actually superseded.
-
-The latest [flat-starter decision](#r18--start-flat-and-make-learning-an-explicit-bounded-loop)
-supersedes the earlier normal Request Manager/Recorder route for new starter
-installations. Earlier dated decisions remain below as history; existing
-installations retain their authority until explicitly integrated.
-
-A November 11, 2026 candidate, starter revision 3.3, moves the Director's standing
-rules into a marked block in AGENTS.md and the detail onto cards read before named
-actions. It is implemented on a branch and is not merged, published or accepted; its
-supersessions are listed under
-[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes).
-Until it is accepted, the 3.2 route described in the earlier dated entries remains
-the source candidate's current route.
-*November 14 addition:* 3.3 and 3.4 are now published on `main`; acceptance still
-waits on fresh host trials.
-
-A November 13, 2026 source change, starter revision 3.4, keeps that route and adds
-four rules from a field report: a call in a roster role's domain goes to that role;
-the Director looks back at closure or a retro for recurring role-less work and steps
-that do not earn their cost; such a step can be the better route it recommends; and a
-quiet stretch with work out does not pause the SitRep cadence. It is recorded under
-[R18](#r18--start-flat-and-make-learning-an-explicit-bounded-loop) and cross-referenced
-from R1, R2, R10, R11 and R17; it is reviewed with findings applied, and not yet
-accepted by the maintainer or published.
-*December 3 addition:* the fourth rule, the quiet-stretch cadence, is superseded by
-starter revision 3.15
-([R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request),
-December 3); the other three stand.
-
-On November 14, 2026, the maintainer's own installation moved out of this repository
-into a private sibling workspace. Before, it sat here, ignored, so Git never carried it off this machine.
-This repository now holds no installation. The entry under
-[R14](#r14--commit-the-installation-with-the-project) supersedes the ignored-installation
-choice and the public half of the November 13 move of that installation to the 3.3
-block, with cross-references in R8, R10 and R11. The move is implemented and
-hash-verified; the public cleanup's merge and push and the live fresh-session trials
-are pending.
-
-Also on November 14, 2026, the maintainer decided that a project's AGENTS.md belongs
-to the project: the pattern states and enforces no byte limit on it, its installed
-block or its project section. The 8,000, 6,500, 4,500 and 3,000 byte budgets stay only
-as authoring rules for the text this repository ships. The entry under
-[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes) supersedes the November 11
-caps as limits on projects. It is decided, and implemented in the working tree as
-starter revision 3.5 and tested; it is not committed or published.
-*Later November 14 addition:* 3.5 is now published on `main`.
-
-Later on November 14, 2026, the maintainer stated a base intent: several Project
-Directors and other actors working in one folder at the same time is expected, not a
-hazard. They may not know about each other; they notice overlap and manage it as a
-team would, and the Director that accepts an outcome checks the combined result. The
-entry under [R1](#r1--one-accountable-conversation-without-a-forced-organization) records it, rewords phrasing
-that counted sessions or writers, and turns the shipped block's 8,000-byte budget into
-a target with an alarm at 10,000. It is implemented in the working tree as starter
-revision 3.6 and tested statically; it is not committed or published.
-
-Also on November 14, 2026, after a Director asked a sibling project's Director a
-question only when the user told it to, and then told it to change nothing, the
-maintainer decided that a Director knows other projects may have their own Director
-and takes a question or task that belongs there to it as a peer, which owns its
-project and decides how to work there. The entry under
-[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
-records it, with the block lines and other additions the Director made in review. It
-is implemented in the working tree as starter revision 3.7, with the new wording
-pinned by `PeerDirectorsNovember14Tests`; it is not committed or published.
-*November 15 addition:* 3.6 and 3.7 are now published on `main`.
-
-On November 15, 2026, after fresh host trials in which one of three sessions started
-from a Director session arrived as a worker because the host told it its report goes
-back, the maintainer decided that a worker is a session a Director names as one, and
-that any other session is its project's Director, whoever or whatever started it.
-Directors will be started by agents more often than by people. The shipped worker
-line also names the user and an explicit assignment; that keeps the block's existing
-assignment and opt-out wording and is not part of the maintainer's decision. The
-entry under
-[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
-records it; it supersedes the November 11 narrowing of who counts as a worker and
-restores the October 17 default. It is implemented as wording in starter revision
-3.8, pinned by `RoleDefaultNovember15Tests`, and published on `main` with this
-change; its live trials are pending.
-
-Later on November 15, 2026, after a trial in which a subagent given a brief with no
-role was nominally a Director but ran no startup, the maintainer decided that this
-risk is handled by the agent that starts the session: a subagent should not be
-created without being defined as a worker. The entry under
-[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
-records it, with the host fact that subagents receive the parent session's
-start-time instructions. It is implemented as wording in starter revision 3.9, pinned
-by `HelpersAreDirectorsNovember15Tests`, and published on `main` with this change;
-its live trial is pending.
-
-Also on November 15, 2026, after two outside projects' Directors each held a routine
-update open for four fresh-session trials and asked whether to run them, the
-maintainer decided that a user's update is finished when its quick checks show things
-still work; a deeper check may be offered but is never required. The entry under
-[R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state)
-records it: fresh host trials become the maintainers' work on published revisions in
-their own installation, and the receipt-before-trials rule of November 11 and 13 is
-superseded. It is implemented as wording in starter revision 3.10, pinned by
-`UserUpdatesFinishOnChecksNovember15Tests`, and published on `main` with this change.
-
-On November 30, 2026, after observing that daily update discovery rarely fired in
-live sessions, hit GitHub's unauthenticated API rate limit, omitted version numbers,
-and guessed `.director/install.json`, the maintainer moved due or unknown discovery
-onto an active startup and 24-hour trigger (even on greetings and discussion), removed
-all `api.github.com` calls in favor of `https://director.metal-sole.com/version.json`
-with a non-API GitHub `info/refs` and SHA-pinned `raw.githubusercontent.com` fallback,
-and switched comparison and user notices to `starter_revision` using the project
-section's explicit `--receipt`. The entries under
-[R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state) and
-[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
-record the supersessions of November 1's greeting-only deferral and October 23's
-GitHub API tree check and versionless notify string. Implemented in the working tree as starter revision 3.13, `site/` (`src/worker.mjs`
-and `wrangler.jsonc`), and `development/tests/`. Both local suites pass (`site/`
-`17/17` mocked; `development/tests/` `318` tests), while publication on `main`, live
-Cloudflare Worker deployment, the private-workspace `3.13` update, and fresh-session
-maintainer trials remain pending.
-
-On December 2, 2026 (`2026-12-02`), starter revision `3.14` clarified
-[agents/block.md](../pattern/starter/agents/block.md) Duty 3 and
-[cards/staffing.md](../pattern/starter/payload/cards/staffing.md) (`## Tier and effort`):
-on hosts whose subagent tool exposes only coarse tier presets rather than specific
-models, a named preset can route below the parent session, so inheriting the parent
-model is a valid strong-tier selection unless the parent is known to be lighter, while
-leaving a control unset still requires a host constraint; and when observable execution
-metadata shows a worker ran on a noticeably weaker model than intended, the Director
-surfaces that mismatch plainly to the user and adjusts subsequent strong-tier
-dispatches rather than logging it silently. Recorded under
-[R2](#r2--protect-judgment-and-conversation-from-executionbookkeeping); implemented in
-[pattern/starter/agents/block.md](../pattern/starter/agents/block.md),
-[pattern/starter/payload/cards/staffing.md](../pattern/starter/payload/cards/staffing.md),
-and [pattern/starter/manifest.json](../pattern/starter/manifest.json) (verified pending
-full suite).
-
-On December 3, 2026, starter revision 3.15 retires the five-minute 📋 SitRep clock
-and its timer. The maintainer decided this on December 1 and confirmed it on
-December 3, after field measurements in the maintainer's own projects showed what
-the clock cost: each quiet, timer-driven report was a full Director turn over the
-whole context, child Directors sent reports nobody read, and a share of Director
-turns said only that nothing had changed. While delegated work is out, the Director
-now tells the user (a child Director: its parent) when something changes and answers
-status when asked; 📋 SitRep stays as an optional labeled shape for a fuller report.
-This reverses the November 7 rejection of reporting "only at meaningful changes or
-on request" and supersedes, for the flat starter, the October 27 labeled cadence,
-the November 7 per-turn due check and the November 13 quiet-stretch timer. One risk
-is accepted and open: nothing brings a Director back during a silent stall. The
-entry under
-[R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)
-records it, with cross-references in R9, R10 and R18. The same revision adds a note
-on when to resume a worker and when to start a fresh one (R17), and says in the
-update guide where a project's source pointer lives and that update history stays in
-receipts
-([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state)).
-Decided, implemented as starter revision 3.15 with its static pins
-(`EventDrivenReportingDecember3Tests`) and published on `main` with the commit that
-carries this entry. Independent review: done December 3, before publication, findings
-applied. Fresh host trials: pending, none run. The legacy v1 engine and the public
-site copy still describe a periodic report.
-*December 4 addition:* neither half of that last sentence still holds. The site's
-source copy was changed in a separate commit later on December 3
-([site notes](../site/README.md#local-verification)); whether it is deployed is a
-separate claim, not made here. The legacy v1 engine follows on December 4 (next
-paragraph).
-
-On December 4, 2026, the maintainer asked that the legacy v1 engine drop the
-five-minute 📋 SitRep clock as well. Four v1 files change: engine
-[DIRECTION](../pattern/engine/DIRECTION.md#recover-and-supervise-held-work), engine
-[DIRECTOR](../pattern/engine/DIRECTOR.md), engine
-[REQUEST_MANAGER](../pattern/engine/REQUEST_MANAGER.md) and
-[README-v1](../pattern/README-v1.md). They now say what the starter says: while
-delegated work is outstanding, tell the user (a Request Manager: the Director it
-reports to) when something changes, without waiting to be asked; answer status when
-asked; a quiet stretch needs no report, clock or timer; the labeled 📋 SitRep is a
-shape for when several streams moved or the user asks; on resume, say where each
-stream stands. Both shipped routes now agree on when a Director reports. This closes
-the "open maintainer decision" the December 3 entries left and supersedes, for the v1
-engine, the October 27 labeled cadence. No starter payload changed, so
-`starter_revision` stays 3.15: the daily check compares that number, so the change
-raises no update notice, and a v1 installation gets the new text at its next update.
-The entry under
-[R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)
-records it, with notes in R9 and R15. Decided, and implemented as text in those four
-files.
-Checked by a static wording test only. No host trial has run, and the silent-stall
-risk accepted on December 3 now applies to the v1 engine too.
 
 ## R1 — One accountable conversation, without a forced organization
 
@@ -338,7 +188,7 @@ started) pulled the other way. The audit account is the maintainer's; the causes
 beyond what the session did are hypotheses.
 
 The maintainer decided on a partner rule at the top of starter
-[DIRECTOR](../pattern/starter/payload/DIRECTOR.md), the one file every conversation
+[DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md), the one file every conversation
 reads. The Director is the user's partner, not a literal executor: the user may not
 know every mechanism the system already has, so before acting the Director maps a
 request onto the project's established mechanism and owner. When the literal request
@@ -407,6 +257,8 @@ owns the concrete evidence-reconciliation trigger and limits.
 **Latest supersession, October 30:** [R18](#r18--start-flat-and-make-learning-an-explicit-bounded-loop)
 restores the flat default for new starter installations; the earlier manager route
 below remains the history and v1 compatibility design.
+*December 4 addition:* history only from starter revision 3.16. The engine layout is
+no longer shipped as a compatibility route ([R8](#r8--separate-the-installed-method-from-its-workshop), December 4).
 
 **Problem:** Delegation can leave the user assembling worker reports, or turn a
 simple project into departments and hierarchy before those solve any real problem.
@@ -417,7 +269,7 @@ not a claim of successful adoption. Explicit child director scopes remain possib
 **Why:** Accountability belongs to the outcome; team count, worker count, role,
 execution mechanism, model capability, and state mode are separate choices.
 **Consequence:** No fixed org tree, department registry, or mandatory network setup.
-See [PATTERN.md](../pattern/PATTERN.md). **Revisit:** recurring ownership or integration friction
+See [PATTERN.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PATTERN.md). **Revisit:** recurring ownership or integration friction
 shows a specific missing responsibility that a bounded additional scope would solve.
 
 **Superseded in part, October 21:** Per-outcome judgment moves to a Request Manager.
@@ -437,13 +289,13 @@ engineering reports success. The cost is one coordinating layer per outcome.
 **Superseded alternative:** A mandatory shared intake agent ahead of the Director,
 with a one-pass limit, was proposed and dropped: it added a second user entrypoint
 and a forced hand-off for every message. The Director may instead explicitly
-dispatch [bounded analysis](../pattern/engine/ANALYSIS.md) that
+dispatch [bounded analysis](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ANALYSIS.md) that
 returns a proposal; that is a judgment, not a layer.
-**Implemented:** [DIRECTOR.md](../pattern/engine/DIRECTOR.md),
-[REQUEST_MANAGER.md](../pattern/engine/REQUEST_MANAGER.md), [PATTERN.md](../pattern/PATTERN.md),
-and owner-relative state depth in [STATE.md](../pattern/engine/STATE.md) and
-[RECORDER.md](../pattern/engine/RECORDER.md). The helper is unchanged;
-[RECORDS.md](../pattern/engine/references/RECORDS.md#outcome-ownership-in-the-record) maps
+**Implemented:** [DIRECTOR.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md),
+[REQUEST_MANAGER.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/REQUEST_MANAGER.md), [PATTERN.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PATTERN.md),
+and owner-relative state depth in [STATE.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md) and
+[RECORDER.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/RECORDER.md). The helper is unchanged;
+[RECORDS.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/RECORDS.md#outcome-ownership-in-the-record) maps
 owner, obligations, dispatch, notes, submission, and Director acceptance onto it.
 **Regression cases:** "Investigate this bug, fix it, add tests, release it, verify
 production, and thank the customer" is one outcome whose manager lists all five
@@ -453,7 +305,7 @@ independent B arrives, and C steers A: B gets its own owner when appropriate, C
 reaches A's existing manager without a Manager C, a status reply cancels nothing,
 and A keeps unaffected results and acknowledges what it incorporated. Tracked
 steering of an active or reviewed outcome uses
-[legal replanning](../pattern/engine/references/TOOLING.md#steer-an-active-or-reviewed-outcome)
+[legal replanning](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/TOOLING.md#steer-an-active-or-reviewed-outcome)
 to the same owner and observed handle. **Verification limit:** Fixtures cover the
 record mapping only; no live manager behavior has been observed
 ([scenarios](DESIGN_NOTES.md#request-manager-scenarios--october-21-2026)).
@@ -517,7 +369,7 @@ default is the strong tier at high effort:** An independent audit of a session t
 rolled out a starter update found that 9 of its first 12 workers were dispatched with
 no model and no effort, inheriting the strongest tier at the session's top effort;
 these accounted for about 74% of the subagent output tokens. The audit identified
-three contributing causes. The flat starter's rewrite had dropped the v1 [MODELS](../pattern/engine/MODELS.md)
+three contributing causes. The flat starter's rewrite had dropped the v1 [MODELS](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/MODELS.md)
 sentences that make the policy the explicit instruction and forbid silent inheritance
 by omission. The host's delegation tool reserves effort for explicit instructions, so
 an unset effort fell back to the parent's. And an earlier review had stated the
@@ -527,7 +379,7 @@ carried it. The figures are the audit's, not re-run here.
 
 The maintainer decided the rule now in starter
 [OPERATIONS](../pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles),
-with one sentence in starter [DIRECTOR](../pattern/starter/payload/DIRECTOR.md).
+with one sentence in starter [DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md).
 The guidance is itself the explicit instruction to set capability and reasoning
 effort for each delegated task wherever the host allows, including hosts that reserve
 those controls for explicit instructions. Both are set on every dispatch; omission is
@@ -604,7 +456,7 @@ Small clerks map broad material; a Small recorder performs routine state I/O.
 support; unavailable capability must be disclosed, not hidden by a silent role switch.
 **Consequence:** Capability tiers describe reliability/reasoning needs, not brands,
 cost guarantees, or selections made by a prompt label. Host model/effort mappings
-must be actual or unknown. See [MODELS.md](../pattern/engine/MODELS.md) and [PATTERN.md](../pattern/PATTERN.md).
+must be actual or unknown. See [MODELS.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/MODELS.md) and [PATTERN.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PATTERN.md).
 **Revisit:** observed host limits or workload evidence justify a consciously chosen
 operating-mode change; they do not create a permanent direct-execution exception.
 
@@ -614,12 +466,12 @@ a small task. A small outcome may go directly to a `Role: worker` with decisions
 reserved; no implicit director implementation exception is added. The fixed model
 defaults are superseded: "Default director: Max," which children could inherit,
 becomes a per-assignment policy. Directors and managers read
-[MODELS.md](../pattern/engine/MODELS.md) before staffing and choose capability and effort
+[MODELS.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/MODELS.md) before staffing and choose capability and effort
 for each assignment's reasoning need and consequence. The project Director is
 typically Max; most managers are Large, and none is Max merely because its parent
 is. Neither blanket strongest inheritance nor blanket cheapest selection is policy;
 actual tool-selected values, or explicit unknowns, are retained. The Small recorder
-becomes one coordinated, indexed [Recorder](../pattern/engine/RECORDER.md) route: direct
+becomes one coordinated, indexed [Recorder](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/RECORDER.md) route: direct
 from a manager only where the host supports it, otherwise through the assigner.
 Workers report to their manager and never write canonical state independently.
 **Why/tradeoff:** Inherited strongest models spend judgment capacity where none is
@@ -653,9 +505,9 @@ bullets to read on camera. The Director staffed a writer and a recorder and ran 
 startup check: two agents and several minutes for an answer that fit in one reply.
 The user's correction: the pattern's goal is not to make everything take ten times
 longer, and the Director must be smart enough to see when it can just answer.
-**Status:** decided and implemented in [PATTERN.md](../pattern/PATTERN.md),
-[DIRECTOR.md](../pattern/engine/DIRECTOR.md), [REQUEST_MANAGER.md](../pattern/engine/REQUEST_MANAGER.md),
-[STATE.md](../pattern/engine/STATE.md), [PROJECT.md](../pattern/PROJECT.md), and the
+**Status:** decided and implemented in [PATTERN.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PATTERN.md),
+[DIRECTOR.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md), [REQUEST_MANAGER.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/REQUEST_MANAGER.md),
+[STATE.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md), [PROJECT.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PROJECT.md), and the
 [INSTALL.md](../pattern/INSTALL.md) hook; not yet verified in a fresh installed session.
 
 **Refined, October 23:** The main project Director answers promptly and establishes
@@ -691,9 +543,9 @@ critical-evidence review remains Director judgment, rather than wholesale local
 supervision returning to the main conversation.
 
 **Status and verification boundary:** Decided and implemented in
-[DIRECTION](../pattern/engine/DIRECTION.md#direct-without-becoming-the-worker),
-[DIRECTOR](../pattern/engine/DIRECTOR.md), [REQUEST_MANAGER](../pattern/engine/REQUEST_MANAGER.md),
-and [STATE](../pattern/engine/STATE.md). Package/link checks establish structural
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#direct-without-becoming-the-worker),
+[DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md), [REQUEST_MANAGER](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/REQUEST_MANAGER.md),
+and [STATE](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md). Package/link checks establish structural
 consistency only. Prompt replies, effective delegation, steering incorporation,
 and recoverable full detail still need the actual host observations in the
 [manual scenarios](DESIGN_NOTES.md#refinement-scenarios--october-23-2026).
@@ -724,8 +576,8 @@ host/user restrictions and spending authority are unchanged.
 a changed option prompts supported remapping instead of a frozen role default;
 a clerk does not silently inherit its parent's strongest model/effort; an
 unsupported override is recorded with a suitable allowed route or a real blocker,
-never invented settings. See [MODELS](../pattern/engine/MODELS.md#projecthost-mapping),
-[PROJECT](../pattern/PROJECT.md#durable-capability-and-authority-policy), and the
+never invented settings. See [MODELS](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/MODELS.md#projecthost-mapping),
+[PROJECT](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PROJECT.md#durable-capability-and-authority-policy), and the
 [manual cases](DESIGN_NOTES.md#portable-staffing-and-acceptance-scenarios--october-23-2026).
 **Status:** Decided and implemented in guidance/templates; behavioral effects
 remain unverified. Revisit if stale observations still become assignment policy
@@ -750,7 +602,7 @@ reasoning effort, or extra-high when a little less confident; the strong tier at
 medium effort is equally acceptable. The user asked for this as a host-neutral
 suggestion, because the same pattern runs under different hosts, never as model
 names. Starter [OPERATIONS](../pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles)
-and [DIRECTOR](../pattern/starter/payload/DIRECTOR.md) now state it.
+and [DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md) now state it.
 
 **Why/tradeoff:** A blanket strong tier spends capacity on work a lighter tier at
 higher effort can do reliably; a lighter default would under-serve ambiguous work
@@ -760,7 +612,7 @@ independent review and staffer evaluation catch a wrong call. "Occasional" is
 deliberate: no quota, ratio or cost target. Effort names map to the nearest
 supported controls. The no-frozen-model/vendor and no-universal-strongest/cheapest
 rules stand. This states a stronger default posture for the flat starter than the
-v1 [MODELS](../pattern/engine/MODELS.md) "smallest suitable capability" sentence;
+v1 [MODELS](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/MODELS.md) "smallest suitable capability" sentence;
 that compatibility contract is unchanged, and existing installations keep their
 adopted guidance until explicitly updated.
 The strong default is an explicit choice made at dispatch, not inherited parent
@@ -825,9 +677,9 @@ Unclear authority must be resolved before weakening a purported restriction.
 **Concrete regressions and status:** Four slots on an old host versus 21 on the
 current host, and changed models/agents months later, require current discovery;
 an explicit budget ceiling, release gate, or maintained role requirement survives.
-Decided and implemented in the [PROJECT template](../pattern/PROJECT.md),
-[MODELS](../pattern/engine/MODELS.md#projecthost-mapping), [assignment bootstrap](../pattern/engine/ASSIGNMENT.md),
-[setup](../pattern/INSTALL.md), and [update preservation](../pattern/engine/references/UPDATES.md#compare-before-replacing),
+Decided and implemented in the [PROJECT template](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PROJECT.md),
+[MODELS](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/MODELS.md#projecthost-mapping), [assignment bootstrap](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md),
+[setup](../pattern/INSTALL.md), and [update preservation](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/UPDATES.md#compare-before-replacing),
 with their direct callers and public copy aligned. Static package/link checks and
 manual contract review are separate from actual cross-host behavior; the
 [regression scenarios](DESIGN_NOTES.md#enduring-project-context-scenarios--october-24-2026)
@@ -861,10 +713,10 @@ reported response remains a hypothesis: the affected installation and execution
 trace were not inspected. The tradeoff is contextual judgment at intake rather
 than a keyword classifier or automatic implementation of every observation.
 
-**Decided and implemented:** [DIRECTION](../pattern/engine/DIRECTION.md#choose-the-deliverable-before-the-direct-answer-exception)
-owns the rule; [DIRECTOR](../pattern/engine/DIRECTOR.md) and
-[REQUEST_MANAGER](../pattern/engine/REQUEST_MANAGER.md) point there;
-[ASSIGNMENT](../pattern/engine/ASSIGNMENT.md) carries the chosen deliverable and
+**Decided and implemented:** [DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#choose-the-deliverable-before-the-direct-answer-exception)
+owns the rule; [DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md) and
+[REQUEST_MANAGER](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/REQUEST_MANAGER.md) point there;
+[ASSIGNMENT](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md) carries the chosen deliverable and
 required review evidence. Exact source evidence is stored privately, separate
 from public guidance. The [regression cases](fixtures/deliverable-first/README.md)
 cover nested-board search, clear implementation, unresolved design, explicit
@@ -880,9 +732,9 @@ does not require another manager, approval or handoff for a small coupled task.
 A small assignment may use a matching worker directly, with evaluation and rework
 retained by its accountable owner. Consequential work spanning implementation,
 verification and delivery still needs one owner for that complete result, rather
-than an owner per specialty. [DIRECTOR](../pattern/engine/DIRECTOR.md),
-[REQUEST_MANAGER](../pattern/engine/REQUEST_MANAGER.md) and
-[DIRECTION](../pattern/engine/DIRECTION.md#assign-bounded-work) preserve existing
+than an owner per specialty. [DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md),
+[REQUEST_MANAGER](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/REQUEST_MANAGER.md) and
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#assign-bounded-work) preserve existing
 review, release and user authority. The regression is a tiny source-map report
 that can finish through one maintained clerk, compared with an engine/UI/package
 outcome that needs coordinated specialties through usable delivery. Actual bounded
@@ -902,7 +754,7 @@ and tiny steering from disappearing. Whole exact user messages remain separate
 from interpreted titles, scope, acceptance, and decisions; attachments matter too.
 **Consequence:** Independent outcomes are independently visible, with sources and
 history intact. Status is not liveness, completion is not release, and files do not
-wake agents. See [STATE.md](../pattern/engine/STATE.md). **Revisit:** evidence that a bounded exploration
+wake agents. See [STATE.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md). **Revisit:** evidence that a bounded exploration
 needs a different retention promise; do not silently cancel work when changing mode.
 
 ## R4 — Relationships must support several orientations
@@ -1007,6 +859,126 @@ or shows that guidance is unreachable or no longer improves behavior.
 
 ## R8 — Separate the installed method from its workshop
 
+**December 4 — the tree carries only the current pattern, and steps for older
+revisions live only in the migration notes (starter revision 3.16; supersedes the
+November 1 route correction and the `pattern/manifest.json` sentence below, the
+shipped engine layout of
+[R16](#r16--separate-replaceable-engine-from-project-owned-integration), the engine
+as a compatibility route in
+[R1](#r1--one-accountable-conversation-without-a-forced-organization) and
+[R18](#r18--start-flat-and-make-learning-an-explicit-bounded-loop), and the November
+11 redirect stubs of
+[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)):**
+
+*Context.* From October 30 this repository shipped two layouts: the starter, and the
+earlier engine layout (a Director with a Request Manager, a shared Recorder, a
+roster and an identity pool), kept as a selectable "legacy v1" route. On December 3
+and 4 one reporting rule was changed twice, once per layout, and the second change
+reached no starter installation. The starter's installed text had also collected
+history: dated supersessions, a changelog in its README and, in the update guide a
+Director reads in full before planning any update, the steps for leaving revisions
+older than 3.3.
+
+*Decision.* On December 4, 2026 the maintainer decided two things. First, the tree
+carries only the current pattern. A newer version replaces the older one; an old
+layout kept as live files is a second product to maintain and explain, and the
+revision number says nothing about it. Git history is the archive. Second, nothing
+from an earlier version is read at startup or before ordinary work. Earlier versions
+matter in one place, converting an installation, so those steps are read only during
+an update. The [maintainer rules](../AGENTS.md) now say both, for the prose under
+`pattern/starter` except MIGRATIONS.md, and add that a sentence carrying a rule, gate
+or warning is not history: it stays, in the present tense.
+`test_starter_prose_states_only_the_current_rule` guards the rule with a short list
+of history markers; it cannot tell whether a removed sentence carried a rule.
+
+*Removed.* 32 tracked files, 298,173 bytes, all still in commit `d6bf26c`:
+`pattern/engine/` (19 files), the two launchers in `pattern/tools/`,
+`pattern/manifest.json`, `pattern/PATTERN.md`, `pattern/PROJECT.md`,
+`pattern/IDENTITY_POOL.txt`, `pattern/.gitignore`, `pattern/README-v1.md`,
+`pattern/INSTALL-v1.md`, `pattern/starter/unsupported-v2.md`,
+`development/startup_loading.py`, `development/STARTUP_LOADING.md` and
+`development/releases/v1.1.0.md`, with the tests that exercised only those files.
+The `v1.0.0` and `v1.1.0` tags are untouched. The root README, `pattern/README.md`
+and `pattern/INSTALL.md` route to one layout.
+
+*Moved or reworded in the starter.*
+[MIGRATIONS.md](../pattern/starter/MIGRATIONS.md) is the one home for steps that
+depend on the revision an installation comes from (1,873 to 12,232 bytes): the stop
+for a project on the engine layout (below), the notice for a receipt with no
+recorded revision, the move to the AGENTS.md block from before 3.3, the
+pending-trials note (3.10), the ignore rule (3.12, unchanged) and the stub removal
+below. The update guide gives that material up (40,681 to 34,558 bytes). Deleted
+from it, not moved: the sentences on the identity roster, cursor and pool, which
+described the removed layout, and the paragraph on the Producer Pattern, a separate
+predecessor package whose store the helper still rejects. The guide now says that
+any update which changes the block or a file the check hashes writes its receipt
+and repoints `--receipt` just before the check command, which runs last. The
+starter README drops its 3.3 to 3.15 changelog (17,465 to 10,349 bytes).
+Earlier-version wording leaves WORKER.md, five cards (staffing, requests, knowledge,
+update-check, badge) and the API, TOOLING, RECORDS, LEARNING and OPERATIONS manuals.
+The block is unchanged at 8,778 bytes.
+A first draft also dropped two update duties that were rules, not history (keeping
+one environment's observations out of loaded instructions, and moving specialized
+instructions unchanged when startup loading is restructured). The independent
+review caught it, both are back in UPDATES.md, and the "not history" sentence above
+was added because of it.
+
+*The redirect stubs.* Revisions 3.3 to 3.15 shipped START.md and DIRECTOR.md as
+rule-free stubs, and the check required their recorded hashes (R10 and
+[R9](#r9--make-attention-and-active-supervision-visible-without-decoration),
+November 11). 3.16 ships neither (the payload goes from 25 entries to 23), and the
+check requires no baseline for them. Beside the block, a file left under either name
+passes only if its SHA-256 equals the shipped stub's, which was the same bytes from
+3.3 to 3.15; any other bytes block the check and name an unfinished update. On the
+START.md route a missing START.md, or one carrying the stub marker, is judged before
+any baseline and blocks the same way. This disposes of the November 11 review
+finding that the block and the stubs are enforced by the check: the block's
+enforcement is unchanged, and the stubs' becomes "absent, or the exact stub awaiting
+deletion". No shipped text routes a reader to either file. The
+[matrix](BEHAVIOR_PARITY.md#only-the-current-pattern-in-the-tree--december-4-2026)
+holds each disposition.
+
+*Tradeoff and what is open.* A project still on the engine layout keeps the files it
+adopted. Its update check announces new starter revisions, and its installed guide
+then finds no engine guidance and no `pattern/manifest.json` at the incoming pin.
+What the pin holds for it is a stop, not a route: MIGRATIONS.md's first entry, the
+root README, `pattern/README.md` and [INSTALL](../pattern/INSTALL.md) say that a
+starter revision is not an update for such a project, that the starter is not laid
+over it, that the last engine files are at `d6bf26c`, that moving is a reviewed
+integration its owner decides, and that "stop checking for updates" quiets the
+notice (`test_migration_notes_stop_an_engine_layout_project`). No conversion route
+is written or tested. The installed engine guide names none of those files, so no
+run shows its agent reaching the stop. Whether such a project exists outside the
+maintainer's own is unknown. The dated entries here are now the only description of
+that layout's reasons.
+
+*Left for a follow-up.* The check and the first-use helper still accept a project
+that keeps `.director/tools/requests.py` with `.director/engine/tools/requests.py`;
+the check still passes the START.md route for a project that kept it by a
+reviewed decision; `request_store.py` still names "Legacy flat JSON" and "Producer
+Pattern" in the errors that reject those stores; and the test fixtures
+`starter_3_2/` and `starter_3_3/` stay as the inputs of the migration tests. The
+public site is changed separately; its state and deployment are not claimed here.
+
+**Regression cases:** A fresh 3.16 install contains no START.md or DIRECTOR.md and
+its check passes. A 3.15 installation that takes the 3.16 payload passes its check
+before and after it deletes the two stubs. A full earlier START.md beside the block,
+or a stub with one byte changed, blocks the check. An agent updating a project that
+has `.director/engine/` stops and reports. Known-bad: text under `pattern/starter` that says what a rule used
+to be or carries a changelog; a second layout back in `pattern/`; a step for leaving
+an old revision written into the update guide or a card instead of MIGRATIONS.md; a
+rule deleted as if it were history.
+
+**Status:** Decided by the maintainer on December 4, 2026. Implemented as starter
+revision 3.16 and published on `main` with the commit that carries this entry.
+Checked by the development suite (309 tests), the site tests (18) and two scripted
+checks in scratch projects. An independent review ran over the whole change and its
+fixes were applied; the rework was checked by the suite and the Director, not
+reviewed again independently. The site's source copy is not deployed. No host trial
+has run, and no installed project has taken 3.16. The exact checks, the review and
+the scenarios not run are in the
+[validation notes](DESIGN_NOTES.md#only-the-current-pattern-in-the-tree-starter-316--december-4-2026).
+
 **November 16 — visual workshop leaves the shipping checkout:** The maintainer
 decided that the Tinka application, restoration packages, board metadata and visual
 experiments belong in the separate development workspace. This supersedes the
@@ -1052,6 +1024,8 @@ guide links had sent a deliberate v1/lean choice back to the starter selector.
 The oracle follows the literal consumer link/prompt and preserves the selected
 package; no new installer mode or store migration is introduced. Trial-label history
 stays in development records rather than the current consumer guide.
+*December 4 addition:* superseded by starter revision 3.16 (top of this section).
+The v1 route, README-v1, INSTALL-v1 and their manifest are no longer in the tree.
 
 **Requirement:** Install only the method. Public development documentation and
 tests support maintenance but are not target-project installation payload.
@@ -1060,7 +1034,7 @@ but isolate a self-contained `pattern/` package from `development/` rationale
 and tests. The layout is an implementation choice. Root README routes each
 audience explicitly.
 **Why/tradeoff:** The workshop remains shareable and refactorable while an agent can
-download/install just the method. `pattern/manifest.json` selects copied payload;
+download/install just the method. `pattern/manifest.json` selects copied payload; *(December 4: the manifest is now `pattern/starter/manifest.json`; top of this section.)*
 guides and authoring AGENTS are not target instructions. Local adoption is a separate,
 explicit setup choice; a source checkout alone is not installation.
 **Consequence:** Generic rationale and tests remain public and outside the
@@ -1160,6 +1134,14 @@ intact), `test_redirect_stubs_are_hash_checked_on_the_block_route`,
 `test_project_section_is_required_once_beside_the_block`,
 `test_earlier_start_route_passes_only_with_its_own_full_startup_files`,
 `test_old_bridge_pointing_at_the_redirect_stub_is_an_unfinished_update`.
+*December 4 addition:* superseded in part by starter revision 3.16 ([R8](#r8--separate-the-installed-method-from-its-workshop), December
+4). The two redirect stubs are not shipped and the receipt records no hash for them;
+a file left under either name beside the block passes only if its bytes are exactly
+the shipped stub's. `test_redirect_stubs_are_hash_checked_on_the_block_route` is now
+`test_an_earlier_startup_file_beside_the_block_blocks_and_a_leftover_stub_does_not`,
+and `test_old_bridge_pointing_at_the_redirect_stub_is_an_unfinished_update` is
+`test_old_bridge_with_no_full_start_file_is_an_unfinished_update`. The block
+baseline, the project-section rule and the earlier START.md route stand.
 
 *The November 7 deferral.* The November 7 triage deferred splitting OPERATIONS'
 installation-evidence section into a short per-conversation route and an explicitly
@@ -1267,8 +1249,8 @@ Project Director loads complete selected authority, [FIRST_USE](../pattern/start
 and applicable native I/O/privacy prerequisites; guarded `first_use.py ensure`
 verifies that instance and selected provenance, performs only eligible setup and
 writes an honest technical receipt; then the ordinary read-only checker and actor evaluation
-earn 🎬. [START](../pattern/starter/payload/START.md),
-[DIRECTOR](../pattern/starter/payload/DIRECTOR.md) and
+earn 🎬. [START](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/START.md),
+[DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md) and
 [OPERATIONS](../pattern/starter/payload/OPERATIONS.md#installation-evidence) route
 that order. A marker/ensure return alone earns no badge. Missing receipt alone grants
 no initialization authority, and existing configured/mature projects retain their
@@ -1289,7 +1271,7 @@ the previous failed observations remain intact.
 **November 4 — restore positive attention instructions:** The flat Director named
 reserved ❓/🖐️ markers without directly requiring their use. Existing R9 intent and
 legacy DIRECTION already supplied that behavior. Flat
-[DIRECTOR](../pattern/starter/payload/DIRECTOR.md) now positively marks real user
+[DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md) now positively marks real user
 questions/decisions and user-only actions, retaining grouped/tool-card handling and
 no duplicated chat questions. Ordinary progress needs neither marker; 📋 remains
 reserved for **📋 SitRep**, and checked 🎬 retains its separate check. This preserves
@@ -1393,8 +1375,8 @@ an ordinary authorized checkpoint. This minimal technical inspection does not
 activate full tracker manuals or weaken their later capture/mutation/recovery gates.
 Correct lean/manual backends need no generic JSON store; transport-only template
 provenance does not become a configured setup receipt. Relevant changed files are
-[hook/installer](../pattern/starter/install.py), [START](../pattern/starter/payload/START.md),
-[DIRECTOR](../pattern/starter/payload/DIRECTOR.md),
+[hook/installer](../pattern/starter/install.py), [START](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/START.md),
+[DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md),
 [OPERATIONS](../pattern/starter/payload/OPERATIONS.md) and
 [startup_check.py](../pattern/starter/payload/startup_check.py).
 The focused [validation](DESIGN_NOTES.md#first-reply-startup-check--october-31-2026)
@@ -1436,14 +1418,14 @@ calls for concise progress, not a full report at each interval.
 **Why/tradeoff:** A small vocabulary makes attention needs recognizable. One marker
 can introduce several numbered questions. A checked identity exposes startup truth,
 while its limited meaning avoids implying tested behavior or live execution.
-**Consequence:** [PATTERN.md](../pattern/PATTERN.md) now defines the markers and
+**Consequence:** [PATTERN.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PATTERN.md) now defines the markers and
 separates timely progress updates from periodic overviews while managed work
 continues. Reports cover held work and current action/next proof, using actual
 observations.
 They remain intermediate commentary; existing handoff, blockage, and interruption
 boundaries still apply. A Small recorder returns setup facts under
-[STATE.md](../pattern/engine/STATE.md); the director resolves its actual role. The existing
-[PROJECT](../pattern/PROJECT.md) and [installation](../pattern/INSTALL.md) receipts
+[STATE.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md); the director resolves its actual role. The existing
+[PROJECT](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PROJECT.md) and [installation](../pattern/INSTALL.md) receipts
 supply the context without a new state engine or runtime requirement for lean or
 an existing tracker. The cadence refinement is implemented in the contract and
 package/site summaries. Link and package checks do not establish fresh-session
@@ -1471,14 +1453,14 @@ from one Recorder-maintained roster and rotation cursor: reserved before dispatc
 bound to the actual handle, kept through resume and pending reports, and released
 only when no late return can collide. `🎬`, `📋`, `❓`, `🖐️`, and equivalent variants
 are never allocated; exhaustion uses another glyph or a unique text label. A marker
-grants no role or authority. See [IDENTITIES.md](../pattern/engine/IDENTITIES.md).
+grants no role or authority. See [IDENTITIES.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/IDENTITIES.md).
 **Refinement, October 21:** Answering the user is not claiming completion. A
 conversational or status reply can continue while obligations stay open, and it
 closes nothing. Exit accounting applies before claiming completion or ending
 supervision. If a final reply actually ends the host's supervisory turn, outstanding
 work is checkpointed and the continuation limit or acknowledged handoff is stated,
 without promising that children stay live; see the
-[exit rules](../pattern/engine/DIRECTION.md#account-for-the-outcome-before-exiting).
+[exit rules](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#account-for-the-outcome-before-exiting).
 **Regression cases:** A resumed manager and parent summaries keep its marker; no
 manager prefixes a reply with `🎬`. Two reservations serialized through the shared
 Recorder never receive one marker. A status question mid-outcome is answered while
@@ -1486,7 +1468,7 @@ the bug-to-customer-follow-up outcome stays open. **Verification limit:** Alloca
 is instructional and serialized by one Recorder route; no helper command or
 machine-enforced reservation exists. A package check covers only the static pool.
 
-**Refined, October 23:** [IDENTITIES](../pattern/engine/IDENTITIES.md) now owns the
+**Refined, October 23:** [IDENTITIES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/IDENTITIES.md) now owns the
 canonical choice policy: a short, memorable, Capitalized name, bold in human-facing
 output, and a character that naturally suggests the assignment. Soft overlapping
 affinities can draw on animals, flora, tools, or buildings; they do not encode a
@@ -1519,13 +1501,13 @@ preventing confusion with a new actor. Exhaustion never borrows a reserved symbo
 **Clarified, October 23:** The existing identity-preservation rule explicitly
 includes the assigned emoji and bold name in all parent, Director, and manager
 summaries and SitReps, as well as actor updates and returns. A summary that keeps
-only the name drops required formatting; [IDENTITIES](../pattern/engine/IDENTITIES.md)
+only the name drops required formatting; [IDENTITIES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/IDENTITIES.md)
 now says so directly. This is a wording clarification, not a new allocation rule
 or a verified live-behavior claim.
 
 **Status and verification boundary:** Decided and implemented in IDENTITIES and
-[IDENTITY_POOL](../pattern/IDENTITY_POOL.txt), with references/examples aligned in
-[DIRECTION](../pattern/engine/DIRECTION.md), [ASSIGNMENT](../pattern/engine/ASSIGNMENT.md), and
+[IDENTITY_POOL](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/IDENTITY_POOL.txt), with references/examples aligned in
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md), [ASSIGNMENT](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md), and
 the [package guide](../pattern/README.md). Static package checks establish pool
 uniqueness, reserved-symbol exclusion, and payload/link closure. The
 [manual scenarios](DESIGN_NOTES.md#refinement-scenarios--october-23-2026) still await
@@ -2071,7 +2053,7 @@ reply" and "read before named work"), the request-store line, the role-file loca
 and a roster, or the name of the project's existing role index. Seven cards in
 `.director/cards/` (staffing, requests, supervision, knowledge, update-check, privacy,
 badge) carry the detail and are read before the action the table names. START.md and
-DIRECTOR.md remain only as hash-checked redirect stubs with no rules.
+DIRECTOR.md remain only as hash-checked redirect stubs with no rules. *(December 4: starter revision 3.16 no longer ships them; [R8](#r8--separate-the-installed-method-from-its-workshop), December 4.)*
 [OPERATIONS](../pattern/starter/payload/OPERATIONS.md) keeps the check's structures
 and the context-budget preflight. The cards, WORKER.md and the manuals end with an
 `END <path>` line, and a complete read is one that reaches it. The marker stays
@@ -2290,9 +2272,9 @@ This sentence is its first piece only.
 
 After independent review, the same decision removes four readings of the
 foundations' reuse rules that could excuse skipping the re-read or the re-check:
-[DIRECTOR](../pattern/starter/payload/DIRECTOR.md) now says current-conversation
+[DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md) now says current-conversation
 evidence from before a compaction or session resume is stale;
-[START](../pattern/starter/payload/START.md) and [WORKER](../pattern/starter/payload/WORKER.md)
+[START](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/START.md) and [WORKER](../pattern/starter/payload/WORKER.md)
 say a compaction summary does not retain instructions, so after compaction or session
 resume they are read again; and [OPERATIONS](../pattern/starter/payload/OPERATIONS.md)
 says facts from before a compaction or session resume require recheck, like changed
@@ -2475,7 +2457,7 @@ earlier rule that all agents launched by agents defaulted to workers at every de
 while a bounded worker must not acquire director authority merely by inheriting
 context. Explicit child directors can coordinate an entrusted scope; worker
 subdelegation never expands authority. The installation/badge check is independent.
-**Implemented:** [PATTERN.md](../pattern/PATTERN.md) and the
+**Implemented:** [PATTERN.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PATTERN.md) and the
 [installation hook](../pattern/INSTALL.md) carry the revised contract.
 **Regression cases:** A session opened in a peer project by another director serves
 as that project's director by default. An explicit worker inheriting director history
@@ -2505,9 +2487,9 @@ prior learning. Tuning belongs in the maintained index and references, not in a
 rewritten generic manager per domain; the cost is adoption mapping before affected
 staffing. Two role values avoid inventing a host or store enum; the fork's rename
 changed one value's spelling, not the set.
-**Implemented:** [ROLES.md](../pattern/engine/ROLES.md), [ASSIGNMENT.md](../pattern/engine/ASSIGNMENT.md),
-[role resolution](../pattern/engine/PATTERN.md#resolve-the-assignment-role), and the
-role-index mapping in [PROJECT.md](../pattern/PROJECT.md) and
+**Implemented:** [ROLES.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ROLES.md), [ASSIGNMENT.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md),
+[role resolution](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/PATTERN.md#resolve-the-assignment-role), and the
+role-index mapping in [PROJECT.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PROJECT.md) and
 [INSTALL.md](../pattern/INSTALL.md). Specialist entries in ROLES are illustrative.
 **Regression cases:** A maintained release role with a material "must not" guard is
 supplied and acknowledged before any release step; no generic engineer substitutes
@@ -2515,13 +2497,13 @@ for a matching maintained role; a missing index stops only the affected staffing
 explicit worker labeled "manager" gains no director powers.
 
 **Refined and superseded in part, October 23:** Installation and upgrade establish
-one small common [PATTERN bootstrap](../pattern/PATTERN.md), whose locally adapted
+one small common [PATTERN bootstrap](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PATTERN.md), whose locally adapted
 pointer reaches one project-owned canonical role index. Explicit assignment role
 and maintained responsibility select standalone definitions/references before
 action. Only an unassigned project conversation defaults Director; malformed
 bounded assignments clarify, never default. Director/manager policies formerly
-in the common PATTERN move to [DIRECTION.md](../pattern/engine/DIRECTION.md), loaded by
-[DIRECTOR](../pattern/engine/DIRECTOR.md) and [REQUEST_MANAGER](../pattern/engine/REQUEST_MANAGER.md).
+in the common PATTERN move to [DIRECTION.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md), loaded by
+[DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md) and [REQUEST_MANAGER](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/REQUEST_MANAGER.md).
 Worker boundaries and optional analysis have their own files. This supersedes
 having every worker read the full Director-heavy contract or the hook's abstract.
 The October 22 fast-answer decision in R2 remains intact.
@@ -2543,14 +2525,14 @@ One fresh assigned Codex trial below now supports the selected-role loading rout
 broader host behavior and prevention of recurrence remain unproven.
 
 **Decided and implemented:** [INSTALL](../pattern/INSTALL.md),
-[UPDATES](../pattern/engine/references/UPDATES.md), and the self-contained
-[STARTUP procedure](../pattern/engine/references/STARTUP.md) audit the entire loaded
+[UPDATES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/UPDATES.md), and the self-contained
+[STARTUP procedure](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/STARTUP.md) audit the entire loaded
 startup chain, preserve shared authority and exact specialist instructions at
 maintained destinations, and leave a single active default and index. An installing
 agent need not already be a Director. Existing entries pointing only to startup
 sections are repaired in the same index, not discarded. New or revised recurring
 roles need standalone definitions, index registration, and checked reachability
-before staffing under [ROLES](../pattern/engine/ROLES.md#maintain-standalone-definitions-and-one-index).
+before staffing under [ROLES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ROLES.md#maintain-standalone-definitions-and-one-index).
 The index is generated project-owned context, excluded from upstream payload;
 its bootstrap pointer survives updates as an adaptation. No runtime/schema change
 or arbitrary word-count gate is introduced.
@@ -2611,13 +2593,13 @@ route; it does not establish the unassigned default or Claude behavior.
 
 **Decided and implemented:** The [small hook](../pattern/INSTALL.md) now requires
 the first invocation to read only PATTERN and wait for its result.
-[PATTERN](../pattern/engine/PATTERN.md#complete-startup-before-task-work) owns the remaining
+[PATTERN](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/PATTERN.md#complete-startup-before-task-work) owns the remaining
 dependencies: canonical-index result, selected-definition results, all required
 references/guardrails, then a brief completed-package acknowledgment before task
 I/O or a substantive answer. Known independent startup references may batch after
 discovery; task work may not share their invocation or assistant tool group.
 Read-only inspection and direct answers have no role-loading exception.
-[DIRECTION](../pattern/engine/DIRECTION.md#check-installation-before-using-director-identity)
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#check-installation-before-using-director-identity)
 keeps background setup/identity checks separate, preserving R2's direct-answer
 purpose after role loading. This is an instruction-guided route, not automatic
 file injection, a runtime, or host enforcement. Malformed delegated assignments
@@ -2656,7 +2638,7 @@ independent effective-effort field exposed. This is one controlled host/model
 sample with restricted tools, not a general reliability result, shell-batching
 trial, downstream installation, or fresh Codex test. The
 [validation notes](DESIGN_NOTES.md#startup-dependency-trials--october-24-2026) and
-[STARTUP procedure](../pattern/engine/references/STARTUP.md#verify-the-startup-dependency-barrier)
+[STARTUP procedure](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/STARTUP.md#verify-the-startup-dependency-barrier)
 retain separate read-order and acknowledgment checks. Revisit if real task reads
 still cross a startup dependency or the acknowledgment remains unreliable; do not
 report a later wording change as behavior already tested.
@@ -2686,7 +2668,7 @@ production-package cost or latency benchmark. It supplies no need to flatten all
 roles or load irrelevant policies. **Architecture decision:** retain the existing
 common bootstrap, canonical index, and selected standalone definitions, with the
 explicit dependency barrier already implemented in
-[PATTERN](../pattern/engine/PATTERN.md#complete-startup-before-task-work). That candidate
+[PATTERN](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/PATTERN.md#complete-startup-before-task-work). That candidate
 also passed the separate actual-package eleven-file read sequence at all three
 requested efforts. No production rewrite or further operational wording change
 followed from the mechanism study.
@@ -2720,12 +2702,12 @@ The [installation hook](../pattern/INSTALL.md) now explicitly asks the selected
 Director to delegate substantial analysis and project changes to bounded
 subagents within higher-priority host rules. This small role-conditional request
 does not add a role table or impose delegation on a worker or reply-only answer.
-[DIRECTION](../pattern/engine/DIRECTION.md#choose-the-deliverable-before-the-direct-answer-exception)
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#choose-the-deliverable-before-the-direct-answer-exception)
 requires a capability/authority checkpoint before affected delegated work and an
 accurate disclosure when a required route is prohibited, uncertain, or unavailable;
 it retains the no-silent-role-switch boundary. The selected package acknowledgment
 reports reads, not operational capability or setup verification. The shared
-[startup bootstrap](../pattern/engine/PATTERN.md#complete-startup-before-task-work)
+[startup bootstrap](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/PATTERN.md#complete-startup-before-task-work)
 requires incomplete reads to be recovered before a completed-package claim, or a
 specific gap and stop if recovery fails. The update contract now explicitly merges
 affected hook changes into existing project-owned entrypoints with backup and
@@ -2739,7 +2721,7 @@ Director. A truncated required reference is fully reread before the completion
 acknowledgment; an unrecoverable read stops affected work. A direct-answer-only
 request remains direct, and an assigned worker keeps its own role. An update
 preserves customized text inside and outside the hook and never silently appends a
-second hook. See [STARTUP's affected trials](../pattern/engine/references/STARTUP.md#static-checks-then-fresh-host-trials).
+second hook. See [STARTUP's affected trials](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/STARTUP.md#static-checks-then-fresh-host-trials).
 
 **Status and limits:** The change is implemented as a local candidate; exact source
 evidence is retained privately. Static contract and package checks do not establish
@@ -2758,12 +2740,12 @@ particular model cannot delegate. Earlier greeting checks did not exercise this
 decision or actual worker execution.
 
 The [flat installer's loaded hook](../pattern/starter/install.py) and legacy
-[hook](../pattern/INSTALL-v1.md) now simply say: use subagents for substantial
+[hook](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/INSTALL-v1.md) now simply say: use subagents for substantial
 analysis and project changes, assign bounded work, stay available and evaluate
 results. This is the explicit project request. "When permitted," optional-actor
 lists and host-rule interpretation prose do not belong beside it: they obscure the
 action and make each executor solve the original debugging problem again. That
-reasoning stays here. The [Director foundation](../pattern/starter/payload/DIRECTOR.md)
+reasoning stays here. The [Director foundation](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md)
 briefly requires a specific gap and stop, rather than self-implementation, if the
 actual tool is unavailable or delegation prohibited. Existing host authority holds;
 no project directive overrides a true user-only prohibition or creates a tool.
@@ -2783,11 +2765,11 @@ or an actor's promise to delegate is not evidence of launch or return evaluation
 mandatory progressive loading:** The October 24 returned-result barrier remains
 for the actual startup package, with interface 1 and role resolution preserved.
 It no longer makes every generic Director operational protocol a prerequisite for
-a simple reply. The [bootstrap](../pattern/engine/PATTERN.md) now owns the small
+a simple reply. The [bootstrap](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/PATTERN.md) now owns the small
 conversational package and explicit capability triggers. Selected
-[Director](../pattern/engine/DIRECTOR.md),
-[Request Manager](../pattern/engine/REQUEST_MANAGER.md) and
-[worker](../pattern/engine/WORKER.md) definitions retain role/authority, intended
+[Director](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md),
+[Request Manager](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/REQUEST_MANAGER.md) and
+[worker](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/WORKER.md) definitions retain role/authority, intended
 deliverable, non-worker/delegation boundaries and commitment ownership. Task
 references load before affected inspection/execution. Staffing, state, identity,
 setup, updates and other protocols load completely before their action, once per
@@ -2798,8 +2780,8 @@ load transitively with their requiring document: at startup when it is startup-
 required, or before the requiring deferred action. Engine replacement cannot
 silently rephase project definitions or an older PROJECT reference chain. Reviewed
 integration must preserve exact requirements, applicability, locators and triggers;
-[STARTUP](../pattern/engine/references/STARTUP.md) and
-[UPDATES](../pattern/engine/references/UPDATES.md) record that boundary. The public
+[STARTUP](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/STARTUP.md) and
+[UPDATES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/UPDATES.md) record that boundary. The public
 maintainer guide now selects the rationale overview, owning decisions and relevant
 validation sections rather than making unrelated dated history a universal read;
 history remains intact and discoverable. Existing explicit full-file role
@@ -2825,7 +2807,7 @@ commitments continue through the existing recovery/supervision loop; deferred
 loading creates neither an exit exception nor a silent worker role switch.
 
 **Status and limits:** Authorized direction, implemented source candidate.
-[Review and measurements](STARTUP_LOADING.md) separate shared bytes/tokens/read
+[Review and measurements](https://github.com/bladnman/director_pattern/blob/d6bf26c/development/STARTUP_LOADING.md) separate shared bytes/tokens/read
 stages from project references and preserve the obligation map. Generic Director
 startup text shrinks substantially; worker discovery/safe-read text grows modestly
 without an extra dependency stage. These are file/token inventories, not measured
@@ -2835,9 +2817,15 @@ Fresh-host behavior, the current live installation and downstream adoption remai
 separate and unverified for this change. Revisit if before-use loading skips a
 project guard, deferred protocols are treated as optional, repeated checks recreate
 startup overhead, or actual timing fails to improve.
+*December 4 addition:* the review document linked above, its inventory script
+(`development/startup_loading.py`) and its tests were removed with the engine layout
+in starter revision 3.16 ([R8](#r8--separate-the-installed-method-from-its-workshop), December 4); the link points at commit `d6bf26c`. The
+engine bootstrap and capability triggers this entry describes are not in the tree.
+On the starter, reading before the action is the block's "Before you / Read" table
+(November 11, above).
 
 **Refined later October 30 — separate selection from execution knowledge:**
-[ROLES](../pattern/engine/ROLES.md#selection-knowledge-and-execution-knowledge)
+[ROLES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ROLES.md#selection-knowledge-and-execution-knowledge)
 requires the staffer to read the selected standalone definition and its complete
 selection/authority package: applicability, ownership, scope, guards, reserved
 decisions, route and exact reference/trigger map. The executor loads its full
@@ -2861,8 +2849,8 @@ answered a reply-only question but first read the full direction protocol. Its
 later explanation identified the capability table's general “exit” trigger as
 inviting an interpretation that every final answer needs exit accounting. That
 explanation is self-report; the extra read itself is visible in the actual trace.
-The [bootstrap](../pattern/engine/PATTERN.md#required-capability-protocols) and
-[Director](../pattern/engine/DIRECTOR.md#keep-commitments-through-acceptance) now
+The [bootstrap](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/PATTERN.md#required-capability-protocols) and
+[Director](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md#keep-commitments-through-acceptance) now
 clarify that a reply-only answer with no held commitments is not a claim of outcome
 completion or an end to held-execution supervision. Actual held work retains its
 recovery, supervision and exit duties. The original extra-read observation remains
@@ -2979,8 +2967,8 @@ Six causes converged:
   `pattern/` changes without executing code, keep `site/`-only commits quiet, and emit
   a fixed notify prompt. *Disposition:* `update_check.py` (byte-identical across
   [starter payload](../pattern/starter/payload/update_check.py) and
-  [engine tools](../pattern/engine/tools/update_check.py), with
-  [pattern/tools/update_check.py](../pattern/tools/update_check.py) delegating there)
+  [engine tools](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/tools/update_check.py), with
+  [pattern/tools/update_check.py](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/tools/update_check.py) delegating there)
   removes `api.github.com` completely. All HTTPS reads use HTTPS-only URLs, `NoRedirect`,
   a 4-second per-read timeout (`TIMEOUT = 4`), a `65,536`-byte cap (`MAX_RESPONSE_BYTES`),
   and zero code execution:
@@ -3018,7 +3006,7 @@ Six causes converged:
   `Director Pattern <new> is available (you have <current>). Say "update director pattern" to update.`
   (or `(current version unrecorded)` when absent), synced across `update_check.py`,
   `cards/update-check.md`, starter and engine `UPDATES.md`, and
-  [README-v1.md](../pattern/README-v1.md).
+  [README-v1.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/README-v1.md).
   *Tradeoff:* comparing `starter_revision` instead of a `pattern/` Git tree SHA removes
   all `api.github.com` dependencies and keeps non-package commits quiet, at the cost
   that any published change under `pattern/` whose maintainer forgets to bump
@@ -3117,6 +3105,11 @@ when those paths are out of scope, and retain historical source pins for review
 and recovery. This adds a read at upgrade time. Fresh installs and ordinary
 startup use their existing routes, without carrying migration history in the
 installed payload.
+*December 4 addition:* starter revision 3.16 makes this file the only home for steps
+that depend on the revision an installation comes from, and moves into it the
+pre-3.3 move, the unrecorded-revision notice and the 3.10 trials note ([R8](#r8--separate-the-installed-method-from-its-workshop), December
+4), with a first entry that stops a project on the engine layout. It is 12,232
+bytes, no longer compact.
 
 **Design-intent disposition.** The earlier starter update rule preserved an
 ignored installation whether the blanket rule came from a private default or a
@@ -3328,6 +3321,10 @@ roster or existing role index; measure against the block, section and host caps
 measuring now reports against the host's own cap only; see [R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes), November 14)*;
 write the receipt with the new baselines and `director_block_sha256`; run the check
 exactly as the section states it.
+*December 4 addition:* from starter revision 3.16 these steps are in
+[MIGRATIONS.md](../pattern/starter/MIGRATIONS.md), "From before 3.3: move to the
+AGENTS.md block", not in UPDATES, and START.md and DIRECTOR.md are deleted, not
+turned into stubs ([R8](#r8--separate-the-installed-method-from-its-workshop), December 4). The three rules below stand, in that file.
 
 Three rules are new and narrow earlier ones:
 
@@ -3391,7 +3388,7 @@ project; they are the maintainers' work on published revisions (R11, November 15
 update is bounded and checked, and the starter gets a readable revision:** In a field
 case, a Director in this source repository was asked to roll out a new starter
 revision. It dispatched outside workers that merged the new
-[DIRECTOR](../pattern/starter/payload/DIRECTOR.md)/[OPERATIONS](../pattern/starter/payload/OPERATIONS.md)
+[DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md)/[OPERATIONS](../pattern/starter/payload/OPERATIONS.md)
 text into seven downstream projects directly, bypassing each project's own Director,
 tracker records and acceptance. Each project ended with new files but its previous
 accepted receipt, a half-updated state. The workers wrote backups and stopped short
@@ -3531,8 +3528,8 @@ project context and adapters that upstream must not overwrite. Schema compatibil
 is checked; migration requires its own decision. Baselines describe installed bytes,
 not proof of behavior. Partial failures must remain visible rather than claim a new
 accepted revision.
-**Implemented:** The base manifest includes [UPDATES.md](../pattern/engine/references/UPDATES.md);
-[INSTALL.md](../pattern/INSTALL.md) and [PROJECT.md](../pattern/PROJECT.md) route setup
+**Implemented:** The base manifest includes [UPDATES.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/UPDATES.md);
+[INSTALL.md](../pattern/INSTALL.md) and [PROJECT.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PROJECT.md) route setup
 and updates through private receipts.
 **Regression cases:** An adapted existing-tracker installation merges upstream role
 rules while preserving tracker, context, IDs, raw sources, and unfinished work.
@@ -3549,7 +3546,7 @@ private identity roster, cursor, and current activity. The new contracts are bas
 payload, so lean installs stay self-contained; a live roster is never packaged.
 Policy adoption reassigns nothing: open director-owned requests keep owner, handles,
 and obligations until an acknowledged handoff, and an update spawns no managers and
-seeds no placeholder roles. See [UPDATES.md](../pattern/engine/references/UPDATES.md).
+seeds no placeholder roles. See [UPDATES.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/UPDATES.md).
 **Decided, October 21:** The rename changed the accept event field and stored
 acceptance, so a predecessor store is a different format, not an older revision.
 Sharing config 1/store 2 and the `request-bundles` name let this helper open such a
@@ -3572,17 +3569,17 @@ reversible predecessor-policy adoption can replace its old startup default while
 leaving its records and authorized tracker workflow intact. That instruction
 integration is distinct from migrating its store, which still needs its own
 authorization and compatibility work. Never leave two competing active defaults.
-See [STARTUP](../pattern/engine/references/STARTUP.md).
+See [STARTUP](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/STARTUP.md).
 
 **Decided and implemented; superseded in part, later October 23:** Routine updates
 are incremental. This supersedes the unconditional whole-chain startup audit and
 fresh-host trial matrix added earlier today to every upgrade in R10/R11. First
 installation retains the full procedure. An update reviews the relevant upstream
 delta and local drift, then selects the smallest sufficient checks under
-[UPDATES](../pattern/engine/references/UPDATES.md#select-the-smallest-sufficient-verification).
+[UPDATES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/UPDATES.md#select-the-smallest-sufficient-verification).
 Structural changes to startup, role routing/defaults, or inherited instruction
 placement, and detected defects requiring integration, trigger the whole-chain
-[STARTUP](../pattern/engine/references/STARTUP.md) audit. Fresh-host tests cover affected
+[STARTUP](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/STARTUP.md) audit. Fresh-host tests cover affected
 role/runtime behavior with the relevant subset of trials. A helper-only delta
 requires compatibility and affected fixture checks, not fresh startup trials.
 
@@ -3642,8 +3639,8 @@ pattern” choice supplies project-scoped standing authorization. It does not gr
 migration, dependency installation, publication, or destructive overwrite authority.
 The safe baseline/current/incoming comparison, backups, compatibility checks,
 project ownership, and accepted-receipt boundary remain in force for automatic
-updates. [UPDATES](../pattern/engine/references/UPDATES.md#daily-discovery-and-project-preference),
-[DIRECTOR](../pattern/engine/DIRECTOR.md), and [PROJECT](../pattern/PROJECT.md) carry this
+updates. [UPDATES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/UPDATES.md#daily-discovery-and-project-preference),
+[DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md), and [PROJECT](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PROJECT.md) carry this
 extension. Global skills retain their native explicit-only invocation controls.
 
 **Why/tradeoff:** A deterministic helper makes a version comparison without a
@@ -3699,8 +3696,8 @@ retains its actual gate and is never reported as passed.
 and the source receipt record acceptance; only an unrelated fresh-conversation
 trial remains pending. Reconciliation preserves the accepted baseline, performs
 eligible discovery, and reports the trial's narrow uncertainty. See
-[DIRECTION](../pattern/engine/DIRECTION.md#check-installation-before-using-director-identity)
-and [UPDATES](../pattern/engine/references/UPDATES.md#daily-discovery-and-project-preference).
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#check-installation-before-using-director-identity)
+and [UPDATES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/UPDATES.md#daily-discovery-and-project-preference).
 **Status:** Clarification implemented in guidance; the corresponding
 [manual scenario](DESIGN_NOTES.md#portable-staffing-and-acceptance-scenarios--october-23-2026)
 is unverified. Revisit if genuine acceptance/check gates are skipped or unrelated
@@ -3741,7 +3738,7 @@ browser checks are not evidence of public availability or successful adoption.
 **Regression cases:** The install button copies an agent request, not an executable
 installer. The browser cannot declare the visitor's project installed. A displayed
 director marker describes a checked setup/role, not running workers. Updates preserve
-adaptations and private state under [UPDATES.md](../pattern/engine/references/UPDATES.md).
+adaptations and private state under [UPDATES.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/UPDATES.md).
 The public build excludes project state, private sources, and maintainer archives.
 A domain-based request must reach the GitHub installation steps without sending
 the agent or user around a loop of copying the same website request again.
@@ -3982,16 +3979,16 @@ subfolder for the ledger and receipts kept the backlog off other machines, which
 the main reason to commit it. Renaming to a plain `director/` folder was not needed:
 Git tracks dot folders, and the problem was mixing shared and private files with no
 explicit ignore contract.
-**Implemented:** [.gitignore](../pattern/.gitignore) as base payload; the
+**Implemented:** [.gitignore](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/.gitignore) as base payload; the
 committed default, keep-more-local rules, and `git check-ignore` check in
-[STATE.md](../pattern/engine/STATE.md#version-control), which installed files can reach;
+[STATE.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md#version-control), which installed files can reach;
 the setup step and public-remote warning in [INSTALL.md](../pattern/INSTALL.md); local
 backups, committed receipts, and existing ignored installations left alone in
-[UPDATES.md](../pattern/engine/references/UPDATES.md); a version-control field in
-[PROJECT.md](../pattern/PROJECT.md); the one-writer rule in
-[RECORDS.md](../pattern/engine/references/RECORDS.md#persistence-and-interruption-recovery);
+[UPDATES.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/UPDATES.md); a version-control field in
+[PROJECT.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PROJECT.md); the one-writer rule in
+[RECORDS.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/RECORDS.md#persistence-and-interruption-recovery);
 and the helper's `event-id` command and CLI check in
-[TOOLING.md](../pattern/engine/references/TOOLING.md). This source repository still
+[TOOLING.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/TOOLING.md). This source repository still
 ignores its own `/.director/`: the repository is public, and a local installation
 here would hold the maintainer's exact conversations, which stay private. That is
 the deliberate local choice this decision allows, not the default.
@@ -4061,7 +4058,7 @@ of its own assignment and keeps small or coupled work itself. The aim is
 permission, not splitting every task. Every actor works in the
 project's one working tree under Git; parallelism comes from file and resource
 ownership, not separate worktrees or checkouts. Every assignment names a
-[verification tier](../pattern/engine/MODELS.md#verification-tiers): smoke for exploration
+[verification tier](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/MODELS.md#verification-tiers): smoke for exploration
 and mockups, focused for production changes in progress, full for production code
 at integration, acceptance, or release. Routine state writes batch at milestones;
 scope-setting capture, owner decisions and approvals, and dispatch receipts are
@@ -4091,11 +4088,11 @@ the manager dispatches the four phases together, each brief carries a parallel p
 and a tier (smoke for the mockups), records batch at the dispatch wave and at each
 evaluated return, and setup has already reported the missing Git.
 **Status and verification boundary:** Implemented at the owner's request in
-[WORKER](../pattern/engine/WORKER.md), [ASSIGNMENT](../pattern/engine/ASSIGNMENT.md),
-[DIRECTION](../pattern/engine/DIRECTION.md#assign-bounded-work),
-[REQUEST_MANAGER](../pattern/engine/REQUEST_MANAGER.md), [MODELS](../pattern/engine/MODELS.md),
-[STATE](../pattern/engine/STATE.md), [RECORDER](../pattern/engine/RECORDER.md),
-[INSTALL](../pattern/INSTALL.md), and [PROJECT](../pattern/PROJECT.md); awaiting the
+[WORKER](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/WORKER.md), [ASSIGNMENT](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md),
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#assign-bounded-work),
+[REQUEST_MANAGER](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/REQUEST_MANAGER.md), [MODELS](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/MODELS.md),
+[STATE](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md), [RECORDER](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/RECORDER.md),
+[INSTALL](../pattern/INSTALL.md), and [PROJECT](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PROJECT.md); awaiting the
 owner's review of the wording. Package checks establish structure only; the
 [manual scenarios](DESIGN_NOTES.md#parallel-default-scenarios--october-23-2026)
 remain unobserved.
@@ -4110,9 +4107,9 @@ December 4), so the reason is given in whatever the Director reports next. The
 duty to name it is unchanged.
 
 **Refined, October 30 — batch dependent phases without losing receipts:**
-[STATE](../pattern/engine/STATE.md), [RECORDER](../pattern/engine/RECORDER.md),
-[IDENTITIES](../pattern/engine/IDENTITIES.md), and
-[DIRECTION](../pattern/engine/DIRECTION.md#assign-bounded-work) combine known
+[STATE](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md), [RECORDER](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/RECORDER.md),
+[IDENTITIES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/IDENTITIES.md), and
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#assign-bounded-work) combine known
 capture/setup/reservation requests when timing and authority permit, then batch
 actual dispatch bindings and received acknowledgments at the shared checkpoint.
 Each item retains its own success or gap. Scope-setting capture still returns
@@ -4125,6 +4122,18 @@ Actual host routing and absence of false saved-state claims remain behavioral
 checks, separate from fixture/schema guarantees.
 
 ## R16 — Separate replaceable engine from project-owned integration
+
+**December 4 — the engine layout is no longer shipped (cross-reference; starter
+revision 3.16):** The `.director/engine/` layout decided on October 25 below, with
+its bridge, manifest ownership lists and startup interface 1, was removed from this
+repository in revision 3.16 ([R8](#r8--separate-the-installed-method-from-its-workshop), December 4). The entries below are history, and
+their links to the removed files point at commit `d6bf26c`. The starter keeps the
+same separation by other means: a managed block and managed payload files on one
+side, the project section and project-owned files on the other
+([R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes),
+November 11). The starter's check and first-use helper still accept a project that
+keeps the engine-era helper paths; removing that is left for a follow-up. A project
+still on the engine layout is told to stop, not to update (R8, December 4).
 
 **November 9 — template-local narrowing of the video template's binding (decided
 and staged, not yet applied or verified live):** For the My Work video template only,
@@ -4233,11 +4242,11 @@ a reviewed one-time layout integration. This supersedes treating the whole flat
 `.director/` directory as managed payload; it preserves R10's selected-role loading,
 R11's incremental checks, and enduring policy rather than runtime caches.
 
-**Affected contracts:** The [boundary](../pattern/engine/references/BOUNDARY.md),
-[manifest](../pattern/manifest.json), [bridge](../pattern/PATTERN.md),
-[engine startup](../pattern/engine/PATTERN.md), [setup](../pattern/INSTALL.md),
-[startup integration](../pattern/engine/references/STARTUP.md), and
-[updates](../pattern/engine/references/UPDATES.md). Interface compatibility and
+**Affected contracts:** The [boundary](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/BOUNDARY.md),
+[manifest](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/manifest.json), [bridge](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PATTERN.md),
+[engine startup](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/PATTERN.md), [setup](../pattern/INSTALL.md),
+[startup integration](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/STARTUP.md), and
+[updates](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/UPDATES.md). Interface compatibility and
 engine baselines gate directory replacement. Unknown local engine edits require
 reviewed extraction into project-owned definitions/adapters before replacement;
 no blind deletion or mandatory repeated whole-project audit is introduced.
@@ -4282,7 +4291,7 @@ new measurement was taken for this change, and none on a v1 installation.
 
 *What changed, in four v1 files.*
 
-- Engine [DIRECTION](../pattern/engine/DIRECTION.md#recover-and-supervise-held-work):
+- Engine [DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#recover-and-supervise-held-work):
   the two cadence paragraphs are replaced. Removed: the five-minute or agreed
   interval, the first report "due from actual dispatch", "each labeled SitRep starts
   the next interval", reconciling "the last labeled report time" on resume, "Keep
@@ -4302,18 +4311,18 @@ new measurement was taken for this change, and none on a v1 installation.
   ([R15](#r15--allow-subagents-at-every-level-with-named-checks-and-batched-records),
   October 23); and "Keep unchanged reports brief" becomes "Keep unchanged streams
   brief".
-- Engine [DIRECTOR](../pattern/engine/DIRECTOR.md): "Proactively give a labeled
+- Engine [DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md): "Proactively give a labeled
   **📋 SitRep** about every five minutes or at the agreed interval, from actual
   dispatch; ordinary updates do not reset it. On resume report promptly if overdue
   or timing is unknown." becomes "Tell the user when something changes, without
   waiting to be asked, and answer status when asked; a quiet stretch needs no
   report, clock or timer. A labeled **📋 SitRep** helps when several streams moved
   or the user asks where things stand. On resume say where each stream stands."
-- Engine [REQUEST_MANAGER](../pattern/engine/REQUEST_MANAGER.md): "Keep proactive
+- Engine [REQUEST_MANAGER](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/REQUEST_MANAGER.md): "Keep proactive
   **📋 SitRep** reporting and the host's continuation limits under DIRECTION."
   becomes "Follow DIRECTION for reporting changes, the labeled **📋 SitRep** and the
   host's continuation limits."
-- [README-v1](../pattern/README-v1.md): its summary paragraph says the same in brief,
+- [README-v1](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/README-v1.md): its summary paragraph says the same in brief,
   and its pointer to DIRECTION names "reporting" where it named "timing".
 
 *What stays in the engine.* 📋 is still reserved for the exact **📋 SitRep** heading
@@ -4377,6 +4386,11 @@ README-v1 follow it. It proves wording only. The
 holds the disposition of each v1 obligation, and
 [validation](DESIGN_NOTES.md#the-legacy-v1-engine-reports-on-change-too--december-4-2026)
 the checks and the scenarios not run.
+*Later December 4 addition:* the four files this entry changed and its oracle,
+`LegacyV1EventDrivenReportingDecember4Tests`, were removed the same day with the rest
+of the engine layout (starter revision 3.16; [R8](#r8--separate-the-installed-method-from-its-workshop), December 4). The entry stands as
+the record of the last change to that layout; its links point at commit `d6bf26c`,
+which holds the changed text.
 
 **December 3 — report when something changes, not on a clock: the five-minute SitRep
 cadence and its timer are retired (starter revision 3.15; supersedes, for the flat
@@ -4473,7 +4487,7 @@ A second, smaller cost: a user who liked a regular heartbeat now gets one only b
 asking.
 
 *Scope.* This changes the flat starter's shipped text only. The legacy v1 engine
-([DIRECTION](../pattern/engine/DIRECTION.md#recover-and-supervise-held-work), engine
+([DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#recover-and-supervise-held-work), engine
 DIRECTOR and README-v1) keeps the labeled five-minute SitRep, unchanged in 3.15;
 whether it follows is an open maintainer decision, as its November 7 mirror already
 was. The public site copy still describes a periodic report about every five minutes;
@@ -4676,7 +4690,7 @@ the rule it applies is [R2's November 5 entry](#r2--protect-judgment-and-convers
 **Later November 7 — an example of the suggested shape:** The maintainer found some
 SitReps easier to follow than others, chiefly ones that make it easy to see who is
 doing what, its status and its next step, and asked for an example rather than a
-required format. Starter [DIRECTOR](../pattern/starter/payload/DIRECTOR.md) now lists
+required format. Starter [DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md) now lists
 **In progress** as (who, what, actual status, next step) and follows the SitRep
 paragraph with a short example: a table with Who, Doing, Status and Next step columns,
 framed as a table where it renders well, with the same columns as lines also fine.
@@ -4714,7 +4728,7 @@ unchanged reports and the no-full-block line. Invisible elapsed time, notificati
 turns read as acknowledgments and a hard-to-find rule remain hypotheses.
 
 The maintainer approved the triaged change. Starter
-[DIRECTOR](../pattern/starter/payload/DIRECTOR.md) now checks on every turn,
+[DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md) now checks on every turn,
 including worker returns and notifications, whether a SitRep is due, using host
 timestamps or a clock check, and notes each SitRep's time. It covers every held
 stream, gives one line per held stream, not the full shape, when nothing changed
@@ -4761,7 +4775,7 @@ tightening the unchanged-turn and resume sentences the same day. It is to ship
 together with the November 5 staffing change; that combined change alters both starter
 DIRECTOR and OPERATIONS, so installations refresh once. A static package test pins
 the wording; it proves wording and reachability, not cadence. The v1 engine mirror in
-[DIRECTION](../pattern/engine/DIRECTION.md#recover-and-supervise-held-work) and
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#recover-and-supervise-held-work) and
 engine DIRECTOR is not applied and remains an open maintainer choice. Installed
 copies keep their adopted text until updated. Live cadence is unverified; the
 [matrix](BEHAVIOR_PARITY.md#field-report-triage--november-7-2026) and
@@ -4826,8 +4840,8 @@ actor does not explain away that responsibility. The inspectable contract gap wa
 less operational guidance for evaluating whether combined evidence actually covered
 the requested behavior and what to do when real reports contradicted narrow passes.
 
-The flat [DIRECTOR](../pattern/starter/payload/DIRECTOR.md) and legacy
-[DIRECTION](../pattern/engine/DIRECTION.md#stay-with-execution-and-evaluate-returns)
+The flat [DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md) and legacy
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#stay-with-execution-and-evaluate-returns)
 now require that comparison at planning and meaningful returns. For runtime claims,
 identify the relevant user entry through observable result, substituted inputs and
 bypassed parts. Retain supported component milestones, but resolve contrary reports
@@ -4839,7 +4853,7 @@ proof rather than requiring a full end-to-end suite universally.
 Useful investigation, integration and review can be entrusted to qualified actors
 with bounded judgment, repair and next-action authority. The
 [staffing guide](../pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles),
-[assignment caller](../pattern/engine/ASSIGNMENT.md) and
+[assignment caller](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md) and
 [record mapping](../pattern/starter/payload/RECORDS.md#outcome-ownership-in-the-record)
 carry that authority without another mandatory actor or canonical acceptance
 operation. Positive findings can activate an already-authorized phase; actual
@@ -4980,11 +4994,11 @@ at the maintainer's request (December 4, the first entry in this section, now ab
 the December 3 entry). The decision is no longer open, and this cadence is history
 on both shipped routes. Installed copies keep their adopted text until they update.
 
-**Implemented ownership:** [DIRECTION](../pattern/engine/DIRECTION.md#recover-and-supervise-held-work)
+**Implemented ownership:** [DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#recover-and-supervise-held-work)
 owns the supervision/recovery loop and exit distinction.
-[STATE](../pattern/engine/STATE.md#parent-commitment-and-requirement-traceability)
+[STATE](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md#parent-commitment-and-requirement-traceability)
 owns parent references and evidence retention;
-[ASSIGNMENT](../pattern/engine/ASSIGNMENT.md) carries those references into bounded
+[ASSIGNMENT](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md) carries those references into bounded
 work. Role definitions point to those contracts rather than repeat the policy.
 The scope is entrusted unfinished work within existing authority, not automatic
 execution of casual conversation or every queued idea.
@@ -5010,7 +5024,7 @@ tracker or a new record per tiny task.
 **Refined, October 30 — close the touched knowledge path:** At meaningful
 closure the accountable owner reviews the affected selector, canonical artifact
 pointers and accepted facts under
-[ROLES](../pattern/engine/ROLES.md#improve-the-systems-knowledge). Correct supported
+[ROLES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ROLES.md#improve-the-systems-knowledge). Correct supported
 stale claims through the existing owning maintainer/worker route; preserve dated
 exploration, superseded reasons and exact history. Runtime observations belong in
 scoped evidence, not present-tense operating defaults. Evaluate the correction at
@@ -5023,6 +5037,14 @@ history and unrun acceptance gates. Static edits can establish preservation and
 reachability; the next actual selected use must establish uptake.
 
 ## R18 — Start flat and make learning an explicit bounded loop
+
+**December 4 — the starter is the only layout (cross-reference; starter revision
+3.16):** The October 30 decision below made the flat starter the route for new
+installations and left the engine layout in place for existing ones. Revision 3.16
+removes the engine layout from the tree ([R8](#r8--separate-the-installed-method-from-its-workshop), December 4). Statements below that
+existing default or legacy packages keep their selected routes now describe
+installed projects only: each keeps what it adopted until it is integrated by
+review. The flat shape and the bounded learning loop are unchanged.
 
 **December 3 — "labeled periodic reports" are no longer periodic on the starter
 (cross-reference; starter revision 3.15):** The October 31 correction below restored
@@ -5120,7 +5142,8 @@ Starter revision 3.3, implemented on a branch and recorded under
 supersedes two statements in this section. The November 4 plan below preserved "host
 hook → START → selected DIRECTOR/WORKER/guards"; the active route is now the
 host-loaded block in AGENTS.md, with cards read before named actions, and START and
-DIRECTOR are redirect stubs. The October 31 correction below said no "startup
+DIRECTOR are redirect stubs. *(December 4: not shipped from starter revision 3.16;
+[R8](#r8--separate-the-installed-method-from-its-workshop), December 4.)* The October 31 correction below said no "startup
 catalog returns"; a project-owned roster summary now sits in the standing project
 section (R10, item 9). The rest stands: one Project Director, bounded workers, no
 mandatory Recorder, manager, setup actor or identity pool, the established
@@ -5178,8 +5201,8 @@ the whole outcome. A versioned checkpoint is an ordinary canonical note, not acc
 learning, a second store or a new backend schema. Existing legal steering/reopen,
 source custody, revision/recovery, independent verification and human gates remain.
 
-The existing [ROLES selection/execution split](../pattern/engine/ROLES.md#selection-knowledge-and-execution-knowledge),
-[assignment contract](../pattern/engine/ASSIGNMENT.md) and flat
+The existing [ROLES selection/execution split](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ROLES.md#selection-knowledge-and-execution-knowledge),
+[assignment contract](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md) and flat
 [staffing route](../pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles)
 already provide the small caller interface and full executor context route. Preserve
 these rather than install another registry, resolver or mandatory specialist layer.
@@ -5403,7 +5426,7 @@ with a custom tracker and local release policy preserves both until reviewed
 integration, even though the fresh-folder starter is smaller.
 
 **Contracts and status:** The [package entrypoint](../pattern/README.md) owns the
-new-install versus existing-project routes. The [starter foundation](../pattern/starter/payload/DIRECTOR.md),
+new-install versus existing-project routes. The [starter foundation](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md),
 [learning contract](../pattern/starter/payload/LEARNING.md), and
 [current request-bundle backend](../pattern/starter/payload/request_store.py) own the new path.
 The [plain-language guide](FLAT_STARTER.md) explains the progression. This is an
@@ -5582,3 +5605,210 @@ pointers. Public documentation must stand on its own.
   in the tiny selected-role control, without establishing a need to flatten the
   production package. Observed behavior and limits are recorded separately from
   the six actual-package sessions; operational wording remains unchanged.
+
+## Decision history — overview summaries, to December 4, 2026
+
+Until December 4, 2026 the overview at the top of this document carried the
+paragraphs below, between its opening and R1. They were moved here that day so that
+the overview states only the current design
+([R8](#r8--separate-the-installed-method-from-its-workshop), December 4). Nothing in
+them is reworded; links to files that revision 3.16 removed now point at commit
+`d6bf26c`. Each paragraph summarizes a dated entry under the section it names, and
+its status is as written at the time. The first paragraph's "v1 compatibility
+contracts" and the last paragraph's v1 engine files are not in the tree from
+revision 3.16.
+
+The v1 compatibility contracts are [PATTERN.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/PATTERN.md),
+[MODELS.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/MODELS.md), and [STATE.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md), with the
+responsibility contracts [DIRECTOR.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md),
+[REQUEST_MANAGER.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/REQUEST_MANAGER.md), [ROLES.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ROLES.md),
+[RECORDER.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/RECORDER.md), [IDENTITIES.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/IDENTITIES.md), and
+[ASSIGNMENT.md](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md). This public rationale distills design
+decisions, alternatives, and regression cases. Source conversations and internal
+references remain private. Public contracts must be understandable without access
+to those materials or provider memory.
+
+The latest [flat-starter decision](#r18--start-flat-and-make-learning-an-explicit-bounded-loop)
+supersedes the earlier normal Request Manager/Recorder route for new starter
+installations. Earlier dated decisions remain below as history; existing
+installations retain their authority until explicitly integrated.
+
+A November 11, 2026 candidate, starter revision 3.3, moves the Director's standing
+rules into a marked block in AGENTS.md and the detail onto cards read before named
+actions. It is implemented on a branch and is not merged, published or accepted; its
+supersessions are listed under
+[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes).
+Until it is accepted, the 3.2 route described in the earlier dated entries remains
+the source candidate's current route.
+*November 14 addition:* 3.3 and 3.4 are now published on `main`; acceptance still
+waits on fresh host trials.
+
+A November 13, 2026 source change, starter revision 3.4, keeps that route and adds
+four rules from a field report: a call in a roster role's domain goes to that role;
+the Director looks back at closure or a retro for recurring role-less work and steps
+that do not earn their cost; such a step can be the better route it recommends; and a
+quiet stretch with work out does not pause the SitRep cadence. It is recorded under
+[R18](#r18--start-flat-and-make-learning-an-explicit-bounded-loop) and cross-referenced
+from R1, R2, R10, R11 and R17; it is reviewed with findings applied, and not yet
+accepted by the maintainer or published.
+*December 3 addition:* the fourth rule, the quiet-stretch cadence, is superseded by
+starter revision 3.15
+([R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request),
+December 3); the other three stand.
+
+On November 14, 2026, the maintainer's own installation moved out of this repository
+into a private sibling workspace. Before, it sat here, ignored, so Git never carried it off this machine.
+This repository now holds no installation. The entry under
+[R14](#r14--commit-the-installation-with-the-project) supersedes the ignored-installation
+choice and the public half of the November 13 move of that installation to the 3.3
+block, with cross-references in R8, R10 and R11. The move is implemented and
+hash-verified; the public cleanup's merge and push and the live fresh-session trials
+are pending.
+
+Also on November 14, 2026, the maintainer decided that a project's AGENTS.md belongs
+to the project: the pattern states and enforces no byte limit on it, its installed
+block or its project section. The 8,000, 6,500, 4,500 and 3,000 byte budgets stay only
+as authoring rules for the text this repository ships. The entry under
+[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes) supersedes the November 11
+caps as limits on projects. It is decided, and implemented in the working tree as
+starter revision 3.5 and tested; it is not committed or published.
+*Later November 14 addition:* 3.5 is now published on `main`.
+
+Later on November 14, 2026, the maintainer stated a base intent: several Project
+Directors and other actors working in one folder at the same time is expected, not a
+hazard. They may not know about each other; they notice overlap and manage it as a
+team would, and the Director that accepts an outcome checks the combined result. The
+entry under [R1](#r1--one-accountable-conversation-without-a-forced-organization) records it, rewords phrasing
+that counted sessions or writers, and turns the shipped block's 8,000-byte budget into
+a target with an alarm at 10,000. It is implemented in the working tree as starter
+revision 3.6 and tested statically; it is not committed or published.
+
+Also on November 14, 2026, after a Director asked a sibling project's Director a
+question only when the user told it to, and then told it to change nothing, the
+maintainer decided that a Director knows other projects may have their own Director
+and takes a question or task that belongs there to it as a peer, which owns its
+project and decides how to work there. The entry under
+[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
+records it, with the block lines and other additions the Director made in review. It
+is implemented in the working tree as starter revision 3.7, with the new wording
+pinned by `PeerDirectorsNovember14Tests`; it is not committed or published.
+*November 15 addition:* 3.6 and 3.7 are now published on `main`.
+
+On November 15, 2026, after fresh host trials in which one of three sessions started
+from a Director session arrived as a worker because the host told it its report goes
+back, the maintainer decided that a worker is a session a Director names as one, and
+that any other session is its project's Director, whoever or whatever started it.
+Directors will be started by agents more often than by people. The shipped worker
+line also names the user and an explicit assignment; that keeps the block's existing
+assignment and opt-out wording and is not part of the maintainer's decision. The
+entry under
+[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
+records it; it supersedes the November 11 narrowing of who counts as a worker and
+restores the October 17 default. It is implemented as wording in starter revision
+3.8, pinned by `RoleDefaultNovember15Tests`, and published on `main` with this
+change; its live trials are pending.
+
+Later on November 15, 2026, after a trial in which a subagent given a brief with no
+role was nominally a Director but ran no startup, the maintainer decided that this
+risk is handled by the agent that starts the session: a subagent should not be
+created without being defined as a worker. The entry under
+[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
+records it, with the host fact that subagents receive the parent session's
+start-time instructions. It is implemented as wording in starter revision 3.9, pinned
+by `HelpersAreDirectorsNovember15Tests`, and published on `main` with this change;
+its live trial is pending.
+
+Also on November 15, 2026, after two outside projects' Directors each held a routine
+update open for four fresh-session trials and asked whether to run them, the
+maintainer decided that a user's update is finished when its quick checks show things
+still work; a deeper check may be offered but is never required. The entry under
+[R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state)
+records it: fresh host trials become the maintainers' work on published revisions in
+their own installation, and the receipt-before-trials rule of November 11 and 13 is
+superseded. It is implemented as wording in starter revision 3.10, pinned by
+`UserUpdatesFinishOnChecksNovember15Tests`, and published on `main` with this change.
+
+On November 30, 2026, after observing that daily update discovery rarely fired in
+live sessions, hit GitHub's unauthenticated API rate limit, omitted version numbers,
+and guessed `.director/install.json`, the maintainer moved due or unknown discovery
+onto an active startup and 24-hour trigger (even on greetings and discussion), removed
+all `api.github.com` calls in favor of `https://director.metal-sole.com/version.json`
+with a non-API GitHub `info/refs` and SHA-pinned `raw.githubusercontent.com` fallback,
+and switched comparison and user notices to `starter_revision` using the project
+section's explicit `--receipt`. The entries under
+[R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state) and
+[R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
+record the supersessions of November 1's greeting-only deferral and October 23's
+GitHub API tree check and versionless notify string. Implemented in the working tree as starter revision 3.13, `site/` (`src/worker.mjs`
+and `wrangler.jsonc`), and `development/tests/`. Both local suites pass (`site/`
+`17/17` mocked; `development/tests/` `318` tests), while publication on `main`, live
+Cloudflare Worker deployment, the private-workspace `3.13` update, and fresh-session
+maintainer trials remain pending.
+
+On December 2, 2026 (`2026-12-02`), starter revision `3.14` clarified
+[agents/block.md](../pattern/starter/agents/block.md) Duty 3 and
+[cards/staffing.md](../pattern/starter/payload/cards/staffing.md) (`## Tier and effort`):
+on hosts whose subagent tool exposes only coarse tier presets rather than specific
+models, a named preset can route below the parent session, so inheriting the parent
+model is a valid strong-tier selection unless the parent is known to be lighter, while
+leaving a control unset still requires a host constraint; and when observable execution
+metadata shows a worker ran on a noticeably weaker model than intended, the Director
+surfaces that mismatch plainly to the user and adjusts subsequent strong-tier
+dispatches rather than logging it silently. Recorded under
+[R2](#r2--protect-judgment-and-conversation-from-executionbookkeeping); implemented in
+[pattern/starter/agents/block.md](../pattern/starter/agents/block.md),
+[pattern/starter/payload/cards/staffing.md](../pattern/starter/payload/cards/staffing.md),
+and [pattern/starter/manifest.json](../pattern/starter/manifest.json) (verified pending
+full suite).
+
+On December 3, 2026, starter revision 3.15 retires the five-minute 📋 SitRep clock
+and its timer. The maintainer decided this on December 1 and confirmed it on
+December 3, after field measurements in the maintainer's own projects showed what
+the clock cost: each quiet, timer-driven report was a full Director turn over the
+whole context, child Directors sent reports nobody read, and a share of Director
+turns said only that nothing had changed. While delegated work is out, the Director
+now tells the user (a child Director: its parent) when something changes and answers
+status when asked; 📋 SitRep stays as an optional labeled shape for a fuller report.
+This reverses the November 7 rejection of reporting "only at meaningful changes or
+on request" and supersedes, for the flat starter, the October 27 labeled cadence,
+the November 7 per-turn due check and the November 13 quiet-stretch timer. One risk
+is accepted and open: nothing brings a Director back during a silent stall. The
+entry under
+[R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)
+records it, with cross-references in R9, R10 and R18. The same revision adds a note
+on when to resume a worker and when to start a fresh one (R17), and says in the
+update guide where a project's source pointer lives and that update history stays in
+receipts
+([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state)).
+Decided, implemented as starter revision 3.15 with its static pins
+(`EventDrivenReportingDecember3Tests`) and published on `main` with the commit that
+carries this entry. Independent review: done December 3, before publication, findings
+applied. Fresh host trials: pending, none run. The legacy v1 engine and the public
+site copy still describe a periodic report.
+*December 4 addition:* neither half of that last sentence still holds. The site's
+source copy was changed in a separate commit later on December 3
+([site notes](../site/README.md#local-verification)); whether it is deployed is a
+separate claim, not made here. The legacy v1 engine follows on December 4 (next
+paragraph).
+
+On December 4, 2026, the maintainer asked that the legacy v1 engine drop the
+five-minute 📋 SitRep clock as well. Four v1 files change: engine
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#recover-and-supervise-held-work), engine
+[DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md), engine
+[REQUEST_MANAGER](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/REQUEST_MANAGER.md) and
+[README-v1](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/README-v1.md). They now say what the starter says: while
+delegated work is outstanding, tell the user (a Request Manager: the Director it
+reports to) when something changes, without waiting to be asked; answer status when
+asked; a quiet stretch needs no report, clock or timer; the labeled 📋 SitRep is a
+shape for when several streams moved or the user asks; on resume, say where each
+stream stands. Both shipped routes now agree on when a Director reports. This closes
+the "open maintainer decision" the December 3 entries left and supersedes, for the v1
+engine, the October 27 labeled cadence. No starter payload changed, so
+`starter_revision` stays 3.15: the daily check compares that number, so the change
+raises no update notice, and a v1 installation gets the new text at its next update.
+The entry under
+[R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)
+records it, with notes in R9 and R15. Decided, and implemented as text in those four
+files.
+Checked by a static wording test only. No host trial has run, and the silent-stall
+risk accepted on December 3 now applies to the v1 engine too.

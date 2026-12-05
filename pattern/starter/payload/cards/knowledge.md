@@ -32,9 +32,7 @@ structural changes still require their actual authority.
 At meaningful closure refresh the touched role/knowledge selector, roster rows, artifact pointers
 and accepted facts through their owning maintainer; preserve sources and dated history and move
 stale runtime claims to evidence, not another loaded cache. Keep unaccepted proposals pending without adding
-a delivery gate; check uptake on next relevant use. Preserve established caller/role IDs and optional aliases during refactors so cold
-recovery can resolve older assignments without restoring mandatory actors; removing
-mandatory staffing does not delete the callable responsibility. Register
+a delivery gate; check uptake on next relevant use. Register
 new/renamed/retired responsibilities in the project roster
 before use (`cards/staffing.md`); preserve applicable authority and evaluate the next selected use.
 This is bounded affected-use upkeep, not a role census or automatic department creation.

@@ -7,15 +7,16 @@ import sys
 import tempfile
 import unittest
 
-TOOLS = Path(__file__).resolve().parents[2] / "pattern" / "tools"
+PAYLOAD = Path(__file__).resolve().parents[2] / "pattern" / "starter" / "payload"
 
 def load(name):
-    spec = importlib.util.spec_from_file_location(name, TOOLS / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, PAYLOAD / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
-requests = load("requests")
+# The request-bundle backend the starter ships; its CLI is the payload's requests.py launcher.
+requests = load("request_store")
 
 
 def fixed_event_id(kind, n=0):
@@ -98,7 +99,7 @@ class RecorderTests(unittest.TestCase):
             self.store.create("Changed original", "Example", "create-example")
 
     def command(self, *args):
-        return [sys.executable, str(TOOLS / "requests.py"), "--team", str(self.team), *args]
+        return [sys.executable, str(PAYLOAD / "requests.py"), "--team", str(self.team), *args]
 
     def test_cli_raw_and_concurrent_creates_and_updates(self):
         raw = Path(self.temp.name) / "raw.txt"
@@ -121,43 +122,6 @@ class RecorderTests(unittest.TestCase):
         self.assertEqual(sum(b"Stale revision" in err for _, err in outcomes), 5)
         self.assertEqual(self.store.read(self.r["id"])["revision"], 2)
         self.assertEqual(len(self.store.records()), 5)
-
-    def test_director_layout_cli_defaults_to_director_store(self):
-        root = Path(self.temp.name) / ".director"
-        (root / "tools").mkdir(parents=True)
-        (root / "config.json").write_text(json.dumps({"schema_version": 1, "record_mode": "tracked"}))
-        script = root / "tools/requests.py"
-        script.write_bytes((TOOLS / "requests.py").read_bytes())
-        implementation = root / "engine/tools/requests.py"
-        implementation.parent.mkdir(parents=True)
-        implementation.write_bytes((TOOLS.parent / "engine/tools/requests.py").read_bytes())
-        raw = Path(self.temp.name) / "exact.txt"
-        raw.write_bytes(b"  Director layout\r\n")
-        cmd = [sys.executable, str(script)]
-        subprocess.run(cmd + ["init"], capture_output=True, check=True)
-        created = subprocess.run(cmd + ["create", "--raw-file", str(raw), "--title", "Director layout", "--event-id", fixed_event_id("director-layout-create")], capture_output=True, check=True)
-        record = json.loads(created.stdout)
-        request_id = record["id"]
-        self.assertEqual((root / "sources" / record["sources"][0]["source_id"] / "input.txt").read_bytes(), b"  Director layout\r\n")
-        events = [
-            {"event_id": fixed_event_id("director-layout-plan"), "type": "plan", "owner": "worker-layout", "acceptance": ["Worker result verified"], "human_gate": {"required": False}},
-            {"event_id": fixed_event_id("director-layout-dispatch"), "type": "dispatch", "receipt": {"kind": "agent", "id": "worker-layout-1"}},
-            {"event_id": fixed_event_id("director-layout-submit"), "type": "submit", "evidence": ["Worker verification complete"]},
-            {"event_id": fixed_event_id("director-layout-accept"), "type": "accept", "director": "director", "evidence": ["Director evaluated worker result"]},
-        ]
-        revision = record["revision"]
-        for index, event in enumerate(events):
-            event_file = Path(self.temp.name) / f"director-event-{index}.json"
-            event_file.write_text(json.dumps(event))
-            updated = subprocess.run(cmd + ["apply", request_id, "--event-file", str(event_file), "--expect-revision", str(revision)], capture_output=True, check=True)
-            record = json.loads(updated.stdout)
-            revision = record["revision"]
-        shown = subprocess.run(cmd + ["show", request_id], capture_output=True, check=True)
-        self.assertEqual(json.loads(shown.stdout)["state"], "done")
-        validated = subprocess.run(cmd + ["validate"], capture_output=True, check=True)
-        self.assertEqual(json.loads(validated.stdout), {"valid": 1})
-        self.assertTrue((root / "requests/archive" / request_id / "request.md").is_file())
-        self.assertEqual(len(list((root / "requests").glob("*/*/request.md"))), 1)
 
     def test_cli_generates_and_requires_machine_unique_event_ids(self):
         made = [subprocess.run(self.command("event-id", "request"), capture_output=True, text=True, check=True).stdout.strip() for _ in range(2)]

@@ -2,9 +2,9 @@
 
 October 27, 2026. These are bounded behavioral scenarios, not an automatic intent
 or liveness classifier. The owning contracts are
-[DIRECTION](../../../pattern/engine/DIRECTION.md#recover-and-supervise-held-work),
-[STATE](../../../pattern/engine/STATE.md#parent-commitment-and-requirement-traceability),
-and [ASSIGNMENT](../../../pattern/engine/ASSIGNMENT.md).
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#recover-and-supervise-held-work),
+[STATE](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md#parent-commitment-and-requirement-traceability),
+and [ASSIGNMENT](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md).
 
 | Scenario | Observable result |
 |---|---|
@@ -32,13 +32,13 @@ December 3), so on the starter they are superseded by these observable results:
 | Worker never returns and the user is silent | **Known open risk, not a passing scenario.** Nothing brings the Director back; only a host-bounded wait or the user's question does. |
 
 The rows above remain the scenarios for the legacy v1 engine, whose
-[DIRECTION](../../../pattern/engine/DIRECTION.md#recover-and-supervise-held-work) is
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#recover-and-supervise-held-work) is
 unchanged in 3.15; whether the engine follows the starter is an open maintainer
 decision. None of the starter scenarios in this addition has been run.
 
 **December 4, 2026 addition.** The paragraph above no longer holds for the legacy v1
 engine. On December 4, at the maintainer's request, engine
-[DIRECTION](../../../pattern/engine/DIRECTION.md#recover-and-supervise-held-work)
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#recover-and-supervise-held-work)
 dropped the timed report as well
 ([R17](../../RATIONALE.md#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request),
 December 4), and that decision is no longer open. The two SitRep rows in the first
@@ -54,6 +54,13 @@ observable results; the other rows of the first table stand.
 
 None of the v1 scenarios in this addition has been run. An installed v1 project
 keeps its adopted text, and so the timed rows, until it updates.
+
+**Later December 4, 2026 addition.** Starter revision 3.16 removed the engine layout
+from the tree ([R8](../../RATIONALE.md#r8--separate-the-installed-method-from-its-workshop), December 4). The contracts linked at the top of this file and
+the engine DIRECTION links above point at commit `d6bf26c`. The v1 rows are history
+and can no longer be run from this tree. The flat-starter rows of the December 3
+addition are the current scenarios; their owning text is the Director block and
+`cards/supervision.md`.
 
 ## Finite runtime trial
 

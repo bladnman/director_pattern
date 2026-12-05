@@ -1,4 +1,4 @@
-# Check, hook and budget reference — deferred action reference
+# Check, hook and budget reference
 
 Read this before changing the check command, the hook source or how this project's
 instructions load, and when a failed check names a hook, receipt, source or backend
@@ -41,20 +41,19 @@ Its output adds `next` (what to do and read next), `update_check` (`due`, `not_d
 against the receipt's `director_block_sha256`) and
 `project_section` (its size in bytes, for information; no size limit applies). A
 block that differs from its recorded baseline blocks the check, because the block is managed text, and so does a
-receipt with no recorded baseline: the installer, first use and the UPDATES move each record it.
+receipt with no recorded baseline: the installer, first use and a reviewed update each record it.
 
 A mature project supplies its exact reviewed command in the AGENTS.md project
 section, for example:
 
 ```sh
-python3 .director/startup_check.py --root .director --receipt .director/SOURCE.json --config .producer/config.json --guard .director/PROJECT.md --guard .director/CAPABILITY_POLICY.md
+python3 .director/startup_check.py --root .director --receipt .director/SOURCE.json --config .director/config.json --guard .director/PROJECT.md --guard .director/CAPABILITY_POLICY.md
 ```
 
 Receipt `managed`, `managed_files` or `installed_files` baselines may be maps of
 project-relative paths to SHA256 (or `{sha256:...}`), or a managed_files list of
 `{path,installed_sha256}`. The managed startup artifacts require known, matching
-hashes: WORKER.md, OPERATIONS.md, startup_check.py, the START.md and DIRECTOR.md
-redirect stubs and the seven cards
+hashes: WORKER.md, OPERATIONS.md, startup_check.py and the seven cards
 (`cards/staffing.md`, `requests.md`, `supervision.md`, `knowledge.md`,
 `update-check.md`, `privacy.md`, `badge.md`). AGENTS and explicitly selected
 project-owned guards are composed
@@ -79,12 +78,6 @@ section; without it the gap is `project section missing`. The section must hold 
 malformed or unsupported structure gives a specific route gap. This checks structure
 only; it does not prove which entrypoint the host loaded or what the prose means.
 
-A block that instead references the installation's START.md is the earlier route.
-It still passes while START.md, DIRECTOR.md, OPERATIONS.md and the checker match
-their recorded baselines and START.md is the earlier full startup file. Once
-START.md is the redirect stub, that block routes nowhere: the check blocks and names
-the unfinished update ([UPDATES.md](UPDATES.md), "Move to the AGENTS.md block").
-
 The marked block defaults to AGENTS.md. When an actual project entrypoint imports a
 shared file containing it, explicitly select that project-relative file:
 
@@ -100,7 +93,7 @@ host import chain: unused matching files cannot substitute for the active route.
 A different hook structure needs a reviewed supported integration, not a fabricated
 pass. All selected files retain the same safety and total read bounds.
 
-Lean/custom backends need no generic JSON store. An explicitly already-read
+A project that keeps its own tracker needs no bundled JSON store. An explicitly already-read
 project declaration can instead bind `--backend-contract <maintained-project-path>`;
 the helper safely reads its current text and reports its snapshot. The actor must
 resolve its actual route/constraints. Unknown backend or absent required provenance is still

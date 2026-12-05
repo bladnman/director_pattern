@@ -7,7 +7,6 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
-import sys
 import tarfile
 import tempfile
 import unittest
@@ -40,8 +39,8 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 # guard against an accidental re-add.
 STARTUP_MARKERS = ("director-starter", "director-project", "director-pattern:start", "director-pattern:end")
 PRIVATE_ID = re.compile(r"\b(?:PROJ|REQ|UR)-")
-# Every published startup text an installation could paste back: the current block and section, the 3.3 block and
-# section, the 3.2 bridge, and the v1 hook. Their wording, not only their markers, must stay out of root AGENTS.md.
+# Every startup text an installation could paste back: the current block and section, the 3.3 block and
+# section, and the 3.2 bridge. Their wording, not only their markers, must stay out of root AGENTS.md.
 STARTUP_TEXTS = (PATTERN / "starter/agents/block.md", PATTERN / "starter/agents/project-section.md",
                  FIXTURES / "starter_3_3/block.md", FIXTURES / "starter_3_3/project-section.md",
                  FIXTURES / "starter_3_2/AGENTS.md")
@@ -53,10 +52,7 @@ def flat(text):
 
 def startup_lines():
     """Distinctive lines of every published startup text, whitespace-normalized."""
-    install = (PATTERN / "INSTALL-v1.md").read_text(encoding="utf-8")
-    hook = re.search(r"<!-- director-pattern:start -->(.*?)<!-- director-pattern:end -->", install, re.S)
-    assert hook is not None, "INSTALL-v1 must carry the marked startup hook"
-    texts = [path.read_text(encoding="utf-8") for path in STARTUP_TEXTS] + [hook.group(1)]
+    texts = [path.read_text(encoding="utf-8") for path in STARTUP_TEXTS]
     return {flat(line) for text in texts for line in text.splitlines() if len(flat(line)) >= 40}
 
 
@@ -70,27 +66,6 @@ class PackageBoundaryTests(unittest.TestCase):
         for rule in ("/tinka/", "/design/boards/", "/.tinka/", "/TINKA.md"):
             self.assertIn(rule, ignore)
 
-    def manifest(self, root):
-        manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["schema_version"], 1)
-        paths = []
-        for key in ("base_files", "tracked_files"):
-            self.assertIsInstance(manifest[key], list)
-            self.assertTrue(manifest[key], key)
-            for name in manifest[key]:
-                self.assertIsInstance(name, str)
-                path = PurePosixPath(name)
-                self.assertTrue(name and not path.is_absolute(), name)
-                self.assertNotIn("..", path.parts, name)
-                self.assertNotIn("\\", name, name)
-                self.assertEqual(path.as_posix(), name, name)
-                target = (root / name).resolve()
-                self.assertTrue(target.is_relative_to(root.resolve()), name)
-                self.assertTrue(target.is_file(), name)
-                paths.append(name)
-        self.assertEqual(len(paths), len(set(paths)), "Duplicate declared payload file")
-        return manifest
-
     def check_links(self, root):
         count = 0
         for document in root.rglob("*.md"):
@@ -102,9 +77,6 @@ class PackageBoundaryTests(unittest.TestCase):
                 self.assertTrue(resolved.exists(), label)
         self.assertGreater(count, 0, "Link checks must exercise actual package links")
 
-    def test_declared_files_are_safe_and_present(self):
-        self.manifest(PATTERN)
-
     def test_pattern_subtree_is_standalone(self):
         with tempfile.TemporaryDirectory() as temporary:
             isolated = Path(temporary) / "pattern"
@@ -112,36 +84,7 @@ class PackageBoundaryTests(unittest.TestCase):
             self.assertEqual(list(Path(temporary).iterdir()), [isolated])
             for authoring_path in ("AGENTS.md", "development", ".reference"):
                 self.assertFalse((isolated / authoring_path).exists(), authoring_path)
-            self.manifest(isolated)
             self.check_links(isolated)
-
-    def test_every_contract_and_hooked_file_is_base_payload(self):
-        manifest = self.manifest(PATTERN)
-        guidance = {"README.md", "INSTALL.md", "README-v1.md", "INSTALL-v1.md"}
-        # The flat starter has its own manifest and install boundary; it is not
-        # silently added to the existing engine package.
-        contracts = {p.relative_to(PATTERN).as_posix() for p in PATTERN.rglob("*.md")
-                     if not p.is_relative_to(PATTERN / "starter")} - guidance
-        self.assertLessEqual(contracts, set(manifest["base_files"]), "Lean installs must be self-contained")
-        install = (PATTERN / "INSTALL-v1.md").read_text(encoding="utf-8")
-        hook = re.search(r"<!-- director-pattern:start -->(.*?)<!-- director-pattern:end -->", install, re.S)
-        assert hook is not None, "INSTALL must carry the marked startup hook"
-        named = set(re.findall(r"\b[A-Z_]+\.md\b", hook.group(1)))
-        self.assertEqual(named, {"PATTERN.md"}, "The common hook routes through the bootstrap, not selected role duties")
-        self.assertLessEqual(named, set(manifest["base_files"]), "Startup hook names only installed files")
-
-    def test_common_bootstrap_does_not_load_director_policies(self):
-        # Structural contract boundary; does not measure size or imitate role behavior.
-        bridge = set(markdown_links(PATTERN / "PATTERN.md"))
-        self.assertIn("engine/PATTERN.md", bridge)
-        bootstrap = (PATTERN / "engine/PATTERN.md").read_text()
-        startup = bootstrap.split("## Required capability protocols")[0]
-        common = {m.group(1) or m.group(2) for m in LINK.finditer(startup)}
-        self.assertIn("WORKER.md", common)
-        self.assertTrue(common.isdisjoint({"DIRECTION.md", "DIRECTOR.md", "REQUEST_MANAGER.md", "STATE.md", "MODELS.md"}))
-        for definition in ("DIRECTOR.md", "REQUEST_MANAGER.md"):
-            self.assertIn("DIRECTION.md", set(markdown_links(PATTERN / "engine" / definition)))
-        self.assertNotIn("DIRECTION.md", set(markdown_links(PATTERN / "engine/WORKER.md")))
 
     def test_public_checkout_claims_no_local_installation(self):
         # Oracle O2, static half: text and filesystem wiring only. A fresh host session getting maintainer rules
@@ -205,24 +148,14 @@ class PackageBoundaryTests(unittest.TestCase):
                 target = installed / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(PATTERN / "starter/payload" / name, target)
-            for name in ("START.md", "DIRECTOR.md", "WORKER.md", *(n for n in manifest["payload"] if n.startswith("cards/"))):
+            for name in ("WORKER.md", *(n for n in manifest["payload"] if n.startswith("cards/"))):
                 document = installed / name
                 for link in markdown_links(document):
                     resolved = (document.parent / link).resolve()
                     self.assertTrue(resolved.is_relative_to(installed.resolve()), (name, link))
                     self.assertTrue(resolved.exists(), (name, link))
-            self.assertFalse((installed / "engine").exists())
-
-    def test_loaded_hook_explicitly_requests_director_delegation_with_host_precedence(self):
-        # Guards the host-loaded entrypoint itself; it cannot prove host permission.
-        install = (PATTERN / "INSTALL-v1.md").read_text(encoding="utf-8")
-        hook = re.search(r"<!-- director-pattern:start -->(.*?)<!-- director-pattern:end -->", install, re.S)
-        self.assertIsNotNone(hook)
-        text = " ".join(hook.group(1).split())
-        self.assertIn("Default to Project Director unless explicitly assigned a worker or scoped child Director role", text)
-        self.assertIn("Directors, delegate project investigations, reviews and changes to bounded subagents before doing the detailed work", text)
-        self.assertIn("Scope assignments, stay available to the user, and evaluate the returned results", text)
-        self.assertIn("Preserve project/host authority", text)
+            for name in ("START.md", "DIRECTOR.md", "engine"):
+                self.assertFalse((installed / name).exists(), name)
 
     def test_flat_installed_route_requests_subagents_without_repeated_user_permission(self):
         # Exercise the block actually emitted by the recommended installer, not
@@ -323,7 +256,7 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertIn("A worker or scoped child Director cannot self-accept for the Project Director", records)
         self.assertIn("Required human gates and independent verification still apply", records)
         self.assertNotIn("outcome owner does not close its own outcome", records)
-        self.assertIn("Preserve an existing roster/cursor when project policy requires it; do not create one for the flat starter", records)
+        self.assertNotIn("roster/cursor", records)
 
     def test_flat_complete_reads_keep_combined_bounds_and_recovery(self):
         read = lambda name: " ".join((PATTERN / "starter" / name).read_text(encoding="utf-8").split())
@@ -362,8 +295,8 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertIn("Always supply `--root /project/.director` before the command", updates)
         self.assertIn("subject to its existing daily window", updates)
         self.assertIn("Do not reinstall, reset the cache or promote acceptance", updates)
-        self.assertIn("Never select them as knowledge, even if previously accepted", learning)
-        self.assertIn("Do not infer a type from wording or edit old notes", learning)
+        self.assertIn("Never select it as knowledge, even when a decision accepted it; a new acceptance requires a supported kind", learning)
+        self.assertIn("Do not infer a kind from wording or edit the note", learning)
         self.assertIn("never retry through an old loaded instance", api)
         self.assertIn("This also applies to init", api)
         self.assertIn("The bundled helper accepts config schema 1", api)
@@ -464,7 +397,7 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_starter_manifest_records_revision_and_format_number(self):
         # Static manifest check only; the installer's receipt is checked in test_flat_starter.
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["starter_revision"], "3.15")
+        self.assertEqual(manifest["starter_revision"], "3.16")
         self.assertEqual(manifest["starter_version"], 3)
 
     def test_updates_run_through_each_projects_own_director(self):
@@ -483,10 +416,12 @@ class PackageBoundaryTests(unittest.TestCase):
             "Start a session in another project only when the user asked for that update, and carry the user's request with it",
             "If no documented staging route exists, report the gap; do not edit the template",
             "Record the incoming manifest's `starter_revision` in the update receipt, and name the previous and new `starter_revision` when reporting the update to the user",
-            'When the installed receipt has none, report the previous one as "unrecorded"',
         ):
             self.assertIn(phrase, updates)
         self.assertNotIn("it need not already be a Director", updates)
+        # A receipt with no recorded revision is a migration note, read only during an update.
+        notes = " ".join((PATTERN / "starter/MIGRATIONS.md").read_text(encoding="utf-8").split())
+        self.assertIn('When reporting the update to the user, give the previous revision as "unrecorded".', notes)
 
     def test_director_is_a_partner_and_sets_dispatch_settings(self):
         # Instruction wording / static only; actual partner behavior and dispatch settings are unverified.
@@ -534,63 +469,37 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertIn("fix it in runtime text, not only in the rationale or design notes", maintainer)
         self.assertIn("Bump `starter_revision` in `pattern/starter/manifest.json` with each published starter payload change", maintainer)
 
-    def test_v1_and_explicit_lean_keep_the_selected_package_route(self):
-        legacy = (PATTERN / "README-v1.md").read_text()
+    def test_starter_readme_sends_a_project_with_its_own_tracker_to_reviewed_integration(self):
+        # Wording pins on the starter README only.
         starter = (PATTERN / "starter/README.md").read_text()
-        self.assertIn("Read this package's README-v1.md and follow INSTALL-v1.md", legacy)
-        self.assertIn("Director Pattern from manifest.json", legacy)
-        self.assertIn("[INSTALL-v1.md](INSTALL-v1.md)", legacy)
-        self.assertIn("pattern/README-v1.md", legacy)
-        self.assertIn("[legacy v1 guide](../INSTALL-v1.md#select-and-copy-only-the-payload)", starter)
+        self.assertIn("A project that keeps its own tracker integrates by review", " ".join(starter.split()))
         self.assertIn("executable installer provisions tracked mode only", starter)
-        self.assertEqual(self.manifest(PATTERN)["engine_api_version"], 1)
 
-    def test_legacy_boundary_is_phased_and_transition_names_the_actual_layout(self):
-        project = " ".join((PATTERN / "PROJECT.md").read_text().split())
-        self.assertIn("Before installation, layout changes or engine updates, read the complete [interface-1 boundary]", project)
-        self.assertIn("configuration and state are project-owned", project)
-        for name in ("README-v1.md", "INSTALL-v1.md", "engine/references/UPDATES.md", "engine/references/BOUNDARY.md"):
-            with self.subTest(name=name):
-                text = " ".join((PATTERN / name).read_text().split())
-                self.assertIn("legacy pre-engine v1 layout", text)
-                self.assertIn("starter 2/3", text)
-                self.assertIn("incompatible store", text)
-                self.assertNotIn("A flat installation needs", text)
-
-    def test_supported_v1_uses_subagents_without_requiring_git_initialization(self):
-        director = " ".join((PATTERN / "engine/DIRECTOR.md").read_text().split())
-        direction = " ".join((PATTERN / "engine/DIRECTION.md").read_text().split())
-        install = " ".join((PATTERN / "INSTALL-v1.md").read_text().split())
-        self.assertIn("Use the available subagent route for substantial analysis and project changes", director)
-        self.assertIn("Treat requested project investigations and reviews as delegated work, including those reported in a reply", director)
-        self.assertIn("Use bounded subagents for substantial analysis and project changes", direction)
-        self.assertNotIn("loaded request or available tool alone proves neither permission", director)
-        self.assertNotIn("loaded delegation request or tool's existence proves neither permission", direction)
-        self.assertIn("Git is recommended for review and recovery, not a prerequisite for useful subagents", direction)
-        self.assertIn("preserve verified backups before writes", direction)
-        self.assertIn("initialize Git only on the user's request", direction)
-        self.assertIn("do not create separate worktrees or checkouts", direction)
-        self.assertIn("Useful subagents may still work in the same project tree with bounded file ownership", install)
-
-    def test_startup_incomplete_reads_cannot_be_acknowledged_as_loaded(self):
-        # Instruction-path check only; a fresh-agent trial must observe behavior.
-        text = " ".join((PATTERN / "engine/PATTERN.md").read_text(encoding="utf-8").split())
-        self.assertRegex(text, r"failed, missing, or truncated result.*recover and read every missing portion before claiming")
-        self.assertRegex(text, r"cannot be recovered, disclose the specific gap and stop affected action")
-        self.assertRegex(text, r"acknowledgment reports reads, not permission to delegate.*Recorder availability.*checked setup")
+    def test_updates_keep_environment_observations_out_of_loaded_instructions(self):
+        # Update duties that hold for every update, stated in the installed guide; static contract only.
+        update = " ".join((PATTERN / "starter/payload/UPDATES.md").read_text(encoding="utf-8").split())
+        for phrase in ("Preservation does not make a saved model, roster or host observation current authority.",
+                       "keep the original in the verified backup and the recovery-relevant evidence in the receipt or activity record, "
+                       "and remove that category from PROJECT and the loaded instructions; do not renumber it, date it or move it to another loaded file.",
+                       "do not weaken permission or spending policy",
+                       "When a restriction's authority is unclear, resolve its provenance with the owner before weakening it.",
+                       "Record the cleanup, and where the preserved evidence is, in the update receipt.",
+                       "A retained host-specific adapter needs stated applicability and a current capability check before use; "
+                       "a saved mapping does not configure the next host.",
+                       "Do not bulk-rewrite owners or fill a role index with placeholder entries because the package changed.",
+                       "move each specialized instruction unchanged to a maintained file and register it in the project's one role index "
+                       "or project section before removing the loaded copy.",
+                       "Leave one marked block and the project section's pointer to that index, with no stale abstract, "
+                       "second role table or competing role default."):
+            self.assertIn(phrase, update)
 
     def test_updates_integrate_changed_hook_without_replacing_local_rules(self):
-        # Hook is project-owned, outside the engine replacement; static contract only.
-        for name in ("engine/references/UPDATES.md", "starter/payload/UPDATES.md"):
-            with self.subTest(name=name):
-                update = " ".join((PATTERN / name).read_text(encoding="utf-8").split())
-                self.assertRegex(update, r"incoming startup hook changes.*existing host-loaded entrypoint")
-                self.assertRegex(update, r"Back up and verify (the|each) startup file.*compare.*prior and incoming hook")
-                self.assertRegex(update, r"Preserve all unrelated bytes and project-specific instructions.*Do not append a duplicate hook")
-                self.assertRegex(update, r"ambiguous, retain the original and report the incomplete integration")
-        # The legacy v1 guide keeps its November 1 wording; starter 3.2 replaces it below.
-        legacy = " ".join((PATTERN / "engine/references/UPDATES.md").read_text(encoding="utf-8").split())
-        self.assertIn("keep the role default and explicit request for bounded subagents in the actual host entrypoint (AGENTS.md or CLAUDE.md) as well", legacy)
+        # Hook is project-owned, outside the replaced payload; static contract only.
+        update = " ".join((PATTERN / "starter/payload/UPDATES.md").read_text(encoding="utf-8").split())
+        self.assertRegex(update, r"incoming startup hook changes.*existing host-loaded entrypoint")
+        self.assertRegex(update, r"Back up and verify (the|each) startup file.*compare.*prior and incoming hook")
+        self.assertRegex(update, r"Preserve all unrelated bytes and project-specific instructions.*Do not append a duplicate hook")
+        self.assertRegex(update, r"ambiguous, retain the original and report the incomplete integration")
 
     def test_starter_updates_keep_director_text_in_agents_and_claude_only_imports_it(self):
         # Wording only (November 9); no downstream project update is exercised here.
@@ -610,148 +519,6 @@ class PackageBoundaryTests(unittest.TestCase):
         # Guarding CLAUDE.md in a check stays a supported example; it writes no Director text.
         operations = (PATTERN / "starter/payload/OPERATIONS.md").read_text(encoding="utf-8")
         self.assertIn("--guard CLAUDE.md", operations)
-
-    def test_project_owned_index_and_selected_definitions_are_reachable_in_isolated_payload(self):
-        # Installation fixture: target context is generated, never upstream payload.
-        # This proves file/link reachability only, not any agent's read sequence.
-        manifest = self.manifest(PATTERN)
-        self.assertNotIn("ROLE_INDEX.md", manifest["base_files"] + manifest["tracked_files"])
-        with tempfile.TemporaryDirectory() as temporary:
-            installed = Path(temporary) / ".director"
-            for name in manifest["base_files"]:
-                target = installed / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(PATTERN / name, target)
-            index = installed / "ROLE_INDEX.md"
-            definitions = ["engine/DIRECTOR.md", "engine/REQUEST_MANAGER.md", "engine/RECORDER.md", "engine/ANALYSIS.md"]
-            index.write_text("# Fixture index\n" + "\n".join(f"[Fixture entry]({name})" for name in definitions), encoding="utf-8")
-            bootstrap = installed / "PATTERN.md"
-            bootstrap.write_text(bootstrap.read_text().replace(
-                "<installation fills the single project-owned index locator>",
-                "[Fixture canonical index](ROLE_INDEX.md)"), encoding="utf-8")
-            self.assertIn("ROLE_INDEX.md", set(markdown_links(bootstrap)))
-            self.assertEqual(set(markdown_links(index)), set(definitions))
-            # A recurring responsibility is a separate maintained file registered
-            # in that same index, rather than another live role table in startup.
-            (installed / "roles").mkdir()
-            (installed / "roles/reader.md").write_text("# Fixture reader\nRead [worker boundaries](../engine/WORKER.md).\n", encoding="utf-8")
-            index.write_text(index.read_text() + "\n[Fixture reader](roles/reader.md)\n", encoding="utf-8")
-            self.assertIn("roles/reader.md", set(markdown_links(index)))
-            self.check_links(installed)
-
-    def test_manifest_partitions_replaceable_engine_from_project_owned_seeds(self):
-        manifest = self.manifest(PATTERN)
-        self.assertEqual(manifest["engine_api_version"], 1)
-        owned = [set(manifest[key]) for key in ("engine_files", "project_seed_files", "entrypoint_files")]
-        self.assertEqual(set.union(*owned), set(manifest["base_files"] + manifest["tracked_files"]))
-        for i, paths in enumerate(owned):
-            for other in owned[i + 1:]:
-                self.assertFalse(paths & other)
-        self.assertTrue(all(p.startswith("engine/") for p in owned[0]))
-        self.assertTrue(all(not p.startswith("engine/") for p in owned[1] | owned[2]))
-        self.assertLessEqual({"PATTERN.md", "PROJECT.md", ".gitignore", "IDENTITY_POOL.txt"}, owned[1])
-        self.assertFalse(any(p.startswith(("requests/", "sources/", "receipts/")) or p == "config.json" for p in set.union(*owned)))
-
-    def test_engine_replacement_preserves_custom_project_and_both_helper_roots(self):
-        # Actual CLI roots, state continuity, and custom reference reachability;
-        # this is not a claim about an agent reading the files.
-        manifest = self.manifest(PATTERN)
-        with tempfile.TemporaryDirectory() as temporary:
-            project = Path(temporary)
-            root = project / ".director"
-            for name in manifest["base_files"] + manifest["tracked_files"]:
-                (root / name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(PATTERN / name, root / name)
-            (root / "roles").mkdir()
-            (root / "roles/custom.md").write_text("# Fixture specialist\nRead [worker](../engine/WORKER.md) and [policy](../policy.md).\n")
-            (root / "policy.md").write_text("Fixture authority: no external release.\n")
-            (root / "ROLE_INDEX.md").write_text("# Fixture index\n[Specialist](roles/custom.md)\n")
-            (root / "PATTERN.md").write_text((root / "PATTERN.md").read_text().replace(
-                "<installation fills the single project-owned index locator>", "[Roles](ROLE_INDEX.md)"))
-            (root / "IDENTITY_POOL.txt").write_text("custom-project-pool\n")
-            launcher = [sys.executable, str(root / "tools/requests.py")]
-            direct = [sys.executable, str(root / "engine/tools/requests.py")]
-            first = json.loads(subprocess.run(launcher + ["init"], capture_output=True, text=True, check=True).stdout)
-            before = {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file() and not p.is_relative_to(root / "engine")}
-            shutil.rmtree(root / "engine")
-            shutil.copytree(PATTERN / "engine", root / "engine")
-            after = {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file() and not p.is_relative_to(root / "engine")}
-            self.assertEqual(before, after)
-            again = json.loads(subprocess.run(direct + ["init"], capture_output=True, text=True, check=True).stdout)
-            self.assertEqual(first, again)
-            subprocess.run(direct + ["validate"], capture_output=True, check=True)
-            self.assertFalse((root / "engine/config.json").exists())
-            self.check_links(root)
-            for script in (root / "tools/update_check.py", root / "engine/tools/update_check.py"):
-                subprocess.run([sys.executable, str(script), "set-policy", "off", "--authorization", "fixture"], capture_output=True, check=True)
-                self.assertEqual(json.loads((root / "update-policy.json").read_text())["mode"], "off")
-                self.assertFalse((root / "engine/update-policy.json").exists())
-            (root / "receipts").mkdir()
-            (root / "receipts/source.json").write_text(json.dumps({"source": {"url": "https://github.com/bladnman/director_pattern", "sha": "a" * 40, "published": True}}))
-            # Read the real receipt through the implementation using project-root-relative paths.
-            import importlib.util
-            spec = importlib.util.spec_from_file_location("fixture_update", root / "engine/tools/update_check.py")
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            self.assertEqual(module.installed_source(root, ".director/receipts/source.json"), ("a" * 40, None))
-
-    def test_identity_pool_is_static_unique_and_skips_reserved_markers(self):
-        manifest = self.manifest(PATTERN)
-        self.assertIn("IDENTITY_POOL.txt", manifest["base_files"])
-        markers = [line.strip() for line in (PATTERN / "IDENTITY_POOL.txt").read_text(encoding="utf-8").splitlines() if line.strip()]
-        self.assertTrue(markers)
-        bare = [marker.replace("️", "") for marker in markers]
-        self.assertEqual(len(bare), len(set(bare)), "Pool markers must be distinct")
-        for reserved in ("🎬", "📋", "❓", "🖐"):
-            self.assertNotIn(reserved, bare, reserved)
-
-    def test_declared_payloads_have_only_internal_markdown_dependencies(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            isolated = Path(temporary) / "pattern"
-            shutil.copytree(PATTERN, isolated)
-            manifest = self.manifest(isolated)
-            for mode, extra in (("base", []), ("tracked", manifest["tracked_files"])):
-                with self.subTest(mode=mode):
-                    payload = Path(temporary) / mode / ".director"
-                    for name in manifest["base_files"] + extra:
-                        target = payload / name
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        shutil.copy2(isolated / name, target)
-                    self.check_links(payload)
-
-    @unittest.skipUnless(shutil.which("git"), "git is required for ignore checks")
-    def test_installed_payload_commits_state_and_ignores_only_machine_local_files(self):
-        manifest = self.manifest(PATTERN)
-        self.assertIn(".gitignore", manifest["base_files"])
-        with tempfile.TemporaryDirectory() as temporary:
-            project = Path(temporary)
-            git = ["git", "-c", f"core.excludesFile={os.devnull}"]
-            subprocess.run(git + ["init", "-q"], cwd=project, check=True)
-            installed = project / ".director"
-            for name in manifest["base_files"] + manifest["tracked_files"]:
-                (installed / name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(PATTERN / name, installed / name)
-            helper = [sys.executable, str(installed / "tools/requests.py")]
-            subprocess.run(helper + ["init"], capture_output=True, check=True)
-            (project / "raw.txt").write_text("Committed by default")
-            event_id = subprocess.run(helper + ["event-id", "create"], capture_output=True, text=True, check=True).stdout.strip()
-            subprocess.run(helper + ["create", "--raw-file", str(project / "raw.txt"), "--title", "Shared", "--event-id", event_id], capture_output=True, check=True)
-            for scratch in (".request-txn/intent.json", ".request-stage-abc/bundle", ".request-complete-abc/file", "backups/2026-10-21/PATTERN.md", "receipts/2026-10-21-setup.md", ".update-check.json", ".update-check.lock", ".update-check-fixture.tmp", "update-policy.json"):
-                (installed / scratch).parent.mkdir(parents=True, exist_ok=True)
-                (installed / scratch).write_text("fixture")
-
-            def listed(*flags):
-                out = subprocess.run(git + ["ls-files", "--others", "--exclude-standard", *flags], cwd=project, capture_output=True, text=True, check=True).stdout
-                return set(out.split())
-
-            ignored, kept = listed("--ignored"), listed()
-            self.assertEqual(ignored, {".director/.requests.lock", ".director/.request-txn/intent.json", ".director/.request-stage-abc/bundle",
-                                       ".director/.request-complete-abc/file", ".director/backups/2026-10-21/PATTERN.md",
-                                       ".director/.update-check.json", ".director/.update-check.lock", ".director/.update-check-fixture.tmp"})
-            for name in manifest["base_files"] + manifest["tracked_files"] + ["config.json", "receipts/2026-10-21-setup.md", "update-policy.json"]:
-                self.assertIn(f".director/{name}", kept, name)
-            self.assertTrue(any(p.startswith(".director/requests/pending/") for p in kept), kept)
-            self.assertTrue(any(p.startswith(".director/sources/") for p in kept), kept)
 
 
 if __name__ == "__main__":

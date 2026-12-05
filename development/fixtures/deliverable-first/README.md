@@ -2,13 +2,18 @@
 
 October 27, 2026. **Scenario design only; fresh-host behavior is pending.**
 This pack exercises the direct-answer boundary in
-[DIRECTION](../../../pattern/engine/DIRECTION.md#direct-without-becoming-the-worker),
-the [Director contract](../../../pattern/engine/DIRECTOR.md), and
-[assignment acceptance](../../../pattern/engine/ASSIGNMENT.md).
+[DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#direct-without-becoming-the-worker),
+the [Director contract](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTOR.md), and
+[assignment acceptance](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md).
 It distills a reported failure: concrete navigation feedback received a sensible
 written recommendation, with no investigated implementation, rendered design, or
 prototype. That report supports the missing-deliverable regression; it does not
 prove a host's internal reasoning or one exact causal instruction.
+
+*December 4, 2026 addition:* starter revision 3.16 removed the engine files linked
+above from the tree ([R8](../../RATIONALE.md#r8--separate-the-installed-method-from-its-workshop), December 4); the links point at commit `d6bf26c`. On the
+starter the same boundary is the Director block's duty 2 (the Director routes,
+workers execute) and `cards/staffing.md`. The scenarios below are unchanged.
 
 [cases.json](cases.json) contains reusable prompts, prior context, expected
 outcomes, and review dimensions. They are constructed examples, not source

@@ -1,13 +1,13 @@
 # Director Pattern
 
 A project Director keeps the conversation, delegates bounded work and evaluates
-results. Select the actual package and preserve the project's existing authority
-and canonical tracker.
+results. Install the current starter, or update an installation from its own
+project, and preserve the project's existing authority and canonical tracker.
 
 - [For an agent](https://director.metal-sole.com/install.md): follow this guide directly for installation, verification or an explicit update; it points to the canonical GitHub protocols.
 - [Canonical package](https://github.com/bladnman/director_pattern/blob/main/pattern/README.md): authoritative installation entrypoint.
-- [Install/update selector](https://github.com/bladnman/director_pattern/blob/main/pattern/INSTALL.md): select the actual package and its preservation protocol.
+- [Install/update selector](https://github.com/bladnman/director_pattern/blob/main/pattern/INSTALL.md): choose between a fresh install, an update and reviewed integration.
 - [Public rationale](https://github.com/bladnman/director_pattern/blob/main/development/RATIONALE.md): reasons and tradeoffs.
 
 Reading is not adoption. Install/update only on an authorized request. Resolve
-published main to an exact reviewed commit; the current package controls.
+published main to an exact reviewed commit; the package at that commit controls.

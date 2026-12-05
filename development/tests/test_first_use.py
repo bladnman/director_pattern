@@ -26,6 +26,27 @@ RECEIPT = '.director/receipts/RECEIPT_setup.json'
 JOURNAL = '.director/.first-use.json'
 NATIVE = {'kind': 'director-request-bundles',
           'helper': '.director/tools/requests.py', 'config': '.director/config.json'}
+# first_use.py requires a native project's own entrypoint at .director/tools/requests.py and its implementation at
+# .director/engine/tools/requests.py. The starter ships neither path, so the fixture builds both: the implementation
+# is the starter's request-bundle backend (see seed), and the entrypoint is this stand-in, which runs that
+# implementation against the directory above its own (the project's .director/).
+NATIVE_ENTRYPOINT = (
+    '#!/usr/bin/env python3\n'
+    '"""Fixture entrypoint: run the implementation under engine/tools against the enclosing store root."""\n'
+    'import importlib.util\n'
+    'from pathlib import Path\n'
+    'import sys\n'
+    '\n'
+    'sys.dont_write_bytecode = True\n'
+    '_ROOT = Path(__file__).resolve().parents[1]\n'
+    '_SPEC = importlib.util.spec_from_file_location("fixture_native_requests", _ROOT / "engine/tools/requests.py")\n'
+    '_MODULE = importlib.util.module_from_spec(_SPEC)\n'
+    '_SPEC.loader.exec_module(_MODULE)\n'
+    'globals().update({k: v for k, v in vars(_MODULE).items() if not k.startswith("_")})\n'
+    'if __name__ == "__main__":\n'
+    '    if "--team" not in sys.argv[1:]:\n'
+    '        sys.argv[1:1] = ["--team", str(_ROOT)]\n'
+    '    sys.exit(_MODULE.main())\n')
 VIDEO_GUARDS = ['.director/adapters/video.md', '.team/roles/director-startup.md',
                 '.director/PROJECT.md', '.director/TEMPLATE.md', '.team/TEAM.md',
                 'docs/DIRECTOR.md', 'docs/PROCESS.md', 'docs/CHANNEL.md']
@@ -35,7 +56,7 @@ VIDEO_PLACEHOLDERS = ['requests/.gitkeep', 'requests/archive/.gitkeep',
 STARTER = REPO / 'pattern/starter'
 # Current route: the standing Director block plus the project-owned section.
 HOOK = (STARTER / 'agents/block.md').read_text() + '\n' + (STARTER / 'agents/project-section.md').read_text()
-ROUTE_FILES = ['WORKER.md', 'OPERATIONS.md', 'startup_check.py', 'START.md', 'DIRECTOR.md', 'first_use.py', 'FIRST_USE.md',
+ROUTE_FILES = ['WORKER.md', 'OPERATIONS.md', 'startup_check.py', 'first_use.py', 'FIRST_USE.md',
                *('cards/' + p.name for p in sorted((PAYLOAD / 'cards').glob('*.md')))]
 # Earlier route, kept by a project that has not moved yet: exact revision 3.2 startup files.
 OLD = Path(__file__).resolve().parent / 'fixtures/starter_3_2'
@@ -115,8 +136,8 @@ class FirstUseTests(unittest.TestCase):
             self.write(project, '.gitignore', '/requests/\n/walks/\n/journal/\n'
                        '/.team/activity/\n/.team/improvements/\n/.team/config.json\n')
         else:
-            for name in ['tools/requests.py', 'engine/tools/requests.py']:
-                self.write(project, '.director/' + name, (REPO / 'pattern' / name).read_bytes())
+            self.write(project, '.director/tools/requests.py', NATIVE_ENTRYPOINT)
+            self.write(project, '.director/engine/tools/requests.py', (PAYLOAD / 'request_store.py').read_bytes())
         managed = {str(p.relative_to(project)): sha(p.read_bytes())
                    for p in project.rglob('*') if p.is_file() and p.name != 'notes.txt'}
         provenance = {

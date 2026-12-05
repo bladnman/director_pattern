@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install starter 3 beside ordinary project files. No network or implicit migration."""
+"""Install the starter beside ordinary project files. No network or implicit migration."""
 import argparse
 try:
     import fcntl

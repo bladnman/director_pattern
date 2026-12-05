@@ -9,8 +9,8 @@ Use [TOOLING.md](TOOLING.md) for the actual CLI and event payloads.
 ## Identity, source, and local material
 
 Initialize a new store before writing. The config separates its configuration
-schema from request-store schema/format and stable project identity. Legacy stable
-JSON stores are a different format; the helper does not silently convert them.
+schema from request-store schema/format and stable project identity. A populated
+store in any other format is rejected without conversion.
 Project ID + request ID identifies an outcome. A current path is a locator hint;
 use the helper's resolver after relocation rather than preserving stale paths.
 
@@ -64,16 +64,15 @@ and public release are distinct claims. Worker completion is a submission.
 
 ## Outcome ownership in the record
 
-Config schema 1 and request-store schema 2 already carry complete-outcome
-management; no helper command, status, or schema change exists for named roles,
-models, identities, or outcome owner phases. Map them onto existing validated fields:
+The record has no fields for roles, models or identities. Map them onto these
+fields:
 
 | Existing field or event | Use for a managed outcome |
 |---|---|
 | `owner` set by `plan` | Stable accountable outcome owner identity for the whole outcome, not each specialty or transient attempt. |
 | `acceptance` list | All known completion obligations and criteria, including release verification and follow-up. The evolving detailed approach belongs in outcome owner artifacts/activity. |
 | `dispatch` and `execution_receipt` | The outcome owner's actual execution handle and host receipt. Extra receipt keys carry selected role/reference package, requested and actual model/effort, and identity; acknowledgment only when actually received. |
-| `note` events and current activity | Assignment identities and actual handles, read acknowledgments, evaluations and rework, partial results, observed status and obligations/resume pointers. Preserve an existing roster/cursor when project policy requires it; do not create one for the flat starter. |
+| `note` events and current activity | Assignment identities and actual handles, read acknowledgments, evaluations and rework, partial results, observed status and obligations/resume pointers. |
 | `submit` → review | Integrated worker or scoped child Director submission for Project Director evaluation. The accountable owner retains the whole outcome while a submission waits. |
 | `accept` event `director`; stored `director_acceptance.director` | The Project Director evaluates the complete submission and makes the final acceptance decision. A worker or scoped child Director cannot self-accept for the Project Director. Required human gates and independent verification still apply; rework stays with the same outcome owner and outcome. |
 
@@ -147,7 +146,7 @@ canonical store across worktrees. Validation checks stored invariants and suppor
 relationship consistency; it does not prove that real-world evidence is true.
 
 Preserve the project's explicit privacy/version-control choice. Fresh installation config, sources, requests and receipts are Git-eligible by
-default, restoring clone/cloud continuity. Git eligibility does not commit/push
+default, so a clone can continue the work. Git eligibility does not commit/push
 anything. A public/unknown remote requires one factual warning and durable record
 of delivery; exact inputs pushed to public history remain readable after deletion.
 Preserve all explicit project privacy opt-outs, including parent ignore rules. A
@@ -163,8 +162,7 @@ The director queries real host handles through authorized tools and assigns work
 inspection of partial outputs. Unknown/old status is not termination; settle write
 ownership before overlapping replacement work. A file/status change starts no agent.
 
-Both tracked and lean retain compact activity and important decisions through the
-owner. These are recovery pointers, not another lifecycle authority or a live
+The owner keeps compact notes of activity and decisions. These are recovery pointers, not another lifecycle authority or a live
 watcher. The helper launches no agents, sends no messages, and schedules no wakeup.
 
 END RECORDS.md

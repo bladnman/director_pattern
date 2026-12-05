@@ -49,6 +49,17 @@ each card under 6,500 bytes, WORKER.md under 4,500 and the project-section templ
 under 3,000. These are our authoring budgets, checked here before we publish; never
 ship them as limits on a project's AGENTS.md, block or section.
 
+Installed and startup-route text states only the current rule. The prose under
+`pattern/starter` (the block, the payload's cards and manuals, and the READMEs),
+except MIGRATIONS.md, carries no dated supersessions, no "formerly", "no longer" or
+"legacy", no negations of things that were removed, and no revision changelog.
+Steps for moving an installation from an older revision go only in
+`pattern/starter/MIGRATIONS.md`, which is read only during an update. A sentence
+that carries a rule, gate or warning is not history: keep it, restated in the
+present tense. Removing what is only history changes no behavior and needs no
+design-intent disposition. Old layouts are not kept in the live tree; Git history
+is the archive.
+
 Retain exact source conversations and internal reference material privately,
 separate from public documentation. Preserve originals without rewriting them;
 record later steering as dated additions. Private evidence is not another live

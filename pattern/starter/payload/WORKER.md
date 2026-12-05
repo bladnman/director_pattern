@@ -1,9 +1,9 @@
 # Bounded worker
 
 Use the assigned fitting **emoji Name** in progress, returns and resumed work; the
-parent retains it in summaries. A one-sentence assignment establishes it; no roster
-or identity file is required. Avoid active/reporting collisions and reserved 🎬, 📋,
-❓ and 🖐️. Keep identity separate from the actual host handle and authority.
+parent retains it in summaries. A one-sentence assignment establishes it. Avoid
+active/reporting collisions and reserved 🎬, 📋, ❓ and 🖐️. Keep identity separate
+from the actual host handle and authority.
 
 An explicit bounded role assignment selects `worker` or `director`, its role files,
 task instructions, scope, authority, owner and return route; a plain brief is enough
@@ -17,7 +17,7 @@ and revision references, stable parent/local project/request and requirement IDs
 per-obligation results/evidence or pending reason, proportionate checks, gaps, actual handles/observations,
 pending approvals and next action to the same owner. A submission is not acceptance.
 Do not take the Director default, invent authority or perform external operations
-from a role label. No identity reservation or full role catalog is required.
+from a role label.
 End every return with this line:
 `Owner: a submission, not acceptance. Read .director/cards/supervision.md before accepting, unless you have read it since your latest summary.`
 

@@ -1,7 +1,7 @@
-# Runtime API — canonical request bundles, starter 3
+# Request store API
 
 Load this action guide before relevant state I/O, not at empty startup. One canonical
-store, no Recorder prerequisite. The owner supplies decisions; helpers validate
+store. The owner supplies decisions; helpers validate
 structure, revisions and recorded evidence, not caller permissions, human identity,
 real execution or truth. Existing trackers keep their actual verified adapter.
 Never initialize another store or migrate one merely to use these commands.
@@ -123,8 +123,8 @@ acceptance/unfinished commitment. A sent message never proves transfer or livene
 initiation/recovery. [OPERATIONS.md](OPERATIONS.md) specifies installation
 evidence and the check's structures; [cards/staffing.md](cards/staffing.md) covers
 role/display identity, staffing/effort/verification and role upkeep.
-[UPDATES.md](UPDATES.md) restores active-session daily discovery, project preferences
-and actual pinned safe updates. These action documents add no startup actors.
+[UPDATES.md](UPDATES.md) covers daily update discovery, preferences and pinned
+updates.
 
 After a store-replacement or configuration-fence rejection, reopen the current
 store; never retry through an old loaded instance. This also applies to init.

@@ -1,22 +1,32 @@
 # Director Pattern: for an agent
 
-Use the canonical GitHub [package selector](https://github.com/bladnman/director_pattern/blob/main/pattern/README.md)
-and [installation guide](https://github.com/bladnman/director_pattern/blob/main/pattern/INSTALL.md).
+The Director Pattern is installed from its canonical GitHub package. Start with the
+[package guide](https://github.com/bladnman/director_pattern/blob/main/pattern/README.md)
+and the [install and update selector](https://github.com/bladnman/director_pattern/blob/main/pattern/INSTALL.md).
 This website is a front door, not another installation contract. Reading it does
 not authorize installation, updates, publication or migration.
 
-The published release is [v1.1.0](https://github.com/bladnman/director_pattern/releases/tag/v1.1.0).
-Current `main` also offers an unreleased flat-starter source candidate. Select the
-actual package before copying files or applying its role and startup instructions:
+The pattern is the [starter](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/README.md).
+Its [manifest](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/manifest.json)
+lists the installed payload and states the current `starter_revision`. Decide which
+case the project is in before changing any file:
 
-- For a compatible new project, follow the [flat starter](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/README.md)
-  and its [manifest](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/manifest.json).
-- For a selected legacy v1 installation, follow [README-v1](https://github.com/bladnman/director_pattern/blob/main/pattern/README-v1.md),
-  [INSTALL-v1](https://github.com/bladnman/director_pattern/blob/main/pattern/INSTALL-v1.md)
-  and its [manifest](https://github.com/bladnman/director_pattern/blob/main/pattern/manifest.json).
-- For an existing installation or canonical tracker, inspect its actual format,
-  authority and adapters first. Follow the selector's preservation route; do not
-  replace it with a different package or create a second tracker.
+- **New project**, including one with ordinary notes and assets but no startup file
+  or tracker of its own: install with the starter's installer (next section).
+- **Installed starter** (the Director block in its AGENTS.md and a starter receipt
+  under `.director/`): update it from that project's own conversation under the
+  [update guide](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/payload/UPDATES.md).
+  An update is a reviewed operation, never a reinstall.
+- **Engine layout** (`.director/engine/` present): stop. A new starter revision is
+  not an update for it, so do not copy the starter payload over it or run the
+  installer; the [migration notes](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/MIGRATIONS.md)
+  entry "From the engine layout" says what to report to the owner, who decides any
+  move to the starter as a reviewed integration.
+- **Project with its own startup instructions or another tracker**: stop automatic
+  installation and prepare a reviewed integration with backups. The installer
+  refuses only the names listed in the next section and cannot detect any other
+  tracker, so check for one yourself. Existing trackers, project policy, private
+  data and local roles stay authoritative; do not create a second tracker.
 
 ## Install request
 
@@ -28,35 +38,61 @@ Install the Director Pattern in this project: https://director.metal-sole.com
 
 On that authorized request, continue directly with the canonical GitHub installation
 protocol linked above. Do not send the user back to this website to repeat the same
-request. Resolve published `main` to one exact reviewed commit and read the selected
-package at that revision. Copy only the manifest-selected payload.
+request. Resolve published `main` to one exact reviewed commit and read the package
+at that revision. Copy only the manifest-selected payload.
 
-Preserve existing instructions, local adaptations, authority, specialist guards,
-canonical trackers, unfinished work, exact sources and attachments. Follow the
-selected package's privacy/version-control rules and the project's explicit choices.
-Do not copy this website, maintainer material, repository metadata or private source
-archives into the installation. An installer follows its actual assignment; it
-need not already be a Director.
+From a checkout of that commit, plan first, then install:
 
-Use the selected package's role, startup, identity and recording instructions.
-Do not add another package's manager, Recorder, roster or backend requirements.
+```sh
+python3 pattern/starter/install.py plan --target /path/to/project
+python3 pattern/starter/install.py install --target /path/to/project
+```
+
+The installer needs Python 3.10 or later on macOS or Linux (checked on macOS) and
+uses only the standard library. It performs no network or package-manager operation, and it
+installs no service, daemon or scheduler. On an unsupported host it refuses with
+guidance. It writes a managed Director block and a project-owned settings section
+into the project's AGENTS.md, and the manifest's payload under `.director/`: the
+worker guide, seven action cards, the manuals, the request store and its helpers.
+It records what it installed in `.director/install.json`. An existing `.director`,
+`.producer`, `.program`, `.team`, `requests`, `AGENTS.md` or `CLAUDE.md` makes it
+refuse without writing. That is the reviewed-integration case above, never a reason
+to delete or rename the file. It refuses nothing else: for any other tracker, stop
+and integrate by review.
+
+Preserve existing instructions, local adaptations, authority, canonical trackers,
+unfinished work, exact sources and attachments. Follow the package's privacy and
+version-control rules and the project's explicit choices. Do not copy this website,
+maintainer material, repository metadata or private source archives into the
+installation. An installer follows its actual assignment; it need not already be a
+Director.
+
+After installation the project's rules are the installed block, its project section
+and the files under `.director/`; follow those, not this summary. The install
+receipt is a file check. It does not show that a new conversation follows the
+block; say so when reporting.
 
 ## Verify an installation
 
 ```text
-Verify the Director Pattern installation in this project. Check the loaded startup wiring, required files, configured mode, role index, Recorder route, and pinned source revision. Report any gaps and distinguish setup from current worker activity.
+Verify the Director Pattern installation in this project. Run the check command from the AGENTS.md project section and report its result. Check the Director block, the project section, the installed files and the recorded source revision. Report any gaps and distinguish setup from current worker activity.
 ```
 
-Follow the actual installed package's verification protocol and project guards.
-Check role-index and Recorder requirements only where that installation uses them;
-mark inapplicable checks as such rather than creating roles or reporting missing
-prerequisites. The website cannot inspect the project or certify its setup.
+Run the check command exactly as the AGENTS.md project section states it; on a
+fresh install it is `python3 .director/startup_check.py`. The check is local and
+read-only. It compares the Director block and the installed startup files with the
+baselines in the project's receipt and makes no network request. Report its
+`status`, its `gap` if it has one, its `director_block` value, and the source commit
+and `starter_revision` the receipt records. Handle a gap under the installed
+`.director/cards/badge.md`. Do not rewrite a receipt, pick a receipt by date, or
+create roles or files to make the check pass. The website cannot inspect the
+project or certify its setup.
 
 Report actual reads, tool calls and returned evidence. Distinguish file/config
 checks, fresh-host behavior, live execution, human acceptance and publication.
 Keep required but unrun checks pending. A stored status or an actor label proves
-neither execution nor accepted work. The checked 🎬 identity, actor labels and
-**📋 SitRep** duties follow the selected canonical contracts, not this summary.
+neither execution nor accepted work. The checked 🎬 marker, actor names and
+**📋 SitRep** follow the installed block and cards, not this summary.
 
 ## Update an existing installation
 
@@ -64,23 +100,37 @@ neither execution nor accepted work. The checked 🎬 identity, actor labels and
 Update the Director Pattern in this project from https://director.metal-sole.com
 ```
 
-Resolve the canonical source to an exact reviewed SHA and select the protocol for
-its actual installed package:
+This section is for an installed starter; for the engine layout, stop as the case
+list above says. Update an installation from its own project's conversation: its
+Director, or an agent it authorizes there, performs it. When no working Director exists there, an
+agent the user directs in that conversation does. Never patch another project's
+installation from outside.
 
-- [Flat-starter updates](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/payload/UPDATES.md).
-- [Legacy v1 updates](https://github.com/bladnman/director_pattern/blob/main/pattern/engine/references/UPDATES.md).
-- Unknown or conflicting formats: use the [installation selector](https://github.com/bladnman/director_pattern/blob/main/pattern/INSTALL.md)
-  for reviewed preservation before changing files.
+Follow the installed update pointer first: `.director/cards/update-check.md`, then
+all of `.director/UPDATES.md`. If that pointer is absent or unusable, resolve
+published `main` to one exact reviewed commit, fetch that revision into temporary
+staging and read its
+[update guide](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/payload/UPDATES.md)
+there. Either way, plan from the pinned revision's update guide and read its
+[migration notes](https://github.com/bladnman/director_pattern/blob/main/pattern/starter/MIGRATIONS.md).
+They hold the steps that depend on the revision the installation comes from; they
+are read only during an update and are never installed. For an unknown or
+conflicting format, use the
+[install and update selector](https://github.com/bladnman/director_pattern/blob/main/pattern/INSTALL.md)
+for reviewed preservation before changing files.
 
-Back up and verify changed files. Compare installed baseline, current adaptations
-and the pinned incoming revision. Preserve project authority, roles, adapters,
-native state, exact sources, identities, privacy and unfinished commitments.
-Use the selected protocol's affected checks and retain earlier evidence only where
-it still applies. Record a new accepted revision only after its required checks
-pass; partial or blocked work retains its actual gaps and prior accepted baseline.
+Back up and verify the files to be changed. Compare the installed baseline, the
+current local bytes and the pinned incoming revision. Only the manifest's payload
+and the marked Director block are managed. The project section, roles, adapters,
+records, exact sources, privacy choices and unfinished commitments stay
+project-owned. Record the new revision as adopted only after the checks the update
+guide selects pass; a partial or blocked update keeps its prior accepted revision
+and reports its actual gaps. An update to a published revision is finished when
+those checks pass and the check command reports `evidence_matched` with
+`director_block: unchanged`. Fresh host trials are not part of a project's update.
 
-Preserve daily discovery and notify/automatic/off preferences under that protocol.
-Automatic updates require the project's explicit standing authorization and the
-same safe comparison and verification. Do not reset throttles or invent a scheduler.
-Do not migrate trackers, switch modes or replace project identity as an update side
+Daily discovery and the notify, automatic and off preferences continue under that
+guide. Automatic updates require the project's explicit standing authorization and
+the same comparison and verification. Do not reset the check's throttle or invent a
+scheduler. Do not migrate trackers or replace project identity as an update side
 effect. Publication and deployment remain separate authorized operations.

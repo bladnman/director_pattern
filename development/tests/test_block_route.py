@@ -19,6 +19,9 @@ import unittest.mock
 ROOT = Path(__file__).resolve().parents[2]
 STARTER = ROOT / 'pattern/starter'
 PAYLOAD = STARTER / 'payload'
+MIGRATIONS = STARTER / 'MIGRATIONS.md'   # read from the pinned source during an update; never installed
+# The exact redirect stubs that revisions 3.3 through 3.15 installed as START.md and DIRECTOR.md (commit d6bf26c).
+STUBS = Path(__file__).resolve().parent / 'fixtures/redirect_stubs'
 OLD = Path(__file__).resolve().parent / 'fixtures/starter_3_2'
 OLD33 = Path(__file__).resolve().parent / 'fixtures/starter_3_3'
 spec = importlib.util.spec_from_file_location('block_route_installer', STARTER / 'install.py')
@@ -69,53 +72,6 @@ CLOCK_WORDS = re.compile(r'\b(timers?|clocks?|cadences?|intervals?|schedules?|sc
 NO_CLOCK_BLOCK = 'A quiet stretch needs no report, clock or timer.'
 NO_CLOCK_CARD = ('No clock runs: a quiet stretch, or a notification that changes nothing, needs no report, and no timer '
                  'or wait is set just to send one. A child Director reports these changes to its parent, not on a schedule.')
-
-# December 4, 2026: the legacy v1 text (engine DIRECTION, DIRECTOR and REQUEST_MANAGER, and README-v1) follows
-# revision 3.15. These are the sentences it carried for the clock until then, by the file that carried them.
-V1_REPORTING_FILES = ('engine/DIRECTION.md', 'engine/DIRECTOR.md', 'engine/REQUEST_MANAGER.md', 'README-v1.md')
-RETIRED_V1_CADENCE = {
-    'engine/DIRECTION.md': (
-        'introduces a periodic situation-report block',
-        'state it in the next SitRep',
-        'proactively give a consolidated report',
-        'about every five minutes',
-        "the project/user's agreed interval",
-        'The first report is due from actual dispatch',
-        'starts the next interval',
-        'reconcile the last labeled report time',
-        'if due or unknown',
-        'a fresh full interval',
-        'Keep this due time in the compact recovery state',
-        'resets the SitRep due time',
-        'needs no duplicate',
-        'between overviews',
-        'A stricter host progress cadence',
-        'at every host interval',
-        'Keep unchanged reports brief',
-    ),
-    'engine/DIRECTOR.md': (
-        'Proactively give a labeled **📋 SitRep**',
-        'about every five minutes',
-        'at the agreed interval',
-        'ordinary updates do not reset it',
-        'if overdue or timing is unknown',
-    ),
-    'engine/REQUEST_MANAGER.md': (
-        'Keep proactive **📋 SitRep** reporting',
-    ),
-    'README-v1.md': (
-        'Periodic supervision overviews',
-        'proactively give a labeled **📋 SitRep**',
-        'about every five minutes',
-        'at the user/project interval',
-        'Ordinary progress does not replace or reset that report',
-        'stricter host updates remain concise',
-        'sparse marker rules, timing, and',
-    ),
-}
-# The v1 sentences that say there is no clock; apart from them the four files name none.
-NO_CLOCK_V1 = ('A quiet stretch, or a notification that changes nothing, needs no report, clock or timer.',
-               'a quiet stretch needs no report, clock or timer.')
 
 
 def flat(text):
@@ -350,7 +306,7 @@ class BlockTextTests(unittest.TestCase):
     def test_standing_text_and_cards_name_no_model(self):
         names = re.compile(r'\b(opus|sonnet|haiku|fable|gemini|llama|mistral|gpt[-0-9a-z.]*|o[0-9](-mini)?|claude(?!\.md))\b', re.I)
         texts = {'block': self.block, 'project section': installer.PROJECT_SECTION}
-        for name in ['WORKER.md', 'START.md', 'DIRECTOR.md', 'OPERATIONS.md'] + ['cards/' + card + '.md' for card in CARDS]:
+        for name in ['WORKER.md', 'OPERATIONS.md'] + ['cards/' + card + '.md' for card in CARDS]:
             texts[name] = (PAYLOAD / name).read_text()
         for label, text in texts.items():
             with self.subTest(text=label):
@@ -376,26 +332,21 @@ class CardAndManualTests(unittest.TestCase):
                 self.assertTrue(raw.endswith('\n') and not raw.endswith('\n\n'))
                 self.assertEqual(raw.count('END cards/'), 1)
 
-    def test_manuals_and_stubs_end_with_their_end_line(self):
-        for name in MANUALS + ['START.md', 'DIRECTOR.md']:
+    def test_manuals_end_with_their_end_line(self):
+        for name in MANUALS:
             with self.subTest(manual=name):
                 raw = (PAYLOAD / name).read_text()
                 self.assertEqual(raw.splitlines()[-1], 'END ' + name)
                 self.assertEqual(raw.splitlines()[-2], '')
                 self.assertEqual(raw.count('\nEND ' + name + '\n'), 1)
 
-    def test_start_and_director_are_redirect_stubs_without_rules(self):
+    def test_the_starter_ships_no_start_or_director_file(self):
+        # Revision 3.16: the two rule-free redirect stubs are gone from the payload and the manifest.
+        manifest = json.loads((STARTER / 'manifest.json').read_text())
         for name in ('START.md', 'DIRECTOR.md'):
-            with self.subTest(stub=name):
-                raw = (PAYLOAD / name).read_text()
-                self.assertTrue(raw.startswith('<!-- director-redirect-stub -->\n# Moved: '))
-                self.assertLess(len(raw.encode()), 1000)
-                text = flat(raw)
-                self.assertIn('This file is no longer a startup read and carries no instructions of its own.', text)
-                self.assertIn('the block between the `<!-- director-starter:2 -->` markers in this project\'s AGENTS.md', text)
-                self.assertIn("If that block itself tells you to read this file, this project's update is unfinished.", text)
-                self.assertIn('[UPDATES.md](UPDATES.md), "Move to the AGENTS.md block"', text)
-        self.assertIn('a worker reads [WORKER.md](WORKER.md)', flat((PAYLOAD / 'START.md').read_text()))
+            with self.subTest(name=name):
+                self.assertFalse((PAYLOAD / name).exists())
+                self.assertNotIn(name, manifest['payload'])
 
     def test_worker_manual_carries_read_rules_assignment_resolution_and_the_return_line(self):
         worker = flat((PAYLOAD / 'WORKER.md').read_text())
@@ -424,7 +375,7 @@ class CardAndManualTests(unittest.TestCase):
         self.assertIn('Looking up knowledge for a task is for every role; recording corrections, closing outcomes and looking back on the work are Director work.', knowledge)
         self.assertLess(knowledge.index("Load the project's required canonical I/O instructions before querying knowledge"),
                         knowledge.index('page `canonical_learning.py selectors`'))
-        self.assertIn('Preserve established caller/role IDs and optional aliases during refactors', knowledge)
+        self.assertNotIn('Preserve established caller/role IDs', knowledge)
         self.assertIn('Keep established role IDs and aliases resolving through a rename or retirement, so older assignments recover.', staffing)
         for phrase in ('Narrow validated state operations are ordinary Director duties',
                        'Judge recommendations on merit, not on work already started',
@@ -445,7 +396,8 @@ class CardAndManualTests(unittest.TestCase):
             self.assertIn('"' + gap + '"', (PAYLOAD / 'requests.py').read_text())
             self.assertIn('`' + gap + '`', requests)
         self.assertIn("read its selection and authority part (applicability, assignment role, owner, authority and route limits, shared guards, and its exact task/action trigger map), so a limit stated only there reaches your choice", staffing)
-        self.assertIn("its one-time move to the AGENTS.md block is not", staffing)
+        self.assertIn("An ordinary compatible update under `UPDATES.md` is one such case.", staffing)
+        self.assertNotIn("one-time move", staffing)
         self.assertIn("An unqualified mandatory reference in a role or task file remains mandatory.", flat((PAYLOAD / 'WORKER.md').read_text()))
         self.assertIn("role's selection/authority guards", flat((PAYLOAD / 'WORKER.md').read_text()))
         # The badge card describes the block route: no startup-read chain, no old file pointers.
@@ -474,23 +426,21 @@ class CardAndManualTests(unittest.TestCase):
                        "Never patch another installation's files from outside.",
                        "the startup check's `update_check` value is `due` or `unknown` (and on a later turn in a long session once `next_check_at` or 24 hours passes), run the check once before replying—**including on a greeting or discussion**—so the first reply of the day can include any update notice right away.",
                        "passing the `--receipt` path from the project section's `Update check` line, or when none is listed, the `--receipt` path from its `Check command` line",
-                       "You are this project's Project Director. The user asks: update director pattern.",
-                       'The one-time move to the AGENTS.md block is never started unattended: ask the owner first.'):
+                       "You are this project's Project Director. The user asks: update director pattern."):
             self.assertIn(phrase, updates)
+        self.assertNotIn('one-time move', updates)
+        self.assertIn('Automatic update mode never starts it unattended', flat(MIGRATIONS.read_text()))
 
     def test_update_card_repeats_the_exact_notify_sentence(self):
-        # Drift guard: the card, both UPDATES guides, README-v1, and update_check.format_notice agree on the notice.
+        # Drift guard: the card, the UPDATES guide and update_check.format_notice agree on the notice.
         recorded = '**Director Pattern <new> is available (you have <current>). Say "update director pattern" to update.**'
         unrecorded = '**Director Pattern <new> is available (current version unrecorded). Say "update director pattern" to update.**'
-        for path in (PAYLOAD / 'cards/update-check.md', PAYLOAD / 'UPDATES.md',
-                     ROOT / 'pattern/engine/references/UPDATES.md', ROOT / 'pattern/README-v1.md'):
+        for path in (PAYLOAD / 'cards/update-check.md', PAYLOAD / 'UPDATES.md'):
             text = flat(path.read_text())
             self.assertIn(recorded, text, path.name)
-            if path.name == 'README-v1.md':
-                self.assertIn('(current version unrecorded)', text)
-            else:
-                self.assertIn(unrecorded, text, path.name)
+            self.assertNotIn('current version unrecorded', text, path.name)
             self.assertNotIn('A new Director Pattern is available', text, path.name)
+        self.assertIn(unrecorded, flat(MIGRATIONS.read_text()))
         spec = importlib.util.spec_from_file_location('block_route_update_check', PAYLOAD / 'update_check.py')
         updater = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(updater)
@@ -509,9 +459,8 @@ class CardAndManualTests(unittest.TestCase):
                 text = path.read_text()
                 self.assertNotIn('#staffing-and-maintained-roles', text)
                 self.assertNotIn('#continuity-and-privacy', text)
-                if path.name not in ('START.md', 'DIRECTOR.md', 'UPDATES.md', 'OPERATIONS.md'):
-                    self.assertNotIn('START.md', text)
-                    self.assertNotIn('DIRECTOR.md', text)
+                self.assertNotIn('START.md', text)
+                self.assertNotIn('DIRECTOR.md', text)
                 for link in re.findall(r'\]\(([^)#]+)(?:#[^)]*)?\)', text):
                     if '://' not in link:
                         self.assertTrue((path.parent / link).exists(), link)
@@ -592,27 +541,30 @@ class FieldReportNovember13Tests(unittest.TestCase):
     def test_update_guide_updates_an_installed_block_without_touching_the_section(self):
         updates = flat((PAYLOAD / 'UPDATES.md').read_text())
         self.assertEqual(updates.count('### Update an installed block'), 1)
-        self.assertLess(updates.index('### Move to the AGENTS.md block'), updates.index('### Update an installed block'))
+        self.assertNotIn('Move to the AGENTS.md block', updates)
         section = updates[updates.index('### Update an installed block'):updates.index('Inspect helper/config/store schema compatibility')]
         for phrase in (
-            'An installation already on the block (its block names `.director/WORKER.md`) takes a later block change as part of its ordinary reviewed update',
+            'A block change arrives as part of an ordinary reviewed update',
             'replace everything from the opening marker line through the closing marker line with the incoming `pattern/starter/agents/block.md`, byte for byte',
             'puts its two marker lines in place of the incoming block\'s first and last lines and keeps the text between them byte for byte',
             'Leave all other text untouched, including the `director-project` section, except the `--receipt` paths that step 3 changes.',
-            "first move the project's own wording from it into the project section, as in the move above, then measure as in the move's step 5; never drop it",
+            "first move the project's own wording from it into the project section or the surrounding project text, and report anything whose place is unclear; never drop it",
+            "measure the result with `context_check.py` against the host's instruction cap",
             'from its opening marker line through its closing marker line and newline, the project\'s own marker lines included',
             "Change the `--receipt` path in the project section's check command, and in its update-check command if it states one, to the new receipt.",
             # Revision 3.10: a user's update finishes on its quick checks; no pending fresh host trials.
-            'The check reads this receipt, so as in the move it is written before the check of step 4; if that check fails, fix the cause or restore the backup, and do not report the update finished.',
+            'The check reads its baselines from this receipt, so it is written before the check of step 4. If that check fails, fix the cause or restore the backup, record what happened, and do not report the update finished.',
             'When it passes, with the checks the table below selects, the block update is finished; no fresh host trial is required.',
+            'may keep the instructions it loaded at its start, so the new block applies from the next new conversation.',
             'It must report `evidence_matched` and `director_block: unchanged`.',
         ):
             self.assertIn(phrase, section)
-        self.assertIn('follow "Move to the AGENTS.md block" below, or "Update an installed block" once that move is done', updates)
+        self.assertIn('For the standing Director block, follow "Update an installed block" below', updates)
         # The move's step 3 says the same about custom markers, matching what the check hashes.
         self.assertIn("puts its two marker lines in place of the incoming block's first and last lines, around the same incoming "
                       "text; the block's own marker lines are not kept inside them, because the check accepts exactly one marker pair.",
-                      updates)
+                      flat(MIGRATIONS.read_text()))
+        self.assertIn('the check accepts exactly one marker pair', section)
 
 
 class ParallelActorsNovember14Tests(unittest.TestCase):
@@ -809,15 +761,6 @@ class RoleDefaultNovember15Tests(unittest.TestCase):
         self.assertEqual(self.gate.count('General host instructions'), 1)
         self.assertNotIn('General host instructions are no opt-out', self.block)
 
-    def test_starter_readme_says_the_default_is_the_director_and_every_brief_names_the_worker(self):
-        readme = flat((STARTER / 'README.md').read_text())
-        para = readme[readme.index('Revision 3.8'):readme.index('Revision 3.9')]
-        self.assertIn("this project's Director", para)
-        for phrase in ('even one expected to report back',
-                       'A brief that leaves out the role now starts a Director, so name every worker.'):
-            self.assertEqual(para.count(phrase), 1, phrase)
-        self.assertNotIn('even if it is to report back', readme)
-
     def test_the_old_started_to_report_back_means_worker_wording_is_gone_everywhere_it_shipped(self):
         # Known-bad 3.7 forms: a worker by how it was started, not by being named.
         old = ('spawned by another agent to do a task',
@@ -893,18 +836,6 @@ class HelpersAreDirectorsNovember15Tests(unittest.TestCase):
         self.assertNotIn('Tell every worker to read `.director/WORKER.md`.', staffing)
         self.assertNotIn('Tell every worker it is one and to read', staffing)
 
-    def test_starter_readme_3_9_paragraph_puts_the_duty_on_the_agent_that_starts_a_session(self):
-        readme = flat((STARTER / 'README.md').read_text())
-        # The (now N) marker moves with each revision; UserUpdatesFinishOnChecksNovember15Tests pins the current one.
-        para = readme[readme.index('Revision 3.9'):readme.index('Revision 3.10')]
-        for phrase in ("puts that duty on the agent that starts a session.",
-                       "has every brief tell each worker it is one",
-                       "any agent a Director starts unnamed, even a host helper whose type the host defines, counts as a Director under the block, though it may not act as one.",
-                       "The staffing card's Role line says the same holds for helpers and lookups."):
-            self.assertEqual(para.count(phrase), 1, phrase)
-        self.assertNotIn('host defines, is a Director', para)
-        self.assertNotIn('name each worker one', para)
-
     def test_the_cut_default_sentence_stays_out_and_the_role_bullets_keep_its_meaning(self):
         # Known-bad: the removed sentence back in the shipped block (3.8 and earlier carried it).
         self.assertNotIn(self.DEFAULT, self.block)
@@ -943,21 +874,25 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
         for phrase in (
             'Updating to a published revision is finished when the checks this guide selects pass: the files compare cleanly, adaptations are preserved, '
             'the focused checks the table names pass, and the check command reports `evidence_matched` with `director_block: unchanged`.',
-            'That holds for the move to the AGENTS.md block too.',
         ):
             self.assertEqual(self.trials.count(phrase), 1, phrase)
-        self.assertLess(self.trials.index('is finished when'), self.trials.index('That holds for the move'))
+        # The move from before 3.3 says the same where it is written, in the migration notes.
+        self.assertEqual(flat(MIGRATIONS.read_text()).count('the move is finished; no fresh host trial is required'), 1)
 
     def test_the_do_not_list_the_old_receipts_and_the_one_time_offer(self):
         for phrase in (
             'Do not record fresh host trials as pending, hold the update open for them, or end the report with a question about them.',
-            'A receipt from an earlier update that lists such trials as pending needs nothing more: leave it as written and do not carry those entries forward.',
             'You may mention once, as a plain statement rather than a question, that a fresh session can be opened to watch its first reply and a worker start; '
             'run one only when the user asks, and record what it showed.',
             "An unpublished or local candidate revision is not one the maintainers have released, so their trials have not covered it; say so in the report.",
             'A startup defect the update finds is still handled as above;',
         ):
             self.assertEqual(self.trials.count(phrase), 1, phrase)
+        # The earlier receipts are a migration note, read only during an update.
+        self.assertEqual(flat(MIGRATIONS.read_text()).count(
+            'A receipt from an earlier update that lists fresh host trials as pending needs nothing more: leave it as written '
+            'and do not carry those entries forward.'), 1)
+        self.assertNotIn('A receipt from an earlier update', self.updates)
         # The do-not sentence comes before the offer, so the offer never reads as a requirement.
         self.assertLess(self.trials.index('Do not record fresh host trials as pending'), self.trials.index('You may mention once'))
 
@@ -973,9 +908,10 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
         self.assertFalse(re.findall(r'adopted until', lowered))
 
     def test_move_and_block_update_say_no_fresh_host_trial_is_required(self):
-        move = self.updates[self.updates.index('### Move to the AGENTS.md block'):self.updates.index('### Update an installed block')]
-        self.assertEqual(move.count('When it passes, with the checks the table below selects and the independent review below, the move is finished; '
-                                    'no fresh host trial is required (see "Fresh host trials" below). The block is the published text byte for byte, '
+        notes = flat(MIGRATIONS.read_text())
+        move = notes[notes.index('## From before 3.3: move to the AGENTS.md block'):notes.index('## From before 3.10')]
+        self.assertEqual(move.count("When it passes, with the checks UPDATES' table selects and its independent review, the move is finished; "
+                                    'no fresh host trial is required (UPDATES, "Fresh host trials"). The block is the published text byte for byte, '
                                     'and the check shows it is in place, unchanged, in the file this project\'s check reads; '
                                     "the table's trace covers how the host loads that file."), 1)
         self.assertIn('A conversation already running, including this one and the subagents it starts, may keep the instructions it loaded '
@@ -995,18 +931,11 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
         self.assertEqual(self.updates.count('a fresh host trial, pending or not, never holds it'), 1)
         self.assertNotIn('pending behavioral trials', self.updates.lower())
 
-    def test_starter_readme_3_10_paragraph_says_people_update_to_get_the_latest_version(self):
+    def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn('(now 3.15)', readme)
-        para = readme[readme.index('Revision 3.10'):readme.index('Revision 3.11')]
-        for phrase in ('says that people update to get the latest version, not to test the pattern.',
-                       "A project's update to a published revision is finished when its quick checks pass:",
-                       'and the check reports `evidence_matched` with the block unchanged.',
-                       'That includes the one-time move to the AGENTS.md block.',
-                       'Fresh-session trials test the pattern\'s own text, so its maintainers run them on published revisions in their own installation;',
-                       'but never holds an update open for it.',
-                       'Backups, comparison, migrations, conflicts, authority and the independent review stay as they were.'):
-            self.assertEqual(para.count(phrase), 1, phrase)
+        self.assertIn("The manifest's `starter_revision` (now 3.16)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.16')
+        self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
 class EventDrivenReportingDecember3Tests(unittest.TestCase):
@@ -1116,29 +1045,9 @@ class EventDrivenReportingDecember3Tests(unittest.TestCase):
         self.assertIn('write the update receipt', updates)
         self.assertIn('under `.director/receipts/`', updates)
 
-    def test_starter_readme_3_15_paragraph_and_summary_say_the_clock_is_retired(self):
+    def test_starter_readme_summary_says_the_clock_is_retired(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.15)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.15')
-        para = readme[readme.index('Revision 3.15'):readme.index('## Install beside ordinary notes and assets')]
-        for phrase in (
-            'Revision 3.15 retires the five-minute 📋 SitRep clock.',
-            'While delegated work is out, the Director tells the user when something changes (a return evaluated, a '
-            'blocker, a decision needed, a finish) and answers status when asked, so the user need not ask what happened;',
-            'a quiet stretch needs no report, and no timer is set to send one.',
-            'A child Director reports to its parent.',
-            'The 📋 SitRep heading and suggested shape stay for a fuller status report.',
-            # The supersession is stated, so the 3.4 bullet above it reads as history.
-            'This replaces duty 6 in the block, the SitRep clause of Recovery step 4, the last-SitRep-time item in '
-            "Summaries and the cadence and timer paragraphs of the supervision card, including revision 3.4's "
-            'quiet-stretch rule.',
-            'The supervision card also notes that resuming a worker suits rework of its own result, while an unrelated '
-            'addition usually goes to a fresh worker with a small brief.',
-            "The update guide says where the project's source pointer lives and that update history stays in the receipts.",
-        ):
-            self.assertEqual(para.count(phrase), 1, phrase)
-        self.assertLess(readme.index('A quiet stretch with work out does not pause the SitRep cadence.'),
-                        readme.index('Revision 3.15'))
+        self.assertNotIn('Revision 3.15', readme)
         # The description of an installed starter says the same, and no longer promises a timed report.
         self.assertIn('While delegated work is held, the Director tells the user when something changes and answers '
                       'status when asked, with **📋 SitRep** as the heading for a fuller status report; no clock, timer '
@@ -1153,107 +1062,6 @@ class EventDrivenReportingDecember3Tests(unittest.TestCase):
         # supervision card so the revision's own oracle fails if a later edit of this wording overruns either.
         self.assertLessEqual(len((STARTER / 'agents/block.md').read_bytes()), 10000)
         self.assertLess(len((PAYLOAD / 'cards/supervision.md').read_bytes()), 6500)
-
-
-class LegacyV1EventDrivenReportingDecember4Tests(unittest.TestCase):
-    """December 4, 2026: the legacy v1 text follows revision 3.15. Engine DIRECTION, DIRECTOR and REQUEST_MANAGER
-    and README-v1 drop the five-minute 📋 SitRep interval and its due time; DIRECTION states the event-driven rule
-    and the other three point to it or repeat it briefly. Static text only: none of this shows that a v1 Director
-    or Request Manager reports a change unasked or stays quiet through a quiet stretch."""
-
-    def setUp(self):
-        self.raw = {name: (ROOT / 'pattern' / name).read_text() for name in V1_REPORTING_FILES}
-        self.v1 = {name: flat(text) for name, text in self.raw.items()}
-
-    def reporting_passage(self, name):
-        """The part of a v1 file that carries the reporting rule: DIRECTION's "Recover and supervise held work"
-        section, and in the other three files the one paragraph that names the 📋 SitRep."""
-        raw = self.raw[name]
-        if name == 'engine/DIRECTION.md':
-            start = raw.index('\n### Recover and supervise held work\n')
-            return flat(raw[start:raw.index('\n## ', start + 1)])
-        paragraphs = [para for para in re.split(r'\n\s*\n', raw) if '📋 SitRep' in para]
-        self.assertEqual(len(paragraphs), 1, name)
-        return flat(paragraphs[0])
-
-    @staticmethod
-    def without_no_clock(text):
-        for sentence in NO_CLOCK_V1:
-            text = text.replace(sentence, '')
-        return text
-
-    def test_v1_files_carry_none_of_the_retired_cadence_sentences(self):
-        self.assertEqual(set(RETIRED_V1_CADENCE), set(V1_REPORTING_FILES))
-        retired_v1 = sorted({phrase for phrases in RETIRED_V1_CADENCE.values() for phrase in phrases})
-        # Each retired sentence is gone from all four files, not only the one that carried it, and so is the
-        # starter's retired wording (RETIRED_CADENCE), so neither text can be pasted back into the other.
-        for name, text in self.v1.items():
-            for retired in retired_v1 + list(RETIRED_CADENCE):
-                with self.subTest(file=name, retired=retired):
-                    self.assertNotIn(retired, text)
-
-    def test_v1_files_name_no_clock_apart_from_the_sentences_that_say_there_is_none(self):
-        # Scoped to each file's reporting passage, so unrelated text elsewhere in these files (the daily update
-        # check in DIRECTOR.md, for one) may use "due", "schedule" or "minutes" without failing here. The
-        # retired-sentence test above stays whole-file.
-        passages = {name: self.reporting_passage(name) for name in V1_REPORTING_FILES}
-        for name, passage in passages.items():
-            with self.subTest(file=name):
-                self.assertIsNone(CLOCK_WORDS.search(self.without_no_clock(passage)))
-                # No report is "due" in the reporting passage.
-                self.assertNotRegex(passage, r'\bdue\b')
-        # The three passages that state the rule each say once that there is no clock; REQUEST_MANAGER defers to
-        # DIRECTION and names none.
-        self.assertEqual(passages['engine/DIRECTION.md'].count(NO_CLOCK_V1[0]), 1)
-        for name in ('engine/DIRECTOR.md', 'README-v1.md'):
-            self.assertEqual(passages[name].count(NO_CLOCK_V1[1]), 1, name)
-        self.assertNotIn('clock', passages['engine/REQUEST_MANAGER.md'])
-        # Known-bad: the detector catches the retired v1 wording. Every file's retired sentences trip it, taken
-        # together and with the no-clock sentences removed the same way.
-        for name, phrases in RETIRED_V1_CADENCE.items():
-            old = self.without_no_clock(' '.join(phrases))
-            with self.subTest(known_bad=name):
-                self.assertIsNotNone(CLOCK_WORDS.search(old))
-        self.assertRegex(' '.join(RETIRED_V1_CADENCE['engine/DIRECTION.md']), r'\bdue\b')
-
-    def test_v1_direction_states_the_event_driven_reporting_rule(self):
-        direction = self.v1['engine/DIRECTION.md']
-        section = self.reporting_passage('engine/DIRECTION.md')
-        for phrase in (
-            # Tell the user when something changes, unasked; a Request Manager tells the Director it reports to.
-            'While delegated work is outstanding, tell the user (a Request Manager: the Director it reports to) when '
-            'something changes, without waiting to be asked: a return evaluated, a blocker, a decision or action '
-            'needed from them, a finish.',
-            'Answer status when asked.',
-            NO_CLOCK_V1[0],
-            # The SitRep is a shape for several streams or a status question, and still covers every held stream.
-            'One change takes ordinary prose. When several streams moved, or the user asks where things stand, a '
-            'consolidated report labeled **📋 SitRep** helps.',
-            "Cover all held streams, including quiet or stalled work and returned work awaiting evaluation, with "
-            "owners and the director's next action.",
-            # Resume: where each stream stands, with nothing computed as due.
-            'On resume or after interruption with work outstanding, say where each stream stands.',
-            'Do not add a full block to every reply, return, or status change.',
-        ):
-            self.assertEqual(section.count(phrase), 1, phrase)
-        # 📋 stays reserved for the report heading, no longer called periodic.
-        self.assertEqual(direction.count('`📋` introduces a situation-report block with the exact heading '
-                                         '**📋 SitRep**.'), 1)
-
-    def test_v1_director_request_manager_and_readme_follow_direction(self):
-        self.assertEqual(self.v1['engine/DIRECTOR.md'].count(
-            'Tell the user when something changes, without waiting to be asked, and answer status when asked; a quiet '
-            'stretch needs no report, clock or timer. A labeled **📋 SitRep** helps when several streams moved or the '
-            'user asks where things stand. On resume say where each stream stands.'), 1)
-        self.assertEqual(self.v1['engine/REQUEST_MANAGER.md'].count(
-            "Follow DIRECTION for reporting changes, the labeled **📋 SitRep** and the host's continuation limits."), 1)
-        readme = self.v1['README-v1.md']
-        self.assertEqual(readme.count(
-            'While delegated work is outstanding, tell the user when something changes, without waiting to be asked, '
-            'and answer status when asked; a quiet stretch needs no report, clock or timer. When several streams moved '
-            'or the user asks where things stand, a supervision overview uses **📋 SitRep** so it is easy to scan or '
-            'skip, covering all held streams, owners, and next actions.'), 1)
-        self.assertIn('sparse marker rules, reporting, and continuing supervision requirements', readme)
 
 
 class InstallAndUpdateTests(unittest.TestCase):
@@ -1286,7 +1094,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.15')
+        self.assertEqual(receipt['starter_revision'], '3.16')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -1402,7 +1210,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertEqual(self.run_json(self.home / 'startup_check.py')['status'], 'evidence_matched')
 
     def move_to_block(self, through=7):
-        """The file operations of UPDATES.md, "Move to the AGENTS.md block", steps 1 to 6."""
+        """The file operations of MIGRATIONS.md, "From before 3.3: move to the AGENTS.md block", steps 1 to 6."""
         manifest = json.loads((STARTER / 'manifest.json').read_text())
         backup = self.home / 'backups/20261111-move'                       # step 1
         backup.mkdir(parents=True)
@@ -1414,6 +1222,8 @@ class InstallAndUpdateTests(unittest.TestCase):
             target = self.home / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes((PAYLOAD / name).read_bytes())
+        for name in ('START.md', 'DIRECTOR.md'):                           # step 2: not part of the installation
+            (self.home / name).unlink()
         if through < 3:
             return
         agents = self.project / 'AGENTS.md'                                # step 3
@@ -1443,6 +1253,8 @@ class InstallAndUpdateTests(unittest.TestCase):
         for name in ('knowledge', 'requests', 'staffing', 'supervision'):
             (self.home / 'cards' / (name + '.md')).write_bytes((OLD33 / (name + '.md')).read_bytes())
         (self.home / 'UPDATES.md').write_bytes((OLD33 / 'UPDATES.md').read_bytes())
+        for name in ('START.md', 'DIRECTOR.md'):
+            (self.home / name).write_bytes((STUBS / name).read_bytes())
         block = (OLD33 / 'block.md').read_text()
         if custom:
             block = block.replace('<!-- director-starter:2 -->', self.CUSTOM[0]).replace('<!-- /director-starter:2 -->', self.CUSTOM[1])
@@ -1470,16 +1282,21 @@ class InstallAndUpdateTests(unittest.TestCase):
         return self.run_json(self.project / command[0], *command[1:], ok=ok)
 
     def update_block(self):
-        """The file operations of UPDATES.md, "Update an installed block", steps 1 to 3."""
+        """The file operations of UPDATES.md, "Update an installed block", steps 1 to 3, and of the MIGRATIONS.md
+        entry that removes the two redirect stubs."""
         manifest = json.loads((STARTER / 'manifest.json').read_text())
         agents = self.project / 'AGENTS.md'
         backup = self.home / 'backups/20261113-block'                      # step 1
-        for name in ['AGENTS.md', '.director/receipts/update-3.3.json'] + ['.director/' + p for p in manifest['payload']]:
+        for name in (['AGENTS.md', '.director/receipts/update-3.3.json', '.director/START.md', '.director/DIRECTOR.md']
+                     + ['.director/' + p for p in manifest['payload']]):
             target = backup / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(self.project / name, target)
         for name in manifest['payload']:
             (self.home / name).write_bytes((PAYLOAD / name).read_bytes())
+        for name in ('START.md', 'DIRECTOR.md'):                           # migration entry: delete the stubs
+            self.assertEqual((self.home / name).read_bytes(), (STUBS / name).read_bytes())   # still the installed stub
+            (self.home / name).unlink()
         text = agents.read_text()                                          # step 2
         lines = text.splitlines(keepends=True)
         first = next(i for i, line in enumerate(lines) if line.startswith(('<!-- director-starter:2 -->', self.CUSTOM[0])))
@@ -1585,8 +1402,8 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
 
     def test_a_3_2_installation_that_moves_to_the_block_carries_no_sitrep_cadence(self):
-        # The 3.2 route kept the clock in DIRECTOR.md. After the move that file is a redirect stub, and no
-        # installed startup text, guide or card carries the retired wording; the local backup keeps the old bytes.
+        # The 3.2 route kept the clock in DIRECTOR.md. The move deletes that file, and no installed startup
+        # text, guide or card carries the retired wording; the local backup keeps the old bytes.
         self.build_3_2()
         self.assertIn('about every five minutes from actual dispatch (or the agreed interval)',
                       flat((self.home / 'DIRECTOR.md').read_text()))
@@ -1596,8 +1413,10 @@ class InstallAndUpdateTests(unittest.TestCase):
             name = path.relative_to(self.home).as_posix()
             if not name.startswith(('backups/', 'roles/', 'requests/', 'sources/')):
                 installed['.director/' + name] = flat(path.read_text())
-        for name in ('.director/DIRECTOR.md', '.director/cards/supervision.md', '.director/OPERATIONS.md', '.director/WORKER.md'):
+        for name in ('.director/cards/supervision.md', '.director/OPERATIONS.md', '.director/WORKER.md'):
             self.assertIn(name, installed)
+        for name in ('.director/START.md', '.director/DIRECTOR.md'):
+            self.assertNotIn(name, installed)
         for name, text in installed.items():
             for retired in RETIRED_CADENCE:
                 with self.subTest(file=name, retired=retired):
@@ -1644,7 +1463,8 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.move_to_block(through=2)
         result = self.run_json(self.home / 'startup_check.py', ok=False)
         self.assertEqual(result['status'], 'blocked')
-        self.assertIn('redirect stub', result['gap'])
+        self.assertIn('marked block still routes to .director/START.md, which this revision does not ship', result['gap'])
+        self.assertIn('unfinished update', result['gap'])
         # Restoring the verified backup returns the working 3.2 route.
         backup = self.home / 'backups/20261111-move'
         for path in backup.rglob('*'):
@@ -1653,10 +1473,14 @@ class InstallAndUpdateTests(unittest.TestCase):
         shutil.rmtree(self.home / 'cards')
         self.assertEqual(self.run_json(self.home / 'startup_check.py')['status'], 'evidence_matched')
 
-    def test_update_guide_documents_the_move(self):
+    def test_migration_notes_document_the_move(self):
+        # The move from before 3.3 is a step that depends on the revision an installation comes from, so it lives
+        # in the migration notes, read from the pinned source during an update, and not in the installed guide.
         updates = flat((PAYLOAD / 'UPDATES.md').read_text())
-        for phrase in ('### Move to the AGENTS.md block',
-                       "From starter revision 3.3 the Director's standing rules are the marked block in AGENTS.md itself, with a project-owned section directly below it.",
+        notes = flat(MIGRATIONS.read_text())
+        move = notes[notes.index('## From before 3.3: move to the AGENTS.md block'):notes.index('## From before 3.10')]
+        for phrase in ('An installation whose marked block still says to read `.director/START.md` makes this move once, as part of its ordinary reviewed update.',
+                       "the Director's standing rules are the marked block in AGENTS.md itself, with a project-owned section directly below it",
                        "with the incoming block, byte for byte, from the pinned revision's `pattern/starter/agents/block.md`",
                        "The block's text is managed: do not edit it.",
                        "Move a project's own wording from inside the old block into the project section or the surrounding project text",
@@ -1666,22 +1490,75 @@ class InstallAndUpdateTests(unittest.TestCase):
                        '`director_block_sha256`, the SHA-256 of the block from its opening marker line through its closing marker line and newline',
                        'It must report `evidence_matched`, `startup_hook.target` ending in `WORKER.md` and `director_block: unchanged`.',
                        'finish the move or restore the backup; do not leave it mixed',
-                       'and OPERATIONS.md loses its staffing and privacy sections to the cards, only after any local addition to those files or sections is moved',
+                       'Delete `.director/START.md` and `.director/DIRECTOR.md`, and let OPERATIONS.md lose its staffing and privacy sections to the cards, only after any local addition to those files or sections is moved',
                        'name that index in the section instead of copying it; never keep two role tables',
                        "Each row's Limits (or the index entry) must carry every assignment-affecting guard",
-                       'The check reads this receipt, so it is written before the check of step 7; only here and in a later block update does a receipt precede a required check. If step 7 then fails, fix the cause or restore the backup, record what happened, and do not report the move finished.',
+                       'The check reads its baselines from this receipt, so it is written before the check of step 7. If step 7 then fails, fix the cause or restore the backup, record what happened, and do not report the move finished.',
                        'This move is strong-tier work at high effort, with the required independent review; it is not a lighter-tier case.',
                        'Automatic update mode never starts it unattended',
-                       "and not the one-time move to the AGENTS.md block, which needs the owner's explicit go-ahead",
-                       'the move to the AGENTS.md block and a later block update, whose receipt the check reads, so it is written just before that check runs',
                        # Revision 3.5: the project owns AGENTS.md; size never blocks the move or the check.
                        'The project owns AGENTS.md: no size limit applies to it, to the block as it stands there or to the project section, and none blocks the update.',
                        'If the whole instruction file would pass the host\'s cap, report what would be cut and let the owner choose;',
-                       'An edited block, an empty project section or one without a check command, and a changed stub each block the check.'):
+                       'An edited block, an empty project section or one without a check command, and a START.md or DIRECTOR.md left beside the block with its earlier text each block the check.'):
+            self.assertIn(phrase, move)
+        # The installed guide keeps the general rules the move relied on, and names no earlier revision's route.
+        for phrase in ("and not a migration entry that asks for the owner's go-ahead",
+                       'Write the update receipt under `.director/receipts/` only after every other check required for this update succeeds.',
+                       'So when the update changed the block or a file the check hashes (WORKER.md, OPERATIONS.md, startup_check.py or a card), write the receipt and point `--receipt` at it just before that command runs, and run it last;',
+                       'A managed file the incoming manifest does not list stays in place unless a pinned migration entry says to remove it',
+                       'Read `pattern/starter/MIGRATIONS.md` from the same pinned incoming source before comparing or applying files.'):
             self.assertIn(phrase, updates)
         self.assertTrue((STARTER / 'agents/block.md').is_file() and (STARTER / 'agents/project-section.md').is_file())
         for stale in ('over-cap', 'stay within', 'must stay within 8,000', '24 KiB'):
             self.assertNotIn(stale, updates)
+            self.assertNotIn(stale, notes)
+
+    def test_migration_notes_remove_the_two_redirect_stubs(self):
+        # Revision 3.16 ships no START.md or DIRECTOR.md. An installation from 3.3 through 3.15 deletes its stubs
+        # under this entry; the check passes with them present or gone (test_startup_check).
+        notes = flat(MIGRATIONS.read_text())
+        entry = notes[notes.index('## From before 3.16: remove START.md and DIRECTOR.md'):]
+        for phrase in ('Search project-owned text',
+                       "Remove a `--guard` argument that names either file from the project section's check command",
+                       'After the payload is replaced, so that the incoming checker is in place',
+                       'back up and delete each of the two files that is still the installed stub, byte for byte',
+                       'A file with any other bytes holds project text: first move that text to a project-owned file the project section lists; never drop it',
+                       'Automatic mode deletes a stub only when nothing project-owned still points at it',
+                       "Leave both files out of the new receipt's managed baselines.",
+                       'write that receipt and point `--receipt` at it before the check command runs',
+                       'It passes with an unchanged stub still present or with both files gone, and blocks on a START.md or DIRECTOR.md beside the block with any other bytes'):
+            self.assertIn(phrase, entry)
+        # The digests the entry names are those of the shipped stubs, and the order is repoint, delete, record, verify.
+        for name in ('START.md', 'DIRECTOR.md'):
+            self.assertIn('`' + sha((STUBS / name).read_bytes()) + '` for ' + name, entry)
+        order = [entry.index(step) for step in ('**Repoint.**', '**Delete.**', '**Record.**', '**Verify.**')]
+        self.assertEqual(order, sorted(order))
+
+    def test_migration_notes_stop_an_engine_layout_project(self):
+        # A project on the engine layout is told of each starter revision by its own update check, and this
+        # revision ships no engine files. The notes and the install guides say it is not an update.
+        notes = flat(MIGRATIONS.read_text())
+        entry = notes[notes.index('## From the engine layout (`.director/engine/` present)'):notes.index('## From before 3.1')]
+        for phrase in ('taking one is not an update',
+                       'Do not lay the starter payload over it, run the starter installer (it refuses a project that has `.director`) or apply the other entries here.',
+                       'Automatic mode never starts this move.',
+                       "the last ones are in the source repository's Git history at commit `d6bf26c`",
+                       'Moving to the starter is a reviewed integration under [INSTALL](../INSTALL.md)',
+                       'the owner decides it',
+                       '"stop checking for updates"; that saves **off** for this installation'):
+            self.assertIn(phrase, entry)
+        install = flat((ROOT / 'pattern/INSTALL.md').read_text())
+        for phrase in ('For a project on the **engine layout** (`.director/engine/` present), a new starter revision is not an update. Stop: do not copy the starter payload over it.',
+                       'The installer refuses, and writes nothing, when the target already holds any of `.director`, `.producer`, `.team`, `.program`, `requests`, `AGENTS.md` or `CLAUDE.md`.',
+                       'for any other tracker or startup instructions the project keeps: stop and integrate by review'):
+            self.assertIn(phrase, install)
+        # The guide names exactly the names the installer refuses.
+        for name in installer.GUARDS:
+            self.assertIn('`' + name + '`', install)
+        self.assertIn('Do not copy the starter over a project on the engine layout (`.director/engine/` present) or over a mature template',
+                      flat((ROOT / 'pattern/README.md').read_text()))
+        self.assertIn('A new starter revision is not an update for such a project: do not copy the starter over it.',
+                      flat((ROOT / 'README.md').read_text()))
 
 
 class UpdateDiscoveryRevision313Tests(unittest.TestCase):
@@ -1693,7 +1570,6 @@ class UpdateDiscoveryRevision313Tests(unittest.TestCase):
         self.block = flat(installer.BLOCK)
         self.card = flat((PAYLOAD / 'cards/update-check.md').read_text())
         self.updates = flat((PAYLOAD / 'UPDATES.md').read_text())
-        self.engine_updates = flat((ROOT / 'pattern/engine/references/UPDATES.md').read_text())
         self.readme = flat((STARTER / 'README.md').read_text())
 
     def test_block_check_paragraph_and_table_route_first_turn_and_24h_checks(self):
@@ -1720,30 +1596,25 @@ class UpdateDiscoveryRevision313Tests(unittest.TestCase):
             self.assertEqual(self.card.lower().count(phrase.lower()), 1, phrase)
 
     def test_updates_guides_and_starter_readme_pin_3_13_discovery_and_metadata_contract(self):
-        for guide in (self.updates, self.engine_updates):
-            for phrase in (
-                'https://director.metal-sole.com/version.json',
-                'https://github.com/bladnman/director_pattern/info/refs?service=git-upload-pack',
-                'https://raw.githubusercontent.com/bladnman/director_pattern/<upstream_sha>/pattern/starter/manifest.json',
-                'zero `api.github.com` calls',
-                '`site/`-only and `development/`-only commits on `main` leave `starter_revision` unchanged and report `current`, staying quiet.',
-                'alerts with `(current version unrecorded)` until the next update records it.',
-                '`integration.technical_receipt` or matching `install.json`',
-                '`metadata_source` (`cloudflare`, `github-git`, or `github-raw`)',
-            ):
-                self.assertIn(phrase, guide, phrase)
+        for phrase in (
+            'https://director.metal-sole.com/version.json',
+            'https://github.com/bladnman/director_pattern/info/refs?service=git-upload-pack',
+            'https://raw.githubusercontent.com/bladnman/director_pattern/<upstream_sha>/pattern/starter/manifest.json',
+            'zero `api.github.com` calls',
+            '`site/`-only and `development/`-only commits on `main` leave `starter_revision` unchanged and report `current`, staying quiet.',
+            '`integration.technical_receipt` or matching `install.json`',
+            '`metadata_source` (`cloudflare`, `github-git`, or `github-raw`)',
+        ):
+            self.assertIn(phrase, self.updates, phrase)
         self.assertIn("Pass the `--receipt` path from the project section's `Update check` line, or when none is listed, the `--receipt` path from its `Check command` line",
                       self.updates)
         self.assertIn('never select or guess a receipt by filename, timestamp, or directory order', self.updates)
-        self.assertIn("Supply PROJECT's **exact authoritative receipt pointer**", self.engine_updates)
         self.assertIn('runs a tiny metadata check on the first turn of an active session when due or unknown (including greetings and discussion) and once 24 hours pass in a long session',
                       self.updates)
-        self.assertIn('Revision 3.13 moves daily update discovery off GitHub\'s rate-limited API and runs a due or unknown check before the first reply, including on a greeting or discussion.',
-                      self.readme)
+        self.assertIn('any newer commit on `main` raises it until an update records the revision', flat(MIGRATIONS.read_text()))
 
     def test_stale_3_12_discovery_and_github_api_strings_are_absent_from_shipped_files(self):
-        texts = [STARTER / 'agents/block.md', STARTER / 'README.md', ROOT / 'pattern/README.md',
-                 ROOT / 'pattern/README-v1.md', ROOT / 'pattern/engine/references/UPDATES.md']
+        texts = [STARTER / 'agents/block.md', STARTER / 'README.md', ROOT / 'pattern/README.md']
         texts += sorted(PAYLOAD.glob('*.md')) + sorted((PAYLOAD / 'cards').glob('*.md'))
         stale = (
             'https://api.github.com',

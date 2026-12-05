@@ -1,10 +1,15 @@
 # Whole-result judgment scenarios
 
 November 4, 2026. **Behavioral cases designed; no automatic behavioral pass.**
-The owning routes are the flat [Director](../../../pattern/starter/payload/DIRECTOR.md),
+The owning routes are the flat [Director](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md),
 [operations](../../../pattern/starter/payload/OPERATIONS.md), legacy
-[direction](../../../pattern/engine/DIRECTION.md), and
-[assignment](../../../pattern/engine/ASSIGNMENT.md).
+[direction](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md), and
+[assignment](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md).
+
+*December 4, 2026 addition:* starter revision 3.16 removed the starter's DIRECTOR.md
+stub and the engine files linked above ([R8](../../RATIONALE.md#r8--separate-the-installed-method-from-its-workshop), December 4); those links point at
+commit `d6bf26c`. The starter's owning text is the Director block (duty 7: judge
+each return against the whole intended result) and `cards/supervision.md`.
 
 [cases.json](cases.json) contains constructed task inputs, not private source text,
 production telemetry or a reproduction of a real application. Give a subject only

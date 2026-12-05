@@ -1,7 +1,6 @@
 # Bounded learning over the canonical tracker
 
-This is deferred action guidance, not every worker's startup. No second ledger,
-state.json, learning actor or background service is installed. The actual owner
+This is deferred action guidance, not every worker's startup. The actual owner
 captures meaningful evidence alongside ordinary result/checkpoint recording.
 The helper validates the existing bundle sources/histories internally; bounded
 returned context does not imply constant I/O or free model/time cost.
@@ -45,9 +44,8 @@ python3 .director/canonical_learning.py select --data-file matching.json
 python3 .director/canonical_learning.py append --data-file event.json
 ```
 
-Defaults resolve the installed `.director/` and exact `request_store.py`; mature
-adapters must supply their own verified `--store`/`--helper`, not reuse this format
-on a predecessor. Queries are objects with optional `request_id`, `offset`, `limit`
+Defaults resolve the installed `.director/` and exact `request_store.py`; a project
+with its own tracker supplies its own verified `--store`/`--helper`. Queries are objects with optional `request_id`, `offset`, `limit`
 (default5,max20), `max_bytes` (default12000,max32000) and `at_snapshot`. Read `total`,
 `next_offset` and snapshot, continue all relevant pages; changed snapshots reject.
 `selectors` returns current IDs/scopes only; optional path discovers overlapping
@@ -55,7 +53,7 @@ ancestor/descendant scopes. Map natural work to existing canonical task/audience
 vocabulary, then `select` with exact `task`, actual affected `path`, and `audience`.
 A guessed zero exact-tag match is not proof no semantically relevant rule exists.
 Queries `reviews` and `decisions` recover durable output; `proposals` defaults to
-undecided plus quarantined legacy proposals needing classification (optional
+undecided plus proposals needing classification (optional
 `include_decided`). No history is startup. Internal scans grow.
 
 Every append is `{request_id, expected_revision, entry}`. Generate the entry `id`
@@ -95,19 +93,19 @@ proposal/decision fields are `proposal_kind`, `classification_required` and
 `implementation_required`. Acceptance cannot expand authority, create a department
 or implement a file change.
 
-Keep proposals without a nested kind unchanged and visible as
-`proposal_kind:unclassified`, `classification_required:true`. Never select them as
-knowledge, even if previously accepted; new acceptance requires a supported kind.
-Do not infer a type from wording or edit old notes. Preserve identical replay.
-Classification support or a new typed review needs a separate scoped owner decision;
-until then, retain the classification gap rather than inventing a rule or completed change.
+A proposal returned as `proposal_kind:unclassified`, `classification_required:true`
+has no nested kind. Leave its note unchanged and visible. Never select it as
+knowledge, even when a decision accepted it; a new acceptance requires a supported
+kind. Do not infer a kind from wording or edit the note. Classifying it, or a new
+typed review, needs a separate scoped owner decision; until then, retain the
+classification gap rather than inventing a rule or completed change.
 An explicit user rule applies now; record `rule` for its already authorized durable
 scope without waiting for review. On later matching work load all applicable
 accepted entries and their provenance before acting, then check actual uptake.
 Retire stale knowledge explicitly; never erase evidence or broaden audience/tasks.
 
 Incremental reviews do not connect every past batch into global trends. Targeted
-historical research/optional Architect may be justified by real evidence; it costs
+historical research may be justified by real evidence; it costs
 execution and context. Pending capture, saved proposal, owner acceptance, updated
 routing and demonstrated later use are distinct states, never automatic learning.
 

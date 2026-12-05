@@ -54,65 +54,197 @@ test('copyable requests agree between the human page and agent guide', async () 
   for (const [, anchor] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${anchor}"`), anchor);
 });
 
+const publicText = name => readFile(new URL(`../public/${name}`, import.meta.url), 'utf8');
+const repoText = path => readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
+const blob = 'https://github.com/bladnman/director_pattern/blob/main/';
+
 test('the public front door exposes an agent guide that proceeds to canonical GitHub installation', async () => {
-  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
-  const guide = await readFile(new URL('../public/install.md', import.meta.url), 'utf8');
+  const html = await publicText('index.html');
+  const guide = await publicText('install.md');
   assert.match(html, /<nav[^>]*>[\s\S]*href="\/install\.md">For an agent<\/a>[\s\S]*<\/nav>/);
   assert.match(guide, /canonical GitHub installation\s+protocol linked above/);
   assert.match(guide, /Do not send the user back to this website to repeat the same\s+request/);
-  assert.ok(guide.includes('https://github.com/bladnman/director_pattern/blob/main/pattern/INSTALL.md'));
-  assert.ok(guide.includes('https://github.com/bladnman/director_pattern/blob/main/pattern/engine/references/UPDATES.md'));
+  for (const path of ['pattern/README.md', 'pattern/INSTALL.md', 'pattern/starter/payload/UPDATES.md', 'pattern/starter/MIGRATIONS.md']) assert.ok(guide.includes(blob + path), path);
   assert.match(guide, /exact reviewed commit/);
   assert.match(guide, /Copy only the manifest-selected payload/);
+  assert.ok(html.includes(`href="${blob}pattern/starter/payload/UPDATES.md">Read the update guide`));
 });
 
-test('the four sparse markers and exact report label agree with the source contract, and the page states no report clock', async () => {
-  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
-  const guide = await readFile(new URL('../public/install.md', import.meta.url), 'utf8');
-  const contract = await readFile(new URL('../../pattern/engine/DIRECTION.md', import.meta.url), 'utf8');
+test('the four sparse markers and exact report label agree with the starter block and cards, and the page states no report clock', async () => {
+  const html = await publicText('index.html');
+  const guide = await publicText('install.md');
+  const block = await repoText('pattern/starter/agents/block.md');
+  const supervision = await repoText('pattern/starter/payload/cards/supervision.md');
+  const badge = await repoText('pattern/starter/payload/cards/badge.md');
   assert.deepEqual([...html.matchAll(/<dt>([^<]+)<\/dt>/g)].map(match => match[1]), ['❓', '🖐️', '🎬', '📋']);
+  for (const marker of ['❓', '🖐️', '🎬']) assert.ok(block.includes(marker), marker);
   assert.match(html, /<h4 class="sitrep-heading">📋 SitRep<\/h4>/);
   assert.match(html, /report when something changes, without being asked/);
   assert.match(html, /No clock runs: a quiet stretch needs no report/);
   assert.doesNotMatch(html, /five[ -]minutes?|periodic|interval|overdue|cadence/i);
-  for (const document of [html, guide, contract]) {
+  for (const document of [html, guide, supervision]) {
     assert.ok(document.includes('📋 SitRep'));
     assert.doesNotMatch(document, /\bSitrep\b/);
   }
-  assert.match(guide, /SitRep\*\* duties follow the selected canonical contracts/);
-  assert.match(contract, /A checked Director keeps its required `🎬` response prefix/);
+  assert.match(guide, /SitRep\*\* follow the installed block and cards/);
+  assert.match(block, /tell the user \(a child Director: your parent\) when something changes/);
+  assert.match(block, /A quiet stretch needs no report, clock or timer/);
+  assert.match(supervision, /Tell them when something changes/);
+  assert.match(supervision, /No\s+clock runs: a quiet stretch/);
+  assert.match(supervision, /a labeled \*\*📋 SitRep\*\* helps; reserve 📋 for that heading/);
+  assert.match(badge, /prefix every user-facing reply with 🎬/);
+  assert.match(html, /The checked Project Director keeps its 🎬 reply prefix/);
 });
 
-test('legacy human narrative retains its contract while agent discovery selects the actual package', async () => {
-  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
-  const guide = await readFile(new URL('../public/install.md', import.meta.url), 'utf8');
-  const llms = await readFile(new URL('../public/llms.txt', import.meta.url), 'utf8');
-  const contract = await readFile(new URL('../../pattern/engine/DIRECTION.md', import.meta.url), 'utf8');
-  assert.match(html, /Request\s+Manager/);
-  assert.match(contract, /Request Manager/);
-  assert.match(contract, /Keep one accountable whole-outcome owner through usable delivery/);
-  assert.match(contract, /Specialist\s+stewardship[^.]*does not itself force another manager/);
-  assert.match(guide, /unreleased flat-starter source candidate/);
-  assert.match(guide, /selected legacy v1 installation/);
-  assert.match(guide, /Do not add another package's manager, Recorder, roster or backend requirements/);
-  assert.match(guide, /mark inapplicable checks as such rather than creating roles or reporting missing\s+prerequisites/);
-  assert.doesNotMatch(guide, /entrusts each complete outcome\s+to one Request Manager|a Small recorder checks actual wiring/);
-  assert.match(llms, /Select the actual package/);
-  assert.doesNotMatch(llms, /One Request\s+Manager owns each/);
-  assert.match(html, /Managers and other actors use an assigned name[^.]*never the badge/);
-  assert.match(html, /<p class="status-limit">[^<]*project Director role[^<]*managers or workers[^<]*<\/p>/);
-});
+test('the human page and agent guide tell the current starter story, checked against the starter files', async () => {
+  const html = await publicText('index.html');
+  const guide = await publicText('install.md');
+  const llms = await publicText('llms.txt');
+  const block = await repoText('pattern/starter/agents/block.md');
+  const section = await repoText('pattern/starter/agents/project-section.md');
+  const supervision = await repoText('pattern/starter/payload/cards/supervision.md');
+  const badge = await repoText('pattern/starter/payload/cards/badge.md');
+  const updates = await repoText('pattern/starter/payload/UPDATES.md');
+  const starterReadme = await repoText('pattern/starter/README.md');
+  const packageReadme = await repoText('pattern/README.md');
+  const installer = await repoText('pattern/starter/install.py');
+  const manifest = JSON.parse(await repoText('pattern/starter/manifest.json'));
 
-test('agent installation and update pointers resolve to actual canonical package files', async () => {
-  for (const name of ['install.md', 'llms.txt']) {
-    const document = await readFile(new URL(`../public/${name}`, import.meta.url), 'utf8');
-    const paths = [...document.matchAll(/https:\/\/github\.com\/bladnman\/director_pattern\/blob\/main\/([^\s)#]+)/g)].map(match => match[1]);
-    assert.ok(paths.includes('pattern/INSTALL.md'), name);
-    for (const path of paths) assert.ok((await readFile(new URL(`../../${path}`, import.meta.url))).length > 0, path);
-    assert.doesNotMatch(document, /pattern\/references\/UPDATES\.md/);
+  // The Director routes work to workers and judges returns: page claims and their source lines.
+  assert.match(html, /<strong>Workers<\/strong>/);
+  assert.match(html, /<strong>Request store<\/strong>/);
+  assert.match(html, /routes the detailed work to workers/);
+  assert.match(block, /You own the conversation, the intended result and acceptance/);
+  assert.match(block, /You route; workers execute/);
+  assert.match(block, /Capture each actionable request and later addition exactly before dependent work/);
+  assert.match(block, /Judge each return against the whole intended result, not the part that passed/);
+  assert.match(block, /Keep the user's request open until each obligation is reconciled with their exact words/);
+  assert.match(html, /What a worker returns is a submission to review, not automatic acceptance/);
+  // The behaviour disclaimer sits beside the first claim, in the hero, ahead of the later sections.
+  assert.match(html, /<p class="hero-detail">[^<]*These are the rules the pattern gives your agent; how an agent on your host follows them is a separate thing to check\.<\/p>/);
+  assert.ok(html.indexOf('how an agent on your host follows them') < html.indexOf('id="how-it-works"'));
+  assert.match(supervision, /A worker's return is a submission, not acceptance/);
+
+  // The block in AGENTS.md, the project section, the cards and the store.
+  const cards = manifest.payload.filter(name => name.startsWith('cards/'));
+  assert.equal(cards.length, 7);
+  for (const name of manifest.payload) assert.ok((await readFile(new URL(`../../pattern/starter/payload/${name}`, import.meta.url))).length > 0, name);
+  for (const document of [html, guide]) {
+    assert.match(document, /seven action cards/);
+    assert.match(document, /AGENTS\.md/);
+    assert.match(document, /Python 3\.10 or later on macOS or Linux \(checked on macOS\)/);
   }
-  const guide = await readFile(new URL('../public/install.md', import.meta.url), 'utf8');
-  for (const path of ['pattern/starter/manifest.json', 'pattern/manifest.json', 'pattern/starter/payload/UPDATES.md', 'pattern/engine/references/UPDATES.md']) assert.ok(guide.includes(path), path);
+  assert.match(starterReadme, /current executed checks are\s+macOS/);
+  assert.match(starterReadme, /Python3\.10\+ on POSIX with stdlib `fcntl` \(macOS\/Linux\)/);
+  assert.match(starterReadme, /No package manager, network, service, daemon or scheduler is installed/);
+  assert.match(packageReadme, /The installer writes two things into the project's AGENTS\.md/);
+  for (const command of ['python3 pattern/starter/install.py plan --target /path/to/project', 'python3 pattern/starter/install.py install --target /path/to/project']) {
+    assert.ok(guide.includes(`\n${command}\n`), command);
+    assert.ok(packageReadme.includes(`\n${command}\n`), command);
+  }
+  const guards = installer.match(/^GUARDS = \(([^)]*)\)$/m)[1].split(',').map(value => value.trim().replace(/"/g, ''));
+  assert.deepEqual([...guards].sort(), ['.director', '.producer', '.program', '.team', 'AGENTS.md', 'CLAUDE.md', 'requests']);
+  // The page and the guide name exactly the names install.py refuses, and send any other tracker to review.
+  const pageRefusal = html.match(/The installer refuses and writes nothing if (.*?) In that case, or if the project keeps any other tracker, your agent stops and prepares a reviewed integration/);
+  assert.ok(pageRefusal, 'page refusal sentence');
+  assert.deepEqual([...pageRefusal[1].matchAll(/<code>([^<]+)<\/code>/g)].map(match => match[1]).sort(), [...guards].sort());
+  const guideRefusal = guide.match(/An existing ([^]*?) makes it\s+refuse without writing\./);
+  assert.ok(guideRefusal, 'guide refusal sentence');
+  assert.deepEqual([...guideRefusal[1].matchAll(/`([^`]+)`/g)].map(match => match[1]).sort(), [...guards].sort());
+  assert.match(guide, /It refuses nothing else: for any other tracker, stop\s+and integrate by review/);
+  assert.match(guide, /refuses only the names listed in the next section and cannot detect any other\s+tracker/);
+  for (const document of [html, guide]) assert.doesNotMatch(document, /its own tracker, the installer refuses|The installer\s+refuses these cases/);
+  assert.match(installer, /conflicts = \[name for name in GUARDS/);
+
+  // The guide's cases follow pattern/INSTALL.md: installed starter, engine-layout stop, reviewed integration.
+  const selector = await repoText('pattern/INSTALL.md');
+  const migrations = await repoText('pattern/starter/MIGRATIONS.md');
+  for (const document of [guide, selector]) {
+    assert.match(document, /An update is a reviewed\s+operation, never a reinstall/);
+    assert.match(document, /`\.director\/engine\/` present/);
+    assert.match(document, /"From the engine layout"/);
+    assert.doesNotMatch(document, /The installer refuses an existing\s+installation/);
+  }
+  assert.match(guide, /\*\*Installed starter\*\* \(the Director block in its AGENTS\.md and a starter receipt\s+under `\.director\/`\)/);
+  assert.match(selector, /\*\*installed starter\*\* \(the Director block in its AGENTS\.md\s+and a starter receipt under `\.director\/`\)/);
+  assert.match(guide, /\*\*Engine layout\*\* \(`\.director\/engine\/` present\): stop\. A new starter revision is\s+not an update for it, so do not copy the starter payload over it or run the\s+installer/);
+  assert.match(selector, /a new starter\s+revision is not an update\. Stop: do not copy the starter payload over it/);
+  assert.match(migrations, /^## From the engine layout \(`\.director\/engine\/` present\)$/m);
+  assert.match(migrations, /\*\*Stop\.\*\* Do not lay the starter payload over it, run the starter installer/);
+  assert.match(guide, /This section is for an installed starter; for the engine layout, stop as the case\s+list above says/);
+  assert.match(starterReadme, /The executable installer provisions tracked mode only/);
+  assert.doesNotMatch(html, /\blean\b/i);
+
+  // Every installed path the guide names is in the manifest payload or written by the installer.
+  const installed = [...guide.matchAll(/`\.director\/([^`]+)`/g)].map(match => match[1]).filter(Boolean);
+  assert.ok(installed.includes('UPDATES.md') && installed.includes('cards/update-check.md') && installed.includes('cards/badge.md'));
+  for (const name of installed) {
+    if (name === 'engine/') assert.ok(!manifest.payload.some(file => file.startsWith('engine')), 'the starter installs no engine directory');
+    else assert.ok(manifest.payload.includes(name) || name === 'install.json', name);
+  }
+  assert.ok(guide.includes('`python3 .director/startup_check.py`') && section.includes('`python3 .director/startup_check.py`'));
+  assert.match(starterReadme, /writes `\.director\/install\.json`/);
+
+  // Roles and the marker.
+  assert.ok(section.includes('`general-worker`') && section.includes('`sub-director` (scoped child Director)'));
+  assert.match(html, /a general worker, and a scoped child Director/);
+  assert.match(block, /Worker: only if this project's Director, the user or an explicit assignment names you one/);
+  assert.match(block, /Otherwise you are the Project Director/);
+  assert.match(block, /role names grant nothing/);
+  assert.match(html, /The marker is not for workers or scoped child Directors; they use an assigned emoji name/);
+  assert.match(badge, /Workers and scoped child Directors run no check[^.]*never show or inherit 🎬/);
+  assert.match(html, /<p class="status-limit">[^<]*Project Director role[^<]*It does not certify behavior or tell you whether workers are currently running\.<\/p>/);
+  assert.match(badge, /🎬 claims three things and nothing more/);
+
+  // Updates: the daily check, the three preferences, and no fresh trials in a project's update.
+  assert.match(html, /checks at most once a day/);
+  assert.match(updates, /at most once per\s+rolling 24 hours/);
+  for (const phrase of ['update director pattern', 'always update director pattern']) {
+    assert.ok(html.includes(`“${phrase}”`), phrase);
+    assert.ok(updates.includes(phrase), phrase);
+  }
+  assert.match(updates, /No source code is fetched or executed/);
+  assert.match(updates, /They are not part of a project's update/);
+  assert.match(guide, /Fresh host trials are not part of a project's update/);
+  assert.doesNotMatch(html, /fresh-agent trials|full startup audit/i);
+  assert.match(guide, /Do not rewrite a receipt, pick a receipt by date, or\s+create roles or files to make the check pass/);
+  assert.match(llms, /choose between a fresh install, an update and reviewed integration/);
+  assert.match(packageReadme, /choose between a fresh install, an update and\s+reviewed integration/);
+});
+
+test('no public file links or teaches a retired layout (the guide only tells an engine-layout project to stop), and the page hard-codes no revision number', async () => {
+  const manifest = JSON.parse(await repoText('pattern/starter/manifest.json'));
+  const starterReadme = await repoText('pattern/starter/README.md');
+  for (const name of ['index.html', 'install.md', 'llms.txt', '404.html']) {
+    const document = await publicText(name);
+    assert.doesNotMatch(document, /Request\s+Manager|Recorder|(?<!package[- ])\bmanagers?\b|specialists?|\bv1\b|v\d+\.\d+\.\d+|README-v1|INSTALL-v1|pattern\/engine|pattern\/manifest\.json|\blegacy\b|flat[- ]starter|source candidate|releases\/tag/i, name);
+  }
+  for (const name of ['index.html', 'llms.txt', '404.html']) assert.doesNotMatch(await publicText(name), /engine/i, name);
+  assert.doesNotMatch((await publicText('install.md')).replace(/`\.director\/engine\/`|[Ee]ngine layout/g, ''), /engine/i);
+  const html = await publicText('index.html');
+  const [, badgeLine] = html.match(/<p class="candidate">(.*?)<\/p>/);
+  assert.equal(badgeLine, `<a href="${blob}pattern/starter/README.md">Current version on GitHub</a> · Evolving in public`);
+  assert.doesNotMatch(badgeLine, /\d/);
+  assert.match(String(manifest.starter_revision), /^\d+\.\d+$/);
+  assert.ok(starterReadme.includes(`\`starter_revision\` (now ${manifest.starter_revision})`));
+});
+
+test('every repository link on the page, the guide and llms.txt resolves to a file in the canonical package', async () => {
+  for (const name of ['index.html', 'install.md', 'llms.txt']) {
+    const document = await publicText(name);
+    const links = [...document.matchAll(/https:\/\/github\.com\/bladnman\/director_pattern[^\s)"<]*/g)].map(match => match[0]);
+    assert.ok(links.length > 0, name);
+    for (const link of links) {
+      if (link === 'https://github.com/bladnman/director_pattern') continue;
+      assert.ok(link.startsWith(blob), `${name}: ${link}`);
+      const path = link.slice(blob.length).split('#')[0];
+      assert.ok((await readFile(new URL(`../../${path}`, import.meta.url))).length > 0, `${name}: ${path}`);
+    }
+    if (name !== 'index.html') assert.ok(links.includes(blob + 'pattern/INSTALL.md'), name);
+  }
+  const guide = await publicText('install.md');
+  for (const path of ['pattern/README.md', 'pattern/INSTALL.md', 'pattern/starter/README.md', 'pattern/starter/manifest.json', 'pattern/starter/payload/UPDATES.md', 'pattern/starter/MIGRATIONS.md']) assert.ok(guide.includes(blob + path), path);
+  assert.ok((await repoText('pattern/starter/install.py')).length > 0);
 });
 
 test('production output contains only reviewed public assets, not installation/private state', async () => {
@@ -123,6 +255,7 @@ test('production output contains only reviewed public assets, not installation/p
     const value = await readFile(new URL(`../dist/${name}`, import.meta.url), 'utf8');
     assert.doesNotMatch(value, /\/Users\/|\.reference\/|setup-receipt|source-bundles|BEGIN (?:RSA |OPENSSH )?PRIVATE KEY/);
   }
-  const manifest = JSON.parse(await readFile(new URL('../../pattern/manifest.json', import.meta.url), 'utf8'));
-  assert.ok([...manifest.base_files, ...manifest.tracked_files].every(file => !file.startsWith('site/')));
+  const manifest = JSON.parse(await repoText('pattern/starter/manifest.json'));
+  assert.ok(manifest.payload.length > 0);
+  assert.ok(manifest.payload.every(file => !file.startsWith('site/') && !file.includes('..') && !names.includes(file)));
 });

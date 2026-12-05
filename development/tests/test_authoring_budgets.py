@@ -3,6 +3,7 @@
 AGENTS.md, "Maintaining this repository": before publishing a starter revision, keep the
 shipped `agents/block.md` as small as it can be, near 8,000 bytes, with past 10,000 as the alarm;
 each card under 6,500, WORKER.md under 4,500 and the project-section template under 3,000.
+The same section says the starter's prose states only the current rule; a short marker list checks that.
 These are our authoring budgets, checked here before we publish; the pattern never ships
 them as limits on a project's AGENTS.md, block or section (R10, November 14, 2026). For the
 block, near 8,000 is a target this test cannot judge; it fails only past the 10,000 alarm
@@ -53,6 +54,20 @@ def shipped_sizes():
 
 def over_budget(sizes):
     return sorted(name for name, (size, budget) in sizes.items() if size > budget)
+
+
+# Words that mark history in installed prose (AGENTS.md, "Installed and startup-route text states only the
+# current rule"). Kept short on purpose; the starter's prose passes every one of them.
+HISTORY_MARKERS = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (
+    r'\bformerly\b', r'\bno longer\b', r'\blegacy\b', r'\bsupersed', r'\bpredat', r'\bdeprecat',
+    r'\brecorder\b', r'\bv1\b', r'\binterface-1\b', r'\bredirect stubs?\b', r'\bstarter[ -]\d\b',
+    r'\brevisions? \d+\.\d+',
+    r'\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 20\d\d'))
+
+
+def history_markers(text):
+    text = flat(text)
+    return sorted({match.group(0).lower() for marker in HISTORY_MARKERS for match in marker.finditer(text)})
 
 
 class AuthoringBudgetTests(unittest.TestCase):
@@ -109,6 +124,40 @@ class AuthoringBudgetTests(unittest.TestCase):
                 self.assertIsNone(number.search(text), number.search(text))
                 for phrase in ('byte cap', 'over-cap', 'over cap', 'within_cap', 'stay within'):
                     self.assertNotIn(phrase, text.lower(), phrase)
+
+    def test_starter_prose_states_only_the_current_rule(self):
+        # AGENTS.md, "Maintaining this repository": the prose under pattern/starter, except MIGRATIONS.md, carries
+        # no history. This is a short list of markers, not a judgment of every sentence: it cannot tell whether a
+        # removed sentence carried a rule, which stays a reviewer's question.
+        rules = flat((ROOT / 'AGENTS.md').read_text())
+        self.assertIn('Installed and startup-route text states only the current rule. The prose under `pattern/starter` '
+                      "(the block, the payload's cards and manuals, and the READMEs), except MIGRATIONS.md, carries no "
+                      'dated supersessions, no "formerly", "no longer" or "legacy", no negations of things that were '
+                      'removed, and no revision changelog.', rules)
+        self.assertIn('Steps for moving an installation from an older revision go only in `pattern/starter/MIGRATIONS.md`, '
+                      'which is read only during an update.', rules)
+        self.assertIn('A sentence that carries a rule, gate or warning is not history: keep it, restated in the present '
+                      'tense. Removing what is only history changes no behavior and needs no design-intent disposition.', rules)
+        notes = STARTER / 'MIGRATIONS.md'
+        prose = sorted(path for path in STARTER.rglob('*.md') if path != notes)
+        for required in (STARTER / 'agents/block.md', STARTER / 'agents/project-section.md', STARTER / 'README.md',
+                         PAYLOAD / 'UPDATES.md', PAYLOAD / 'WORKER.md', PAYLOAD / 'cards/badge.md'):
+            self.assertIn(required, prose)
+        for path in prose:
+            with self.subTest(file=path.relative_to(ROOT).as_posix()):
+                self.assertEqual(history_markers(path.read_text()), [])
+        # The oracle catches each kind of marker, and the migration notes are exempt because they need them.
+        for sample in ('Formerly the Recorder did this.', 'This file is no longer a startup read.', 'the legacy v1 guide',
+                       'superseded on December 3, 2026', 'When the local receipt predates it', 'The deprecated route',
+                       'From starter revision 3.3 the rules are the block.', 'Revision 3.9 added the card.',
+                       'for a starter 3 upgrade', 'START.md is a redirect stub', 'interface-1 installations'):
+            with self.subTest(sample=sample):
+                self.assertNotEqual(history_markers(sample), [])
+        self.assertNotEqual(history_markers(notes.read_text()), [])
+        for current in ('Register new, renamed or retired roles in the project roster before use.',
+                        'a later required pointer can be cut even when an earlier one fits',
+                        'format `director-flat-starter`, between the `director-starter:2` markers'):
+            self.assertEqual(history_markers(current), [])
 
 
 if __name__ == '__main__':

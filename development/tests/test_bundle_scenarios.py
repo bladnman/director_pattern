@@ -9,8 +9,10 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[2] / "pattern/tools/requests.py"
-spec = importlib.util.spec_from_file_location("bundle_scenario_requests", SCRIPT)
+PAYLOAD = Path(__file__).resolve().parents[2] / "pattern/starter/payload"
+# The starter's CLI launcher, and the request-bundle backend it runs.
+SCRIPT = PAYLOAD / "requests.py"
+spec = importlib.util.spec_from_file_location("bundle_scenario_requests", PAYLOAD / "request_store.py")
 requests = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(requests)
 

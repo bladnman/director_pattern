@@ -40,10 +40,9 @@ state the concrete action and where to do it. Do not invent questions or user-on
 steps to display markers; neither marker decorates ordinary progress.
 Respect higher-priority host response formats.
 
-Narrow validated state operations are ordinary Director duties, not a reason to
-staff a Recorder. Use the existing tracker if one is canonical. The optional local
-helper (`python3 .director/requests.py --help`) uses the established request-bundle
-backend under [API.md](../API.md); it does not migrate another store. It validates revisions and data, not caller
+Narrow validated state operations are ordinary Director duties. Use the project's
+existing tracker if it has one. The bundled helper
+(`python3 .director/requests.py --help`) validates revisions and data, not caller
 permissions. Capture exact actionable user inputs/addenda before dependent work. Separate every
 independently finishable obligation into its own linked request; preserve one shared
 source, full plan/owner/acceptance/human gates and parent requirement trace. Use the

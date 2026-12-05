@@ -18,7 +18,7 @@ import urllib.request
 import urllib.response
 
 ROOT = Path(__file__).resolve().parents[2]
-SPEC = importlib.util.spec_from_file_location("update_check", ROOT / "pattern/tools/update_check.py")
+SPEC = importlib.util.spec_from_file_location("update_check", ROOT / "pattern/starter/payload/update_check.py")
 CHECK = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CHECK)
 OLD, NEW, TREE, CHANGED = (letter * 40 for letter in "abcd")
@@ -100,10 +100,8 @@ class DailyCheckTests(unittest.TestCase):
         return CHECK.check(self.root, receipt, now=now, fetch=fetch or self.fetch)
 
     def test_cloudflare_primary_returns_versioned_notice_in_one_fetch_and_no_github_api(self):
-        for rel in ("pattern/starter/payload/update_check.py",
-                    "pattern/engine/tools/update_check.py",
-                    "pattern/tools/update_check.py"):
-            self.assertNotIn("api.github.com", (ROOT / rel).read_text(encoding="utf-8"), rel)
+        rel = "pattern/starter/payload/update_check.py"
+        self.assertNotIn("api.github.com", (ROOT / rel).read_text(encoding="utf-8"), rel)
 
         result = self.run_check()
         self.assertEqual(self.calls, [CHECK.VERSION_URL])

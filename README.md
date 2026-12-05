@@ -7,38 +7,34 @@ a department when recurring ownership and maintained knowledge earn their place.
 The same base role can compose scoped and domain knowledge without duplicating an
 organization at installation.
 
-**Current source candidate:** the [flat starter](pattern/starter/README.md) is the
-new-install entrypoint for a project without conflicting startup or tracker.
-It has no mandatory child Director,
-Recorder, Architect, identity pool or setup-check actor. The Director performs
-validated recording operations and supervises workers. Durable corrections feed a
-separate bounded learning review; the Director does not reread all history at
-startup or remember lessons without recorded evidence and later matching use.
-The corrected starter3 restores the established request-bundle backend;
-[the design-obligation matrix](development/BEHAVIOR_PARITY.md) distinguishes old
-reasons, new routes, executed checks and remaining proof. The earlier
-[starter2 walkthrough](development/FLAT_STARTER.md) remains historical evidence,
-including its now-unsupported record helper defects.
+**The pattern:** the [starter](pattern/starter/README.md) is the Director Pattern
+as it is installed. A new project without a conflicting startup file or tracker
+installs it directly. The Director performs validated recording operations and
+supervises workers. Durable corrections feed a separate bounded learning review; the
+Director does not reread all history at startup or remember lessons without recorded
+evidence and later matching use.
 
-**Published release:** [v1.1.0](https://github.com/bladnman/director_pattern/releases/tag/v1.1.0),
-October 27, 2026, uses the earlier Request Manager/shared Recorder design. The flat
-starter is an unreleased source candidate. Publication on `main` is separate from
-a release tag and from installed-project adoption. This checkout, the website, the live
-local installation and existing projects can therefore describe different revisions;
-source changes do not update them automatically.
+The starter's `starter_revision` on `main` is the current pattern; publication on
+`main` is separate from a release tag and from installed-project adoption. This
+checkout, the website and installed projects can therefore sit at different
+revisions; source changes do not update them automatically. The engine layout
+(`.director/engine/` in a project) is retired, and its last files are in Git history
+at commit `d6bf26c`. A new starter revision is not an update for such a project:
+do not copy the starter over it. Moving it to the starter is a reviewed integration
+that its owner decides ([pattern/INSTALL.md](pattern/INSTALL.md)).
 
 **Installing or updating:** begin with [pattern/README.md](pattern/README.md).
-It separates the fresh-project path from the explicit preservation path for
-existing projects with startup instructions or trackers. Ordinary notes and assets
-are preserved on the fresh path. Preserve canonical trackers, local authority, adaptations,
-unfinished work and exact sources; an existing installation is never silently
-migrated to the starter. Copy only the selected manifest payload, not this entire
-checkout or its maintainer instructions.
+It separates the fresh-project path from the update path and from reviewed
+integration for projects with their own startup instructions or trackers. Ordinary
+notes and assets are preserved on the fresh path. Preserve canonical trackers, local
+authority, adaptations, unfinished work and exact sources; an existing tracker is
+never silently migrated to the starter. Copy only the selected manifest payload, not
+this entire checkout or its maintainer instructions.
 
 **Using the published method:** [the website](https://director.metal-sole.com/) has
 the public overview and lifecycle requests; its [agent guide](https://director.metal-sole.com/install.md)
 routes to canonical published installation/update guidance. Website source and
-hosting notes live in [site/](site/). Publication is separate from this candidate.
+hosting notes live in [site/](site/). Publishing the website is separate from this source.
 
 **Maintaining the method:** read the overview, owning decisions and applicable
 dated supersessions in [development/RATIONALE.md](development/RATIONALE.md), then

@@ -46,6 +46,11 @@ limit: a quiet stretch gets no report, and a status question gets every held str
 "Ordinary host progress updates" has no SitRep timing requirement left to satisfy.
 Neither was recorded as run. "Rapid director turns" and "Meaningful change" stand.
 
+*Later December 4, 2026 addition:* the Recorder rows describe the engine layout,
+which starter revision 3.16 removed from the tree
+([section](#only-the-current-pattern-in-the-tree-starter-316--december-4-2026)).
+They are history; on the starter the Director records through the bundled helper.
+
 ## Executed checks — October 16, 2026
 
 The self-contained INSTALL/TOOLING walkthrough passed from a temporary copy of only
@@ -294,7 +299,7 @@ These observations support the changed read ordering for one controlled host/mod
 and task. They do not establish full acknowledgment compliance, general reliability,
 Bash batching behavior, another host/model, malformed assignments, downstream
 installation behavior, or a fresh installed Codex default-role session. The
-[STARTUP procedure](../pattern/engine/references/STARTUP.md#verify-the-startup-dependency-barrier)
+[STARTUP procedure](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/STARTUP.md#verify-the-startup-dependency-barrier)
 keeps those limits and future checks explicit. Raw traces and exact fixture source
 material remain private; no internal-source pointers are public dependencies.
 
@@ -398,6 +403,14 @@ link consistency; the manual review checks the guidance's evidence/policy bounda
 | Setup and provenance | Setup/identity results stay in conversation/receipt evidence, and PROJECT retains canonical pointers rather than filled conversation fields or a version/hash/history dump. No replacement loaded environment cache appears. | Pending |
 | Adapted upgrade | Original host mappings survive in verified backup/history and recovery-relevant receipt/activity evidence, while loaded startup instructions lose the observational category. A retained host adapter is conditional and validated at use. | Pending |
 
+*December 4, 2026 addition:* the "Adapted upgrade" and "Enduring constraint" rows
+rest on a duty in the starter's update guide. A first draft of starter revision 3.16
+removed that text as history; the independent review caught it and it was restored
+before publication, in the present tense, pinned by
+`test_updates_keep_environment_observations_out_of_loaded_instructions` ([section](#only-the-current-pattern-in-the-tree-starter-316--december-4-2026)). The
+rows stand and are still pending. The engine files this section tested are not in
+the tree.
+
 No new prose-matching tests are required: existing package/link tests and manual
 review are proportionate for the contract change. Fresh-host trials, downstream
 adoption, and publication remain separate work.
@@ -500,8 +513,8 @@ verification, or publication.
 
 [R17](RATIONALE.md#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)
 clarifies the existing supervision and exit contract rather than adding a runtime.
-The canonical loop belongs to [DIRECTION](../pattern/engine/DIRECTION.md#recover-and-supervise-held-work);
-[STATE](../pattern/engine/STATE.md#parent-commitment-and-requirement-traceability)
+The canonical loop belongs to [DIRECTION](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/DIRECTION.md#recover-and-supervise-held-work);
+[STATE](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/STATE.md#parent-commitment-and-requirement-traceability)
 retains the parent request and owner evidence; ASSIGNMENT transmits stable parent
 and return references.
 
@@ -578,7 +591,7 @@ projects or establish published adoption, behavioral acceptance, or release.
 
 The [R10 refinement](RATIONALE.md#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
 separates the conversational package from explicit mandatory task/action triggers.
-The [review and obligation map](STARTUP_LOADING.md) records preserved authority,
+The [review and obligation map](https://github.com/bladnman/director_pattern/blob/d6bf26c/development/STARTUP_LOADING.md) records preserved authority,
 transitive requirements, complete-read handling, operational triggers and local
 customization limits. Source maintainer guidance selects relevant rationale and
 validation sections while preserving dated history.
@@ -605,11 +618,18 @@ and static token/response inventories, not elapsed latency or actual model usage
 **Earlier October 30 status (superseded for the bounded assigned routes below):**
 Fresh-host conversational/action loading, repeated-use behavior,
 acknowledgment compliance, incomplete-read recovery and customized authority trials
-remain pending under [STARTUP](../pattern/engine/references/STARTUP.md). No external
+remain pending under [STARTUP](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/references/STARTUP.md). No external
 CLI agent, live engine/role/receipt update, commit, push, release or
 publication was performed. Existing project-owned unphased definitions and older
 PROJECT Working references can preserve the larger startup chain until separately
 reviewed; source-only changes do not make the current live installation leaner.
+
+*December 4, 2026 addition:* the review and obligation map, its inventory script
+(`development/startup_loading.py`) and the six tests in
+`development/tests/test_progressive_loading.py` were removed with the engine layout
+in starter revision 3.16 ([section](#only-the-current-pattern-in-the-tree-starter-316--december-4-2026)). The figures above stay as measured on October 30;
+nothing in the tree reproduces them now. The links to the removed files point at
+commit `d6bf26c`.
 
 
 **Scoped stencil alignment after source review:** The authorized brain/code/vids
@@ -628,7 +648,7 @@ requirements became smaller.
 
 The later [R10 refinement](RATIONALE.md#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)
 separates staffer selection/authority knowledge from executor manuals, while
-[ROLES](../pattern/engine/ROLES.md) preserves ambiguous guards and old unqualified
+[ROLES](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ROLES.md) preserves ambiguous guards and old unqualified
 requirements until reviewed integration. Whole-outcome ownership, small direct
 worker assignments, batched item-specific receipts and touched-knowledge upkeep
 retain their existing authority and private-state boundaries.
@@ -2008,6 +2028,16 @@ and existence/unprinted read rules are back in the block; the staffing card name
 assignment role and the exact task/action trigger map; and the gate names the user's
 authority.
 
+*December 4, 2026 addition:* starter revision 3.16 no longer ships START.md or
+DIRECTOR.md ([section](#only-the-current-pattern-in-the-tree-starter-316--december-4-2026)). In the bullets above, "START.md and DIRECTOR.md are stubs
+without rules" and "a missing file in a stub's place" blocking no longer hold: both
+files are absent from the payload, and a missing file is the expected state. A full
+earlier START.md or junk there still blocks, and an old bridge pointing at a stub or
+at a missing START.md still blocks with a named gap. Of the review finding "the block
+and stubs are enforced by the check", the block half stands. The stub half is
+replaced: the receipt records no stub hash, and the check passes a leftover file
+only if its bytes are exactly the shipped stub's.
+
 **What the static checks do not show:** that a host loads the block; that an agent
 runs the check, performs Recovery, opens a card before its action or reads it to the
 END line; that a summary carries what the Summaries rule asks; or that any installed
@@ -2756,6 +2786,12 @@ reporting paragraphs of "Recover and supervise held work"), `engine/DIRECTOR.md`
 test or deployed copy changed; `site/README.md` carries a December 4 note. The
 optional skills are unchanged.
 
+*Later December 4, 2026 addition:* the four files named above, and the test class
+below, were removed the same day with the rest of the engine layout in starter
+revision 3.16 ([section](#only-the-current-pattern-in-the-tree-starter-316--december-4-2026)). This section stays as the record of that change; commit
+`d6bf26c` holds the text it describes. The v1 scenarios in its table can no longer
+be run from this tree.
+
 No field observation was taken for it. The maintainer asked on December 4, 2026 that
 the engine follow revision 3.15; the December 3 observations
 ([above](#field-observations-that-led-to-it)) are the only evidence, and none was
@@ -2805,3 +2841,112 @@ are left as written. The five-minute cadence was never verified live on the engi
 The
 [supervision fixture guide](fixtures/supervision/README.md) marks its two timed rows
 superseded for the engine and lists the v1 scenarios above as observable results.
+
+## Only the current pattern in the tree (starter 3.16) — December 4, 2026
+
+These notes cover starter revision 3.16, recorded under
+[R8](RATIONALE.md#r8--separate-the-installed-method-from-its-workshop) (December 4),
+with dated notes in R1, R9, R10, R11, R16, R17 and R18. The
+[matrix](BEHAVIOR_PARITY.md#only-the-current-pattern-in-the-tree--december-4-2026)
+holds the dispositions, and R8 lists the 32 removed files and what moved. No field
+observation or measurement was taken for this change. It follows two maintainer
+decisions of December 4, 2026.
+
+### Static checks
+
+Run on December 4, from the repository root, on the 3.16 tree after the review's
+fixes: `PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s development/tests`
+passed **309 tests** (0 failures, 0 errors), and `npm test` in `site/` passed 18 of
+18. The development suite had 330 tests at `d6bf26c`. 24 that exercised only the
+removed files are deleted, the six progressive-loading tests and the four December 4
+v1 wording tests among them; three pins on the starter README's changelog became
+one; five tests are new. Other pins were repointed from the engine files to the
+starter payload or moved to the new wording. For this change:
+
+- `test_the_starter_ships_no_start_or_director_file` (was
+  `test_start_and_director_are_redirect_stubs_without_rules`) and
+  `test_no_payload_text_routes_to_the_removed_sections`: the payload and the manifest
+  hold neither file, and no shipped guide or card names one.
+- `test_an_earlier_startup_file_beside_the_block_blocks_and_a_leftover_stub_does_not`
+  (was `test_redirect_stubs_are_hash_checked_on_the_block_route`): beside the block,
+  a full earlier START.md or DIRECTOR.md, junk, a stub with a rule appended, a full
+  file with the marker added, the marker mid-sentence, a look-alike, one stub under
+  the other's name and a stub with changed line endings each block without writes;
+  the exact stubs, with no recorded baseline, pass; both files gone pass. New:
+  `test_the_checker_knows_the_two_shipped_stubs_by_their_exact_bytes` ties the
+  checker's two digests to the bytes copied from `d6bf26c` into
+  `development/tests/fixtures/redirect_stubs/`.
+- `test_old_bridge_with_no_full_start_file_is_an_unfinished_update` (was
+  `test_old_bridge_pointing_at_the_redirect_stub_is_an_unfinished_update`): a block
+  that still routes to START.md blocks with the unfinished-update gap when START.md
+  is missing and when it is the stub, with or without a recorded baseline.
+- `test_migration_notes_document_the_move` (was
+  `test_update_guide_documents_the_move`) and the new
+  `test_migration_notes_remove_the_two_redirect_stubs` and
+  `test_migration_notes_stop_an_engine_layout_project`: the wording of three
+  MIGRATIONS.md entries; the last also pins the engine-layout stop and the seven
+  refused names in `pattern/INSTALL.md`.
+- New: `test_updates_keep_environment_observations_out_of_loaded_instructions` pins
+  the update duties the review restored.
+- New: `test_starter_prose_states_only_the_current_rule` pins the author rule and
+  checks the prose under `pattern/starter`, MIGRATIONS.md excepted, against a short
+  list of history markers. It cannot tell whether a removed sentence carried a rule.
+- `test_starter_readme_names_the_current_revision_and_carries_no_changelog`.
+- The scripted update from the frozen 3.3 fixture
+  (`test_a_3_3_installation_updates_its_block_and_keeps_the_section_and_markers`)
+  deletes the two stubs as the migration entry says and still reaches
+  `evidence_matched`.
+
+Measured on December 4 against the authoring budgets: the block is 8,778 bytes,
+unchanged; the largest card is 6,381 (staffing); WORKER.md is 3,975; the
+project-section template is 1,152. MIGRATIONS.md is 12,232 bytes and UPDATES.md
+34,558; neither has a budget, and MIGRATIONS.md is not installed.
+
+### Scripted checks
+
+Two, in scratch projects: first run by the change's author on the first draft, then
+repeated for these notes on the tree after the review's fixes.
+
+1. A project installed from the published 3.15 source (`d6bf26c`) passes its check.
+   With the 3.16 payload laid over it and the 3.15 receipt, the check blocks on a
+   baseline mismatch, as the migration entry says it will. With a new receipt that
+   records the 23 payload files and no stub, the check reported `evidence_matched`
+   and `director_block: unchanged` with both stubs present and again with both
+   deleted. A stub with one sentence appended, and a junk DIRECTOR.md, each blocked
+   with the unfinished-update gap.
+2. A scratch install with the 3.16 installer wrote no START.md or DIRECTOR.md, and
+   its check reported `evidence_matched` with the hook target `.director/WORKER.md`.
+
+These are file operations and check runs. No agent performed an update, and they
+show nothing about what a Director reads or does.
+
+**Independent review:** required by the maintainer rules.
+*December 4, 2026 addition:* a review separate from the authors ran over the whole
+change that day, with both suites passing as they then stood, and found it ready
+after fixes. Its three must-fix items were: a project on the engine layout was told
+of the revision and found nothing to stop it; update duties had lost their operative
+text; and the site's deploy order, which concerns a publication these notes do not
+claim. It also found the stub check to be a substring
+test that a stub with rules appended passed, an author rule broad enough to excuse
+removing a rule as history, an unstated order of steps in the "From before 3.16"
+entry, and site copy that overstated what the installer refuses. The fixes are in
+the tree these notes describe: the engine-layout stop in MIGRATIONS.md and three
+guides; the restored duties; the digest comparison, with the START.md route judged
+before any baseline; the receipt written and `--receipt` repointed just before the
+check command, which runs last; the author rule's MIGRATIONS.md exemption and its
+"not history" sentence, with the guarding test; and, on the site, the seven names
+the installer refuses, "checked on macOS", and a sentence beside the first claims
+that how an agent follows the rules is a separate thing to check. The rework was
+checked by the two suites and by the Director. It was not reviewed again
+independently.
+
+### Not verified
+
+| Scenario | Status |
+|---|---|
+| The maintainer installation's update to the published 3.16: the "From before 3.16" entry on a real project (project-owned references and `--guard` arguments repointed, both stubs deleted, receipt before the check), and the fresh host trials that follow | Pending; none run |
+| A Director planning an update reads UPDATES.md and, for an installation older than 3.3, reaches the move in MIGRATIONS.md at the incoming pin | Not run |
+| Automatic mode leaves a stub in place while project-owned text still points at it, and reports the references | Not run; wording pinned |
+| An agent in a project on the engine layout, told of this revision, reaches the stop instruction, changes nothing and reports to the owner | Not run. The stop is written and its wording pinned; the installed engine guide names none of the files that carry it. No conversion route exists |
+| The wording removed from the manuals and cards changed no behavior | Not shown by any run. The review compared it and two duties were restored; the marker test cannot judge a removed sentence |
+| The public site | Source changed and its 18 tests pass; not deployed. No rendered-browser check ran ([site notes](../site/README.md#local-verification)) |

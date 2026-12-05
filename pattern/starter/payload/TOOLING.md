@@ -8,11 +8,10 @@ neither supplied evidence nor remote status. Use one canonical store.
 
 ## Initialize and capture
 
-The flat `.director/requests.py` launcher passes its own directory explicitly as
-`--team ROOT` to the established `request_store.py` backend. Use the
-launcher, or supply `--team /project/.director` before direct backend commands.
-No default-root guess, second tracker or format conversion is involved. Commands
-below use illustrative `/project` and are deferred until that action is needed.
+`.director/requests.py` passes its own directory as `--team ROOT` to
+`request_store.py`. Use it, or pass `--team /project/.director` to the backend
+directly. Commands below use illustrative `/project` and are deferred until that
+action is needed.
 
 Every `--event-id` and event-file `event_id` ends in `-<32 lowercase hex>`. Run
 `event-id <kind>` once per new operation; it prints a fresh ID such as
@@ -35,8 +34,8 @@ python3 /project/.director/requests.py validate
 `init` preserves config extras and adds `request_store` with schema version 2,
 format `director-request-bundles`, and a stable `PROJ-<32 lowercase hex>` project ID. Config's
 own schema remains 1 and mode is tracked. Repeat init retains the identity; optional
-`--project-id PROJ-…` explicitly selects an identity for an empty new store. Legacy
-flat JSON or an unrecognized populated store is rejected without conversion.
+`--project-id PROJ-…` explicitly selects an identity for an empty new store. A
+populated store in any other format is rejected without conversion.
 
 `capture` returns a stable `UR-<32 hex>` ID. It saves exact text as
 `sources/<UR>/input.txt`, metadata/hashes as source.json, and supplied original bytes
@@ -136,8 +135,7 @@ them for facts actually observed at dispatch, for example:
 ```
 
 Record a later acknowledgment, specialist assignment, or evaluation as a `note`.
-The helper has no role, model, identity, or activity command; those stay in
-receipts, notes, and owner-maintained current activity.
+Roles, models and identities are recorded in receipts and notes.
 
 ### Steer an active or reviewed outcome
 
@@ -254,7 +252,7 @@ agent. Neither files nor this helper provide continuous supervision or a wakeup.
 
 The base-payload [update_check.py](update_check.py) implements the
 [UPDATES daily check](UPDATES.md#daily-discovery-and-project-preference). It needs
-no request store/config, so lean and existing trackers use the same discovery.
+no request store/config, so projects with their own tracker use the same discovery.
 Only the project Director arranges checks through the existing authorized
 execution route; no worker/owner startup invokes it automatically. It returns
 data and never updates contracts or request records. Runtime availability,

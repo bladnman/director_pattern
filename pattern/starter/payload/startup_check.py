@@ -13,10 +13,13 @@ MAX_JSON = 512_000
 MAX_FILE = 1_000_000
 MAX_TOTAL = 4_000_000
 CARDS = ('staffing', 'requests', 'supervision', 'knowledge', 'update-check', 'privacy', 'badge')
-BLOCK_ROUTE = ('WORKER.md', 'OPERATIONS.md', 'startup_check.py', 'START.md', 'DIRECTOR.md',
-               *('cards/' + name + '.md' for name in CARDS))
+BLOCK_ROUTE = ('WORKER.md', 'OPERATIONS.md', 'startup_check.py', *('cards/' + name + '.md' for name in CARDS))
 START_ROUTE = ('START.md', 'DIRECTOR.md', 'OPERATIONS.md', 'startup_check.py')
 STUB = '<!-- director-redirect-stub -->'
+# SHA-256 of the exact rule-free redirect stubs an update has yet to delete. Any other bytes are project text.
+STUBS = {'START.md': '32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87',
+         'DIRECTOR.md': '8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75'}
+UNFINISHED = ': unfinished update; finish it under UPDATES.md and the incoming revision\'s migration notes'
 NEXT = ('Reads from before the latest summary or resume are gone. Before your first project action, '
         'do the Recovery steps in the AGENTS.md Director block; before each action in its table, '
         'read the card it names.')
@@ -151,7 +154,7 @@ def startup_hook(text, target, source='AGENTS.md'):
 
 
 def startup_route(text, root, source='AGENTS.md'):
-    """Select the route the marked block names: the standing block (WORKER.md) or the earlier START.md."""
+    """Select the route the marked block names: WORKER.md (the Director block) or START.md."""
     lines, markers = marked(text, source, HOOKS, 'missing, ambiguous or unsupported marked startup hook')
     body = '\n'.join(lines[markers[0][0] + 1:markers[1][0]])
     start, worker = root + '/START.md', root + '/WORKER.md'
@@ -272,6 +275,26 @@ def check(root, receipt_name=None, config_name=None, backend_contract=None, guar
     hook_text = read(hook_path, MAX_FILE, total).decode('utf-8')
     route, hook = startup_route(hook_text, root.relative_to(project).as_posix(), hook_relative)
     section = project_section(hook_text, hook_relative) if route == 'block' else None
+    preread = {}
+    if route == 'block':
+        # START.md and DIRECTOR.md are not part of the block route. One left beside the block passes only as
+        # the exact rule-free redirect stub an update has yet to delete; any other bytes there block the check.
+        for name, stub in STUBS.items():
+            leftover = root / name
+            if leftover.is_symlink() or leftover.exists():
+                relative = safe(project, str(leftover)).relative_to(project).as_posix()
+                need(hashlib.sha256(read(leftover, MAX_FILE, total)).hexdigest() == stub,
+                     'startup file beside the Director block is not part of this revision: ' + relative +
+                     '; move any project text to a file the project section lists, then delete it' + UNFINISHED)
+    else:
+        # The route's own START.md is judged before any baseline: a missing file or a redirect stub is an
+        # unfinished update whatever the receipt records.
+        start = safe(project, str(root / 'START.md'))
+        relative = start.relative_to(project).as_posix()
+        need(start.is_file(), 'marked block still routes to ' + relative + ', which this revision does not ship' + UNFINISHED)
+        preread[relative] = read(start, MAX_FILE, total)
+        need(STUB not in preread[relative].decode('utf-8', 'replace'),
+             'marked block still routes to ' + relative + ', which holds no startup rules' + UNFINISHED)
     managed = [str(root / name) for name in (BLOCK_ROUTE if route == 'block' else START_ROUTE)]
     managed_paths = {safe(project, value).relative_to(project).as_posix() for value in managed}
     paths = ['AGENTS.md', *managed, *guards, hook_source]
@@ -286,12 +309,8 @@ def check(root, receipt_name=None, config_name=None, backend_contract=None, guar
     snapshots = []
     for relative, path in selected.items():
         expected = baseline(receipt, relative, required=relative in managed_paths)
-        data = read(path, MAX_FILE, total)
+        data = preread[relative] if relative in preread else read(path, MAX_FILE, total)
         digest = hashlib.sha256(data).hexdigest()
-        if route == 'start' and path == root / 'START.md':
-            need(STUB not in data.decode('utf-8', 'replace'),
-                 'marked block still routes to ' + relative + ', which is now a redirect stub: unfinished update; '
-                 'merge the current Director block (UPDATES.md, "Move to the AGENTS.md block")')
         if relative in managed_paths:
             need(digest == expected, 'startup baseline mismatch: ' + relative)
         else:
@@ -351,11 +370,12 @@ def check(root, receipt_name=None, config_name=None, backend_contract=None, guar
              'installed revision (project wording belongs in the project section) or finish a reviewed update')
         need(recorded is not None,
              'Director block has no recorded baseline: the receipt must record director_block_sha256 '
-             '(written by the installer, first use and the UPDATES.md move); never add it to pass a changed block')
+             '(written by the installer, first use and a reviewed update); never add it to pass a changed block')
         result['director_block'] = 'unchanged'
         result['project_section'] = section
     else:
-        result['route_note'] = 'earlier START.md route; the standing AGENTS.md block is the current route (UPDATES.md)'
+        result['route_note'] = ('START.md route; the AGENTS.md Director block is the standard route '
+                                "(an update moves to it under the incoming revision's migration notes)")
     return result
 
 

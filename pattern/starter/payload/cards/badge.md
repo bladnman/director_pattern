@@ -19,7 +19,7 @@ For the Project Director only. Workers and scoped child Directors run no check, 
 Give the check's actual `gap` and an ordinary answer in the same turn, without 🎬. It is not a question to the user or a heavy setup ritual, and it does not wait for staffing or a task. Then:
 
 - The command was refused or could not run (permission, missing runtime): say exactly that, give the user the 🖐️ action that would allow it, and rerun when possible.
-- `project section missing`, or the block routes to a redirect stub: this project's update is unfinished; follow [UPDATES.md](../UPDATES.md), "Move to the AGENTS.md block".
+- `project section missing`, or a gap that names an unfinished update: this project's update is unfinished; finish it under [UPDATES.md](../UPDATES.md).
 - `Director block differs from its recorded baseline`: the managed block was edited. Restore it from the installed revision; project wording belongs in the project section. Only a reviewed update records a new block. `Director block has no recorded baseline`: the receipt lacks `director_block_sha256`; a reviewed update records it after comparing the block with the installed revision.
 - The project section has no check command: restore its `Check command` line.
 - The receipt is absent in a generated project that still awaits setup: that is first use, not a broken install; read [FIRST_USE.md](../FIRST_USE.md) and follow it before the check.
@@ -34,7 +34,7 @@ After every compaction or session resume; when an opt-out ends; and when startup
 
 ## What the check does
 
-It reads only the selected receipt, the installed baselines of WORKER.md, OPERATIONS.md, the cards, the two redirect stubs and the checker, current AGENTS.md, the selected guards, a bounded config header and the local update-check cache. It imports no tracker, scans no requests, sources or history, makes no network request and writes nothing, so it needs no store manuals and no checkpoint write. Hold its output in context; record it later only at an ordinary authorized checkpoint. No checker actor is needed.
+It reads only the selected receipt, the installed baselines of WORKER.md, OPERATIONS.md, the cards and the checker, current AGENTS.md, the selected guards, a bounded config header and the local update-check cache. It imports no tracker, scans no requests, sources or history, makes no network request and writes nothing, so it needs no store manuals and no checkpoint write. Hold its output in context; record it later only at an ordinary authorized checkpoint. No checker actor is needed.
 
 If a higher-priority host requires startup progress, give only an honest unbadged checking note first. It gives no greeting or identity answer and no setup or completion claim. Do not promise silent startup across hosts.
 

@@ -23,8 +23,8 @@ python3 .director/update_check.py --root .director check --receipt <receipt-from
 ```
 
 - It does a fast bounded metadata read (`https://director.metal-sole.com/version.json` with automatic GitHub non-API fallback, ~4s timeout, zero code execution) and throttles itself: `throttled`, `current`, `off` and `busy` need no action. Keep its `next_check_at` in view so later turns skip it.
-- `available` with `action: "notify"`: tell the user once using the helper's `message`: **Director Pattern <new> is available (you have <current>). Say "update director pattern" to update.** (When the local receipt predates `starter_revision`, `<current>` renders as `current version unrecorded`: **Director Pattern <new> is available (current version unrecorded). Say "update director pattern" to update.**) Do not repeat it on later turns within that 24h window.
-- `available` with `action: "request_safe_update"`: the user chose automatic. That is a pending safe update, not an applied one: read all of UPDATES.md, then run its protocol at the pinned `upstream_sha`. The one-time move to the AGENTS.md block is never started unattended: ask the owner first.
+- `available` with `action: "notify"`: tell the user once using the helper's `message`: **Director Pattern <new> is available (you have <current>). Say "update director pattern" to update.** Do not repeat it on later turns within that 24h window.
+- `available` with `action: "request_safe_update"`: the user chose automatic. That is a pending safe update, not an applied one: read all of UPDATES.md, then run its protocol at the pinned `upstream_sha`.
 - `error`: note it once; do not retry each turn or delay the user's work. If the runtime or network is unavailable, say so; never claim a check that did not run.
 - Preferences, saved with the same helper's `set-policy` and the user's source reference: “always update director pattern” saves **automatic** (standing authorization, no extra confirmation); “notify me instead” saves **notify**; “stop checking for updates” saves **off**. A later explicit update request still works with checks off.
 

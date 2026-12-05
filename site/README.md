@@ -4,8 +4,14 @@ Intended public URL: https://director.metal-sole.com/
 Agent entrypoint: https://director.metal-sole.com/install.md
 
 This is the public introduction, outside the installable `pattern/` payload.
-The canonical contracts and install/update protocols remain in the public GitHub
-package. The website summarizes them and links there; it is not an installer.
+The pattern is the starter under `pattern/starter`. Its block, cards, manuals and
+install/update guides in the public GitHub package are canonical. The website
+summarizes them and links there; it is not an installer. The page and the agent
+guide link only files that exist in this repository, and `tests/site.test.mjs`
+checks their copy against the starter's own files. The page shows no revision
+number: its badge links the starter README, which states the current
+`starter_revision`, and `/version.json` serves that number for the daily update
+check.
 Visitors paste requests into their existing project agent, rather than a terminal.
 The browser cannot inspect a local project or claim an installation is present.
 Install and update requests use `https://director.metal-sole.com` as the public
@@ -100,103 +106,53 @@ cached.
 
 ## Presentation and boundaries
 
-A warm neutral page with a restrained rust accent introduces the Director, a
-Request Manager (one per complete outcome, directing specialists), and the shared
-recorder with a diagram and one labeled illustrative request.
+A warm neutral page with a restrained rust accent introduces the Director, its
+workers and the request store with a diagram and one labeled illustrative request.
 Installation, checking setup, and manual updates each have a copyable request.
-Tracked/lean options and existing tracker preservation stay visible. The status
-example explains the four sparse markers and the **📋 SitRep** report heading
-without claiming activity. That heading belongs to a labeled status report, given
-when several streams moved or the user asks and not on a clock, while
-the checked project Director retains its `🎬` response prefix; managers and other
-actors use assigned identities. The page names the adoption prerequisites (role
-index, durable capability/authority policy, Recorder routing policy, identity
-roster locator). PROJECT holds enduring context; runtime controls are resolved at
-use, and observations stay in assignment/receipt/activity evidence outside startup.
-Updates preserve project policy and historical evidence without carrying old host
-mappings forward as configuration. The agent guide explains the small
-common bootstrap and one canonical index, standalone role definitions, whole-chain
-startup audit for first install, incremental updates with checks selected from
-affected changes, and separate fresh-host verification. Updates pin and review the
-current protocol even when installed guidance predates incremental checks, while
-preserving project-owned rules and adaptations. Unchanged startup reuses applicable
-evidence; structural startup changes or defects require the full audit, and only
-affected behaviors require fresh trials. An installer need not already be a Director;
-it must not invent a pattern abstract in globally loaded startup files.
-The site makes no adoption, performance, customer, or behavioral guarantees.
+The page says what the installer writes (the Director block and the project-owned
+settings section in AGENTS.md, and the payload under `.director/`), what it needs,
+and the seven names it refuses, taken from `pattern/starter/install.py`; any other
+tracker is left to the agent to stop on and integrate by review.
+The status example explains the four sparse markers and the **📋 SitRep** report
+heading without claiming activity. That heading belongs to a labeled status report,
+given when several streams moved or the user asks and not on a clock, while the
+checked Project Director keeps its `🎬` reply prefix; workers and scoped child
+Directors use assigned emoji names. The update section summarizes daily discovery
+(while the project is active, at most once per rolling 24 hours, notify by default,
+“always update director pattern” for project-scoped standing authorization, or off),
+the backup and comparison of installed, current and incoming versions, what is
+managed and what stays project-owned, and that fresh host trials are the
+maintainers' work and not part of a project's update. No checking model, scheduler
+or dependency installation is described or added.
+
+The agent guide separates a fresh install, an update of an installed starter made
+from the project's own conversation, and reviewed integration for a project with
+its own startup instructions or tracker. It tells a project on the engine layout
+(`.director/engine/` present) to stop, because a starter revision is not an update
+for it, and points to the migration notes' entry for that case. It gives the installer commands and their limits and sends
+update work to the pinned revision's update guide and migration notes. An installer
+need not already be a Director. Beside its first claim, in the hero, the page says
+that these are the rules the pattern gives an agent and that how an agent follows
+them is a separate thing to check. The site makes no adoption, performance,
+customer, or behavioral guarantees.
 
 ## Local verification
 
-December 3, 2026, report-on-change copy: the status example on the human page no
-longer describes a report about every five minutes. It now matches starter revision
-3.15: report when something changes, answer status when asked, and use the labeled
-**📋 SitRep** when several streams moved or status is requested; no clock or timer.
-The 📋 signal line and this file's presentation note changed with it. `install.md`,
-`llms.txt`, styles, script and the Worker are unchanged. The marker test was renamed
-and now also asserts the new sentences and the absence of cadence wording on the
-page. All 17 local tests and the ten-file build passed. The rest of the human page
-still tells the v1.1.0 Request Manager story, whose legacy engine keeps its own
-five-minute report. No rendered-browser check or deployment ran.
+`npm test` runs 18 tests: ten page, guide and Worker contract tests in
+`tests/site.test.mjs` and eight `/version.json` cases in `tests/version.test.mjs`
+(offline, with mocked upstream and cache). The contract tests read the starter's
+block, cards, project-section template, manifest, guides and installer, so copy
+that drifts from the pattern fails here. They also resolve every repository link on
+the page, in the guide and in `llms.txt` to a file in this checkout, and run the
+ten-file build.
 
-*December 4, 2026 addition:* the legacy engine dropped its five-minute report on
-December 4, 2026 and also reports on change. No site page, Worker, test or
-deployment changed with it.
-
-November 30, 2026, `/version.json` Worker endpoint: added `/version.json` routing
-in `wrangler.jsonc` (`run_worker_first`) and `src/worker.mjs` (edge-cached
-`GET`/`HEAD` JSON resolving GitHub non-API `info/refs` and SHA-pinned
-`raw.githubusercontent.com` manifest, `405` on other methods, `no-store` `502` on
-upstream/validation failures). Static HTML, `install.md`, `llms.txt`, and the
-ten-file `dist/` allowlist remain unchanged. All 17 local unit/contract tests
-(offline mocked upstream and cache) and the ten-file build passed; live Wrangler
-preview, rendered-browser checks, live GitHub network reads, and deployment did
-not run.
-
-November 1, 2026, source-only agent-guide correction: installation/update discovery
-now selects the actual package and manifest instead of imposing legacy-v1 staffing
-on the flat candidate. The three copied requests remain unchanged; verification
-checks only applicable installed requirements. `llms.txt` uses the canonical
-selector rather than a missing update path. Runtime role/badge/protocol details
-stay in the selected package. The human page and assets are unchanged; these source
-edits do not deploy or update the live website.
-All nine site contract tests passed, including the ten-file build and actual
-canonical guide-link resolution. No rendered-site check or deployment ran.
-
-October 24, 2026, enduring-context copy: all 8 site tests and the ten-file build
-passed. The obsolete host-mapping phrase assertion was removed while role/identity
-and asset-boundary checks remain. This semantic copy change has no layout or style
-changes; rendered QA and fresh-host behavior were not tested. No deployment ran.
-
-October 23, 2026, incremental-update copy: all 8 site tests and the 10-file build
-passed using the bundled Node runtime. These are static/Worker/asset checks;
-rendered layout and fresh-host update behavior were not re-tested for this copy.
-
-After the Director / Request Manager revision, all eight site contract cases pass.
-A quick headless look at 1440, 760, 390 and 320 pixels found no horizontal
-overflow and a readable diagram. The copy-button, keyboard, denied-clipboard,
-reduced-motion, JavaScript-disabled, Worker and independent-review checks in the
-next paragraph describe the earlier director/worker revision and are not re-run
-for this one.
-
-Earlier revision, October 17, 2026: seven site contract cases passed. All 30
-repository tests passed at the initial launch; the unchanged helper is outside this
-website revision. The production build contains ten allowlisted files. Background
-headless checks at 1440, 390 and 320 pixels verify all three exact copy requests,
-keyboard activation and denied-clipboard selection, visible anchor navigation,
-reduced-motion rendering and no horizontal overflow. The page loads without script
-errors, failed requests or external asset requests. Installation text and
-navigation remain available with JavaScript disabled. Local Worker checks verify
-HTML/Markdown negotiation, HEAD, the guide's content type and a private-path 404.
-An independent review checked contract accuracy, role-first setup checks, privacy
-and publication scope. These local results do not establish deployment, adoption,
-or agent behavior.
-
-
-## Active-project update discovery — October 23, 2026
-
-The page/agent guide summarize the canonical daily discovery contract: notify by
-default while active, at most once per rolling 24 hours including failures, and
-“always update director pattern” for project-scoped standing authorization. The
-checked project Director alone initiates metadata checks. Automatic updates use
-the existing safe update protocol; no checking model, scheduler, or dependency
-installation is added. These source changes do not update the live website.
+December 4, 2026: the page, the agent guide and `llms.txt` were rewritten for the
+starter as it stood in this checkout (revision 3.16). All 18 tests and the ten-file
+build passed. No rendered-browser check ran on this copy, so the pre-publication
+checks under Publication and rollback are still due: the copy changed inside the
+existing structure and styles, and text lengths changed in the hero diagram, the
+start note and the marker example. The status example still reports on change
+with no clock, as in the December 3, 2026 copy. No live Wrangler preview, live
+GitHub read or deployment ran. These local results do not establish deployment,
+adoption or agent behavior, and these source changes do not update the live
+website.
