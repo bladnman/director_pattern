@@ -989,6 +989,11 @@ reviewed again independently. The site's source copy is not deployed. No host tr
 has run, and no installed project has taken 3.16. The exact checks, the review and
 the scenarios not run are in the
 [validation notes](DESIGN_NOTES.md#only-the-current-pattern-in-the-tree-starter-316--december-4-2026).
+*December 5, 2026 addition:* "not deployed" no longer holds. The site was deployed
+on December 5, 2026 from `main` at `006b576`, at the maintainer's explicit request;
+the validation notes hold what was checked live and what was not. "No installed
+project has taken 3.16" predates the maintainer installation's update, recorded in
+the correction above. No host trial is recorded here.
 
 **November 16 — visual workshop leaves the shipping checkout:** The maintainer
 decided that the Tinka application, restoration packages, board metadata and visual

@@ -2949,6 +2949,19 @@ review, which did not catch it. The test is now the startup route (a hook that r
 suite count above, 310, includes it; the published commit ran 309. No revision bump.
 The site tests were not re-run for this correction. MIGRATIONS.md is now 12,917
 bytes.
+*December 5, 2026 addition:* the site is now deployed, so "a publication these notes
+do not claim" no longer holds for it. It was deployed on December 5, 2026 from
+`main` at `006b576`, at the maintainer's explicit request: Worker version
+`f0e6cdff-f39c-46b4-b479-a03e10a6c719`, replacing
+`bbd4754e-5b3e-4b8e-a9e1-fec5ed333211`. Before the deploy the 18 site tests passed
+and the page was checked as rendered at widths of 1440, 390 and 320 in headless
+Chromium; the rendered check was repeated on the live site. Live, the pages, the
+Markdown negotiation, `/version.json` (3.16, `006b576`) and all 14 links returned as
+expected. Not checked: WebKit, Firefox, a real phone, a screen reader. One
+observation, not caused by the deploy: on the custom domain an edge cache hit of
+`/version.json` carries `Cache-Control: public, max-age=14400, s-maxage=60`, not the
+documented `max-age=60`; the cause is unconfirmed. A deployed site shows nothing
+about how an agent follows the pattern.
 
 ### Not verified
 
@@ -2959,4 +2972,4 @@ bytes.
 | Automatic mode leaves a stub in place while project-owned text still points at it, and reports the references | Not run; wording pinned |
 | An agent in a project on the engine layout, told of this revision, reaches the stop instruction, changes nothing and reports to the owner | Not run. The stop is written and its wording pinned; the installed engine guide names none of the files that carry it. No conversion route exists |
 | The wording removed from the manuals and cards changed no behavior | Not shown by any run. The review compared it and two duties were restored; the marker test cannot judge a removed sentence |
-| The public site | Source changed and its 18 tests pass; not deployed. No rendered-browser check ran ([site notes](../site/README.md#local-verification)) |
+| The public site | Source changed and its 18 tests pass; not deployed. No rendered-browser check ran ([site notes](../site/README.md#local-verification)). *December 5, 2026 addition:* deployed that day from `006b576` and checked as rendered in headless Chromium at three widths, locally and live (note above). Still not checked: WebKit, Firefox, a real phone, a screen reader. Open: the `/version.json` cache header on the custom domain differs from the documented one, cause unconfirmed |
