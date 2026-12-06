@@ -8,7 +8,7 @@ returned context does not imply constant I/O or free model/time cost.
 ## Initiation and recovery
 
 At meaningful outcome evaluation/closure the Director queries the bounded `pending`
-view. Use the installed `install.json` review_policy (or the mature project's explicit
+view. Use the `review_policy` in `.director/install.json` (or the project's explicit
 canonical policy) if not already retained; no hidden helper scheduling is implied.
 Default policy: three pending incidents make one review due, with the owner
 as initiator and a maximum batch of five incidents/12000 returned bytes. This
@@ -36,6 +36,11 @@ incidents remain pending; an interrupted reviewer never loses their evidence.
 
 ## Exact action route
 
+Run the project section's `Learning command` with the action below. The bundled
+default is `python3 .director/canonical_learning.py`, which resolves the installed
+`.director/` and exact `request_store.py`; a project with its own tracker names its
+verified `--store`/`--helper` (or its own helper) on that line.
+
 ```sh
 python3 .director/canonical_learning.py pending --data-file query.json
 python3 .director/canonical_learning.py proposals --data-file query.json
@@ -44,8 +49,7 @@ python3 .director/canonical_learning.py select --data-file matching.json
 python3 .director/canonical_learning.py append --data-file event.json
 ```
 
-Defaults resolve the installed `.director/` and exact `request_store.py`; a project
-with its own tracker supplies its own verified `--store`/`--helper`. Queries are objects with optional `request_id`, `offset`, `limit`
+Queries are objects with optional `request_id`, `offset`, `limit`
 (default5,max20), `max_bytes` (default12000,max32000) and `at_snapshot`. Read `total`,
 `next_offset` and snapshot, continue all relevant pages; changed snapshots reject.
 `selectors` returns current IDs/scopes only; optional path discovers overlapping

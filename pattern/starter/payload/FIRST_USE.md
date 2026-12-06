@@ -14,7 +14,8 @@ adapter. Complete its actual privacy/index prerequisites before private writes.
 The helper verifies exclusions read-only; it does not change ignore rules or the
 index. Resolve missing instructions or conflicting authority before proceeding.
 
-Run the exact selected command once before the ordinary first-reply check:
+Run the first-use command the project section lists, once, before the ordinary
+first-reply check; the bundled form is:
 
 ```sh
 python3 .director/first_use.py ensure --root .director --instance .director/INSTANCE.json --provenance .director/PROVENANCE.json

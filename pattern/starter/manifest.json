@@ -1,7 +1,7 @@
 {
   "format": "director-flat-starter",
   "starter_version": 3,
-  "starter_revision": "3.17",
+  "starter_revision": "3.18",
   "state_schema": 2,
   "state_format": "director-request-bundles",
   "payload": [
@@ -28,5 +28,12 @@
     "cards/update-check.md",
     "cards/privacy.md",
     "cards/badge.md"
+  ],
+  "seed": [
+    ".gitignore"
+  ],
+  "removed": [
+    "DIRECTOR.md",
+    "START.md"
   ]
 }

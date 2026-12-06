@@ -4,13 +4,14 @@ Looking up knowledge for a task is for every role; recording corrections, closin
 
 Load the project's required canonical I/O instructions before querying knowledge.
 At task time, if canonical task/audience vocabulary is not already known from the
-assignment/context, page `canonical_learning.py selectors` (optionally path-filtered). It returns
+assignment/context, page `selectors` (optionally path-filtered) with the project section's
+`Learning command` (by default `python3 .director/canonical_learning.py`). It returns
 only current IDs/scopes, not claims/history. Map the natural task to relevant
 existing selectors and pass exact tags to workers. Discovery includes overlapping
 ancestor/descendant scopes; then select for the actual affected file(s), not merely
 the broad discovery directory. A guessed exact-string miss
 does not prove no semantically applicable rule. Then query matching knowledge with
-`python3 .director/canonical_learning.py select --data-file -` (JSON task/path/audience), unless
+that command's `select --data-file -` (JSON task/path/audience), unless
 the unchanged complete matching set is already retained. Read all matching pages,
 preserving their scope and provenance. An empty/simple reply needs no request/history or learning query.
 

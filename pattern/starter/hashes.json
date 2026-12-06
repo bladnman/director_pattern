@@ -1,0 +1,1532 @@
+{
+ "schema_version": 1,
+ "revisions": {
+  "unrecorded": {
+   "director_block": [],
+   "files": {
+    ".director/.gitignore": [
+     "1dc315bc9f8e08163179730dfea1d92fa5a98fa2d642b4a940fd43ecfa125137",
+     "7a41248086e3b76ad78e9190169c881d6784e980b90a07ad9ac27b6ba0cde018",
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "071d4589c127ece494249b751fb450477cd55244c9128e51215756eee79042e0",
+     "2076d0b98885850165c08189e953d5d7424b174ca0cc95a16e861904b8e67b15",
+     "6a08b18d75eeec8daad0e2055bf385daa9e7bd5ff98dd92e6736e4cc6e610d08",
+     "d369dd1ed8a84f566c6207a958ff57b4c3a987f2fc5a0dc78894f20235b5df48"
+    ],
+    ".director/DIRECTOR.md": [
+     "0e6c0efd45287af2010ade00cfb0bba495daa229ba9984689fc0cb30adc09d9c",
+     "2a55e3422cddf15d8d31f0f5b237b261cc03b93df4ee12b9768a024e8e5e2613",
+     "4635687d67fdfe6de6ffe0a48b9ac748e154479f066c6404841f7dcc94ef6c7f",
+     "520c595a40368bc0df4afa3ff89ac1fe6ecdd0dfde61b2841d52efff4067e503",
+     "6f5433118d0940c1283d4eaf5134b60587a455ec2a623bc52067e651184c0a8a",
+     "79a4b14aac2108b6554827026d5f95c8de31c7835857328def9eea7be1a33588",
+     "826e35e4e057263c7bc85e0f939181e6e00231690398051d5de2575ebcb7af75",
+     "bf7d08ca7a38197beaf6133c708052c1c0f3bd87f16d58c42050df0a68e8b0dd",
+     "d8d64ecdd59e43ec6e14642724cbae2fea8e72b41058e6dbe4b52b6407156a0f",
+     "e04bdc7448911a550c2cc5356c7df732c02c34ac6fe99b43d31e952bfbffd604"
+    ],
+    ".director/FIRST_USE.md": [
+     "6f3ed4958379fe662e357e73048d5ca0dd48fea01e76ef4ccc106138d759efbc"
+    ],
+    ".director/LEARNING.md": [
+     "928aa6a86a735a2e876461e113473f7ccabc03eab23ba02151f6f2ac06741d70",
+     "e565b99c5c96fd52c9880ba6e77787cd1f37bde8b4563bc623b7b8a3bb9c19e8",
+     "f8ca88bc3a7184d439f2180fada1e2f4c75bb8e1b77f5e89e2c261b264d4a3b9"
+    ],
+    ".director/OPERATIONS.md": [
+     "04ed89ffcf6bd2b872b17a1b00402776c21c2d95208917e05b8bfeea84aa06bc",
+     "17cce1d3cee11bc2f1f76613f643eb34aef1e4395e00198db7844b566fd1e749",
+     "4565f0f467f21da1f752c58c1a7c040bc9090ed1b3fb9f54289512b3825f9a73",
+     "92c5314edc7584614dde24a4625a6244fb7a0d0a0dea61ac91239353f50948e6",
+     "a16cfadc8fba86915f8b61ade6b5c0a18594056847983b1de90d52aceece2aed",
+     "bab488509164b91a3f7a4ccecd70ab165e911015255f130521038e1405a84491",
+     "bbc856052759ec1d5d4683382a8561f47dd9aa44690bf44017571bf260bd918b",
+     "ea38fa2b11f21f717af9cb417d07c5e486bdf7ec399cb9f34f7221663033353a"
+    ],
+    ".director/RECORDS.md": [
+     "5e54cc0189efcb71259c7e2cad135a15d5bbeeef76d37b9001bef1a6928b9785",
+     "716954c30bfd7fcf7bc2025545a8abc9afbfa720e66db53d83c7b72eda52f65b",
+     "fa067e806669206413ba57bcb2fc6cd834955b1812973e3bb567da92f682b51f"
+    ],
+    ".director/START.md": [
+     "45618aa03806454d56a6617548a27e7e5e2e2b69c5ed35cb2630198d9077484b",
+     "4c5abb874f000579e6aa903943beb6f15961a164f96bdc03231cece397293fdb",
+     "937ea374cf609cb763cee80f1cf548ed4e033605774b26eedd6ed170dfe7de30",
+     "acfd16795aef46067097daeef2bbebbcefbf441500c2f6bb2409d3dc77f58972",
+     "de42d3aba293f5e715d6b41662e01a85727cf266a971e14b7e401954f85584d6",
+     "e998e765cea7ba30a7f57f6fd9e822c444b14cf6f702254fa71b94c91b5c590b",
+     "f5b1d187b764953fbc65c60707f81f849c1cca2f631e46a28952e0814073065b"
+    ],
+    ".director/TOOLING.md": [
+     "1c8d7212338bbf50ac854528eb14ca953daf87b6f89e56e6cc0fd0cef7bfa480",
+     "726d97f50e01cef5238a41ea2e2b54c5abe55b1204c7f224fa22d293e2bbf9a4"
+    ],
+    ".director/UPDATES.md": [
+     "b055b19fc43fd06808b4f6cdeb4ae51d4de3a861af3dbae514fd637d312c9e1b",
+     "cd25ca366d4cd57e6d4473313831b6589a801605d3a204a2b8dd60e43e465296",
+     "d5ef3d324c50327451a7e6e8ccb659db1dc97ccf3caf5876606d85d1fc2cd866"
+    ],
+    ".director/WORKER.md": [
+     "1b25199d97966f2e87ed60492ec664c5736fcaf2f2e9ab6457e227955a15e311",
+     "77b3fd6b41cb787fc62465a3b847c797e39353ca9bf2556b38ce70b2f24506b3",
+     "88547b35b38571d3cf6005df4e7c99f7f80b124cbd04bb63016daf16afd04f42",
+     "e68bd41968c4b20b84dac064dc9342aaf3b13e65a1ed22b2c7f80e25ef84b9e8"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "8e2ec0d18419ac240670baf871be0ae7bdd94294bea8614813b72032476aafb1"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "661ef552c61988c7ca122a521d084d5eb31e0ee0a753ff98ec7ec8c09d20b68b",
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "112c92644a115f317db73c43ae66ff620af93feea438912f3f3c858af9b860b9",
+     "47b4ca44d0e5b0828db47c419c5147a2ee210cc8e1ff43a1456ac4b22ebcbfa6",
+     "fa7e687c8408086f08296d7a3c475709635c5f3a7007f7e6c66b2d9785ed7790"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.1": {
+   "director_block": [],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "2076d0b98885850165c08189e953d5d7424b174ca0cc95a16e861904b8e67b15"
+    ],
+    ".director/DIRECTOR.md": [
+     "51fa4745414abe4ea712d323c2ce7d09eb1a66c5c4f1b7e5ab50181c5e1aae86"
+    ],
+    ".director/FIRST_USE.md": [
+     "6f3ed4958379fe662e357e73048d5ca0dd48fea01e76ef4ccc106138d759efbc"
+    ],
+    ".director/LEARNING.md": [
+     "928aa6a86a735a2e876461e113473f7ccabc03eab23ba02151f6f2ac06741d70"
+    ],
+    ".director/OPERATIONS.md": [
+     "84973b9ed681d79408788e0ed751664e99a767f043c441df44bef5038c325bc7"
+    ],
+    ".director/RECORDS.md": [
+     "5e54cc0189efcb71259c7e2cad135a15d5bbeeef76d37b9001bef1a6928b9785"
+    ],
+    ".director/START.md": [
+     "e998e765cea7ba30a7f57f6fd9e822c444b14cf6f702254fa71b94c91b5c590b"
+    ],
+    ".director/TOOLING.md": [
+     "1c8d7212338bbf50ac854528eb14ca953daf87b6f89e56e6cc0fd0cef7bfa480"
+    ],
+    ".director/UPDATES.md": [
+     "1aff316ac5588ecac97d31e1710e67b0e2c5beb9eda2eb93a53ab7b71c68cc45"
+    ],
+    ".director/WORKER.md": [
+     "77b3fd6b41cb787fc62465a3b847c797e39353ca9bf2556b38ce70b2f24506b3"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "8e2ec0d18419ac240670baf871be0ae7bdd94294bea8614813b72032476aafb1"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "47b4ca44d0e5b0828db47c419c5147a2ee210cc8e1ff43a1456ac4b22ebcbfa6"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.2": {
+   "director_block": [],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "2076d0b98885850165c08189e953d5d7424b174ca0cc95a16e861904b8e67b15"
+    ],
+    ".director/DIRECTOR.md": [
+     "7cbfed4001986c4b0a7e2327ca60061c8bfa615c9500883e987262d5f18d1787"
+    ],
+    ".director/FIRST_USE.md": [
+     "6f3ed4958379fe662e357e73048d5ca0dd48fea01e76ef4ccc106138d759efbc"
+    ],
+    ".director/LEARNING.md": [
+     "928aa6a86a735a2e876461e113473f7ccabc03eab23ba02151f6f2ac06741d70"
+    ],
+    ".director/OPERATIONS.md": [
+     "781b3840fa1be379348112fc585a455a4dff33c0aa490baa207e31f76e704b1d"
+    ],
+    ".director/RECORDS.md": [
+     "5e54cc0189efcb71259c7e2cad135a15d5bbeeef76d37b9001bef1a6928b9785"
+    ],
+    ".director/START.md": [
+     "3ade26483f9afac30b3ccf0989b13ad12f379630e28a9f8001efb33d1c01c0c8"
+    ],
+    ".director/TOOLING.md": [
+     "1c8d7212338bbf50ac854528eb14ca953daf87b6f89e56e6cc0fd0cef7bfa480"
+    ],
+    ".director/UPDATES.md": [
+     "f8a87764e18795ac1f9f23e95105d9e4caed8da4e72575557adc90d6fd594d97"
+    ],
+    ".director/WORKER.md": [
+     "586ceb1f4bb6690744587aa0d301dc3179567405f05974ba2935a9290b197833"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "8e2ec0d18419ac240670baf871be0ae7bdd94294bea8614813b72032476aafb1"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "47b4ca44d0e5b0828db47c419c5147a2ee210cc8e1ff43a1456ac4b22ebcbfa6"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.3": {
+   "director_block": [
+    "713642601d987d2a1e79b033c6fb09a15ae4aba0af2937f09d5051bd31ebdcb2",
+    "d090193fc34f8b8dc5ebea53e950d3b1bbd626360f47522adcea44d47cb93415",
+    "fbd164ad73c45dbe91d37f8a7238cb10a163b4641aabef69ffc2ca41c030709a"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033",
+     "8a184d33f7466dd82422da5c6d076e6b0483896a8fdaf4431dcbb7847693e847"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "040a816b0d41dc1694903350521c1411f8de8448f1c0382f188aa815ac702e0b",
+     "4df38e06c40454a4f89252837027a8f41b9bad68eccf80568ef40737943ea382",
+     "8929296708c80f6cf80abfae5f7cca1e3698b0401669fb8515db75cff2a62e7d"
+    ],
+    ".director/RECORDS.md": [
+     "fb0b312a82ee16a3e07b3e1cceaaf502482f855cae3604c1c0c502df75ba0ced"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "262fbc0fc09b0fa1d617af97512806d6e1f456b493f3cdcd5def38243f9b0897",
+     "ef0203fd39a17e733fb3c50039a6e1c600f739be795318b53707289bb4477a0b"
+    ],
+    ".director/WORKER.md": [
+     "3e1dc9bb1582539b804490704200d7457eae4b10d7284d565f780c79974230dd",
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "52ea4f1d31cf9b5460db525e83eee0d900c42fd4ee0c8c9e4b6cb62297324244",
+     "696c6c730bea5a3348cd797c8fa3b3b3f2e5a82ef764429f865b803b1a491440",
+     "b46701ac1fb9e795a293c0181296b203224ec4fa77e6e7ec5a9665419025fe59"
+    ],
+    ".director/cards/knowledge.md": [
+     "d7016637e399ba49d5df7ddee41a486b6715e2e92a32069190923c07a7103509"
+    ],
+    ".director/cards/privacy.md": [
+     "43576995f1f32dcec4fe31f659022b243527b8d2c937797c83fc0f95960f28fd"
+    ],
+    ".director/cards/requests.md": [
+     "53154dc65bde6621ef8b05b643a82004d692e7f25a51a008262ed557b4f816a0",
+     "dda4c3ce9436238d16b0620b032ffc26fc49c3770c51f3ed02c3ae31a86ae1da"
+    ],
+    ".director/cards/staffing.md": [
+     "357fab443f9d814877d229d47318288d07a3210e024da0993020dc07298bcc4d",
+     "6670b0a9e02430e6e2568762d27f0b5137b77c682c9380e3a5d1eb39be3681fd",
+     "840a61aa9a07b2311a7426fc9a3bfcc2a37ee6eddb1531207ed74b8e57eb21c8"
+    ],
+    ".director/cards/supervision.md": [
+     "946fffab3892e0940468e0a636cbc851e3e2b634eb05e9213e8cc7ec9a42649d"
+    ],
+    ".director/cards/update-check.md": [
+     "5271d3da2b87ae93ff6f13b3d4404f3bd7317fd1fa8bb96c552bab780f101f9a",
+     "ec23c685ae0a2f93ff25674e179b6d45fb2e391331b405a9d6752d736ea06078"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff",
+     "fa31da37ca79ecb897f3815450fd3dce978f6da491d2a5a4a1efbf8a0f6dfb3e"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "58ce4758d5c3f6aca607a37e1652c6f556b6819e85baf5fa9521612f5e03696b",
+     "beb9f1745e56778db8dfd849aa0df0f8fe6f4c8f2a7f7ea6f9bcf538766bebe2",
+     "c6e2e293d8d180dcbb6cf0bf28b2691543141ff808919079e239ab7640774018"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.4": {
+   "director_block": [
+    "6f3b4740f803d26549eda9aa759c6980b03f540d2e6ce632364832d5ef958f13"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "4df38e06c40454a4f89252837027a8f41b9bad68eccf80568ef40737943ea382"
+    ],
+    ".director/RECORDS.md": [
+     "fb0b312a82ee16a3e07b3e1cceaaf502482f855cae3604c1c0c502df75ba0ced"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "df6521a3c15d95498e3b96c8515f5049f2a1a712822f0795a81517fa36aa53d4"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "b46701ac1fb9e795a293c0181296b203224ec4fa77e6e7ec5a9665419025fe59"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "43576995f1f32dcec4fe31f659022b243527b8d2c937797c83fc0f95960f28fd"
+    ],
+    ".director/cards/requests.md": [
+     "11784e3fe433ae9bfb85a698802feda0289958e19cd99b76eca0031cfe28383d"
+    ],
+    ".director/cards/staffing.md": [
+     "02bafcf0e022ba8bb9e028fac020d18fa317314b04ce8801d3ea27b9875b82d4"
+    ],
+    ".director/cards/supervision.md": [
+     "62f26f88f59d69112fa494c700809cf5fba6afb3646d5c078c6352353ebe6fd5"
+    ],
+    ".director/cards/update-check.md": [
+     "5271d3da2b87ae93ff6f13b3d4404f3bd7317fd1fa8bb96c552bab780f101f9a"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "beb9f1745e56778db8dfd849aa0df0f8fe6f4c8f2a7f7ea6f9bcf538766bebe2"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.5": {
+   "director_block": [
+    "6f3b4740f803d26549eda9aa759c6980b03f540d2e6ce632364832d5ef958f13"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "b501e572ac4c3c00e7b36f41be7070d92e4a0f2aeb27c404c761221633857b00"
+    ],
+    ".director/RECORDS.md": [
+     "fb0b312a82ee16a3e07b3e1cceaaf502482f855cae3604c1c0c502df75ba0ced"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "54dd28fcd512f5ae272ab902e4ebae099fec355c4ac3289c1740d3ad13f004e4"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "c31cc549b1c3b0f495f2164cf8781224827758b61b395b388f462da1cd27eeb3"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "43576995f1f32dcec4fe31f659022b243527b8d2c937797c83fc0f95960f28fd"
+    ],
+    ".director/cards/requests.md": [
+     "11784e3fe433ae9bfb85a698802feda0289958e19cd99b76eca0031cfe28383d"
+    ],
+    ".director/cards/staffing.md": [
+     "02bafcf0e022ba8bb9e028fac020d18fa317314b04ce8801d3ea27b9875b82d4"
+    ],
+    ".director/cards/supervision.md": [
+     "62f26f88f59d69112fa494c700809cf5fba6afb3646d5c078c6352353ebe6fd5"
+    ],
+    ".director/cards/update-check.md": [
+     "5271d3da2b87ae93ff6f13b3d4404f3bd7317fd1fa8bb96c552bab780f101f9a"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "ecf0980607a6197e8fdc3588ee8d82a456cc5c5205e9d0a1889a4262bc01e379"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.6": {
+   "director_block": [
+    "dd3cd94a3f37c494c62f190de3b0ab9339be12db898fc44f852d98dc7f8473d3"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "b501e572ac4c3c00e7b36f41be7070d92e4a0f2aeb27c404c761221633857b00"
+    ],
+    ".director/RECORDS.md": [
+     "c686264db1697b016b671a4dfaec1302c89e018dfb31c44e5c46c5f7a99d38e8"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "54dd28fcd512f5ae272ab902e4ebae099fec355c4ac3289c1740d3ad13f004e4"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "c31cc549b1c3b0f495f2164cf8781224827758b61b395b388f462da1cd27eeb3"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "43576995f1f32dcec4fe31f659022b243527b8d2c937797c83fc0f95960f28fd"
+    ],
+    ".director/cards/requests.md": [
+     "11784e3fe433ae9bfb85a698802feda0289958e19cd99b76eca0031cfe28383d"
+    ],
+    ".director/cards/staffing.md": [
+     "02bafcf0e022ba8bb9e028fac020d18fa317314b04ce8801d3ea27b9875b82d4"
+    ],
+    ".director/cards/supervision.md": [
+     "14a799f4ac0582e8d0673dc832c19dd921c7f33101fec81fb2959de588c8d902"
+    ],
+    ".director/cards/update-check.md": [
+     "5271d3da2b87ae93ff6f13b3d4404f3bd7317fd1fa8bb96c552bab780f101f9a"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "ecf0980607a6197e8fdc3588ee8d82a456cc5c5205e9d0a1889a4262bc01e379"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.7": {
+   "director_block": [
+    "f4d7876c01ed22f956e997706ca6ea6bfa22105279153ec160af9fce963a475c"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "b501e572ac4c3c00e7b36f41be7070d92e4a0f2aeb27c404c761221633857b00"
+    ],
+    ".director/RECORDS.md": [
+     "c686264db1697b016b671a4dfaec1302c89e018dfb31c44e5c46c5f7a99d38e8"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "54dd28fcd512f5ae272ab902e4ebae099fec355c4ac3289c1740d3ad13f004e4"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "c31cc549b1c3b0f495f2164cf8781224827758b61b395b388f462da1cd27eeb3"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "43576995f1f32dcec4fe31f659022b243527b8d2c937797c83fc0f95960f28fd"
+    ],
+    ".director/cards/requests.md": [
+     "5193519158d92bab471c9ba21ea2368062afab4efed9c7c340c4b68b4c0e12a3"
+    ],
+    ".director/cards/staffing.md": [
+     "9148eee81fe50874c0f99176e78f27c99eb380d07cf1a229578590c5a9d5be9c"
+    ],
+    ".director/cards/supervision.md": [
+     "14a799f4ac0582e8d0673dc832c19dd921c7f33101fec81fb2959de588c8d902"
+    ],
+    ".director/cards/update-check.md": [
+     "5271d3da2b87ae93ff6f13b3d4404f3bd7317fd1fa8bb96c552bab780f101f9a"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "ecf0980607a6197e8fdc3588ee8d82a456cc5c5205e9d0a1889a4262bc01e379"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.8": {
+   "director_block": [
+    "1d5105dccd8c39c998ca66ce1f13a3fdcf21637b7e89ea084f94fa6f33672f74"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "b501e572ac4c3c00e7b36f41be7070d92e4a0f2aeb27c404c761221633857b00"
+    ],
+    ".director/RECORDS.md": [
+     "c686264db1697b016b671a4dfaec1302c89e018dfb31c44e5c46c5f7a99d38e8"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "54dd28fcd512f5ae272ab902e4ebae099fec355c4ac3289c1740d3ad13f004e4"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "c31cc549b1c3b0f495f2164cf8781224827758b61b395b388f462da1cd27eeb3"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "43576995f1f32dcec4fe31f659022b243527b8d2c937797c83fc0f95960f28fd"
+    ],
+    ".director/cards/requests.md": [
+     "c0eb684014127116a981ce1a7d0335834d4d6d2cc3420c5d0ec44a4be64e7165"
+    ],
+    ".director/cards/staffing.md": [
+     "e934cc821d122b3b661c9876cf89918c4979290aab124e11f8d02dc2efbd04ae"
+    ],
+    ".director/cards/supervision.md": [
+     "14a799f4ac0582e8d0673dc832c19dd921c7f33101fec81fb2959de588c8d902"
+    ],
+    ".director/cards/update-check.md": [
+     "9a61ee6a04871988001466b469b2fee7846e15c90f873ea23947f778f64acba1"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "ecf0980607a6197e8fdc3588ee8d82a456cc5c5205e9d0a1889a4262bc01e379"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.9": {
+   "director_block": [
+    "745ba0190e86f47f3998fe3ece606bcffb69ce0629e977cf9c076ca75734ea4e"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "b501e572ac4c3c00e7b36f41be7070d92e4a0f2aeb27c404c761221633857b00"
+    ],
+    ".director/RECORDS.md": [
+     "c686264db1697b016b671a4dfaec1302c89e018dfb31c44e5c46c5f7a99d38e8"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "54dd28fcd512f5ae272ab902e4ebae099fec355c4ac3289c1740d3ad13f004e4"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "c31cc549b1c3b0f495f2164cf8781224827758b61b395b388f462da1cd27eeb3"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "43576995f1f32dcec4fe31f659022b243527b8d2c937797c83fc0f95960f28fd"
+    ],
+    ".director/cards/requests.md": [
+     "c0eb684014127116a981ce1a7d0335834d4d6d2cc3420c5d0ec44a4be64e7165"
+    ],
+    ".director/cards/staffing.md": [
+     "6278e7b308ea8eac83061fd9ac75388f1fd80b712e16359c06e41c563e004278"
+    ],
+    ".director/cards/supervision.md": [
+     "14a799f4ac0582e8d0673dc832c19dd921c7f33101fec81fb2959de588c8d902"
+    ],
+    ".director/cards/update-check.md": [
+     "9a61ee6a04871988001466b469b2fee7846e15c90f873ea23947f778f64acba1"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "ecf0980607a6197e8fdc3588ee8d82a456cc5c5205e9d0a1889a4262bc01e379"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.10": {
+   "director_block": [
+    "745ba0190e86f47f3998fe3ece606bcffb69ce0629e977cf9c076ca75734ea4e"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "b501e572ac4c3c00e7b36f41be7070d92e4a0f2aeb27c404c761221633857b00"
+    ],
+    ".director/RECORDS.md": [
+     "c686264db1697b016b671a4dfaec1302c89e018dfb31c44e5c46c5f7a99d38e8"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "665e64e7bf212bf297369a0881b4ef3560da5c302b0f37e96e045fc9747de543"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "c31cc549b1c3b0f495f2164cf8781224827758b61b395b388f462da1cd27eeb3"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "43576995f1f32dcec4fe31f659022b243527b8d2c937797c83fc0f95960f28fd"
+    ],
+    ".director/cards/requests.md": [
+     "c0eb684014127116a981ce1a7d0335834d4d6d2cc3420c5d0ec44a4be64e7165"
+    ],
+    ".director/cards/staffing.md": [
+     "6278e7b308ea8eac83061fd9ac75388f1fd80b712e16359c06e41c563e004278"
+    ],
+    ".director/cards/supervision.md": [
+     "14a799f4ac0582e8d0673dc832c19dd921c7f33101fec81fb2959de588c8d902"
+    ],
+    ".director/cards/update-check.md": [
+     "9a61ee6a04871988001466b469b2fee7846e15c90f873ea23947f778f64acba1"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "ecf0980607a6197e8fdc3588ee8d82a456cc5c5205e9d0a1889a4262bc01e379"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.11": {
+   "director_block": [
+    "1f9307d91321efe630c314ddb756a2fd1fa1614d4ba86cf1627c6c782ae4ac49"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "b501e572ac4c3c00e7b36f41be7070d92e4a0f2aeb27c404c761221633857b00"
+    ],
+    ".director/RECORDS.md": [
+     "c686264db1697b016b671a4dfaec1302c89e018dfb31c44e5c46c5f7a99d38e8"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "665e64e7bf212bf297369a0881b4ef3560da5c302b0f37e96e045fc9747de543"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "c31cc549b1c3b0f495f2164cf8781224827758b61b395b388f462da1cd27eeb3"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "96dced4a0036d59bf66bcbcaca3e6d55db77a1a93c0a66b811e2bd4e5019bf72"
+    ],
+    ".director/cards/requests.md": [
+     "c0eb684014127116a981ce1a7d0335834d4d6d2cc3420c5d0ec44a4be64e7165"
+    ],
+    ".director/cards/staffing.md": [
+     "6278e7b308ea8eac83061fd9ac75388f1fd80b712e16359c06e41c563e004278"
+    ],
+    ".director/cards/supervision.md": [
+     "14a799f4ac0582e8d0673dc832c19dd921c7f33101fec81fb2959de588c8d902"
+    ],
+    ".director/cards/update-check.md": [
+     "9a61ee6a04871988001466b469b2fee7846e15c90f873ea23947f778f64acba1"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "ecf0980607a6197e8fdc3588ee8d82a456cc5c5205e9d0a1889a4262bc01e379"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.12": {
+   "director_block": [
+    "1f9307d91321efe630c314ddb756a2fd1fa1614d4ba86cf1627c6c782ae4ac49"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "b501e572ac4c3c00e7b36f41be7070d92e4a0f2aeb27c404c761221633857b00"
+    ],
+    ".director/RECORDS.md": [
+     "c686264db1697b016b671a4dfaec1302c89e018dfb31c44e5c46c5f7a99d38e8"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "42782ea9243806fb32240538655ab03324995b29e350a5a2ebcbab8cb182699b"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "c31cc549b1c3b0f495f2164cf8781224827758b61b395b388f462da1cd27eeb3"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "96dced4a0036d59bf66bcbcaca3e6d55db77a1a93c0a66b811e2bd4e5019bf72"
+    ],
+    ".director/cards/requests.md": [
+     "c0eb684014127116a981ce1a7d0335834d4d6d2cc3420c5d0ec44a4be64e7165"
+    ],
+    ".director/cards/staffing.md": [
+     "6278e7b308ea8eac83061fd9ac75388f1fd80b712e16359c06e41c563e004278"
+    ],
+    ".director/cards/supervision.md": [
+     "14a799f4ac0582e8d0673dc832c19dd921c7f33101fec81fb2959de588c8d902"
+    ],
+    ".director/cards/update-check.md": [
+     "9a61ee6a04871988001466b469b2fee7846e15c90f873ea23947f778f64acba1"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "ecf0980607a6197e8fdc3588ee8d82a456cc5c5205e9d0a1889a4262bc01e379"
+    ],
+    ".director/update_check.py": [
+     "d7985877fa6b5a115c63c9c9d0b92164203629cf163db2be8ce3ef20c4faabde"
+    ]
+   }
+  },
+  "3.13": {
+   "director_block": [
+    "87245015f9bf89d14131b8cfc6f60eb2d1f927815dc45f19f59891b1e0bbffb2"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "b501e572ac4c3c00e7b36f41be7070d92e4a0f2aeb27c404c761221633857b00"
+    ],
+    ".director/RECORDS.md": [
+     "c686264db1697b016b671a4dfaec1302c89e018dfb31c44e5c46c5f7a99d38e8"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "36ea55e500db43d432232cc8b7fd3906827ebee439c1c7e524bb835236389646"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "c31cc549b1c3b0f495f2164cf8781224827758b61b395b388f462da1cd27eeb3"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "96dced4a0036d59bf66bcbcaca3e6d55db77a1a93c0a66b811e2bd4e5019bf72"
+    ],
+    ".director/cards/requests.md": [
+     "c0eb684014127116a981ce1a7d0335834d4d6d2cc3420c5d0ec44a4be64e7165"
+    ],
+    ".director/cards/staffing.md": [
+     "6278e7b308ea8eac83061fd9ac75388f1fd80b712e16359c06e41c563e004278"
+    ],
+    ".director/cards/supervision.md": [
+     "14a799f4ac0582e8d0673dc832c19dd921c7f33101fec81fb2959de588c8d902"
+    ],
+    ".director/cards/update-check.md": [
+     "8523c5268e76a9235a480603adcfcd8894310d43591f2acea0021d411fe58e92"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "e15498dd17d42cf7f73af2a480d008b9a850f56aa7a68740a25f442e1972ae06"
+    ],
+    ".director/update_check.py": [
+     "9537a5c58702c1261e9d6c53879ef2a242db9e9485ea1d63a8ef541ed4b227e5"
+    ]
+   }
+  },
+  "3.14": {
+   "director_block": [
+    "36b4847026cd7573d5cd6d81dfde15e178f20065cf35a1b5c5ba40f1337c566e"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "b501e572ac4c3c00e7b36f41be7070d92e4a0f2aeb27c404c761221633857b00"
+    ],
+    ".director/RECORDS.md": [
+     "c686264db1697b016b671a4dfaec1302c89e018dfb31c44e5c46c5f7a99d38e8"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "36ea55e500db43d432232cc8b7fd3906827ebee439c1c7e524bb835236389646"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "c31cc549b1c3b0f495f2164cf8781224827758b61b395b388f462da1cd27eeb3"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "96dced4a0036d59bf66bcbcaca3e6d55db77a1a93c0a66b811e2bd4e5019bf72"
+    ],
+    ".director/cards/requests.md": [
+     "c0eb684014127116a981ce1a7d0335834d4d6d2cc3420c5d0ec44a4be64e7165"
+    ],
+    ".director/cards/staffing.md": [
+     "59f660bff4157f79cd63d0414653e20236921dda2b9acd040acc2fba4a2b2798"
+    ],
+    ".director/cards/supervision.md": [
+     "14a799f4ac0582e8d0673dc832c19dd921c7f33101fec81fb2959de588c8d902"
+    ],
+    ".director/cards/update-check.md": [
+     "8523c5268e76a9235a480603adcfcd8894310d43591f2acea0021d411fe58e92"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "e15498dd17d42cf7f73af2a480d008b9a850f56aa7a68740a25f442e1972ae06"
+    ],
+    ".director/update_check.py": [
+     "9537a5c58702c1261e9d6c53879ef2a242db9e9485ea1d63a8ef541ed4b227e5"
+    ]
+   }
+  },
+  "3.15": {
+   "director_block": [
+    "06a09b0d2c25508920cbb68f52fbbd720d6d0b0f4daa21d647f902f8084474a3"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "e10f3a8c465d16ea597a2059c017c317de9d65e3b7a4426e503878698c1213f1"
+    ],
+    ".director/DIRECTOR.md": [
+     "8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "4dbc5cdb40223fbb4f08654a89fc8b5c96809a10e6918530ce74a436cf4f1c55"
+    ],
+    ".director/OPERATIONS.md": [
+     "b501e572ac4c3c00e7b36f41be7070d92e4a0f2aeb27c404c761221633857b00"
+    ],
+    ".director/RECORDS.md": [
+     "c686264db1697b016b671a4dfaec1302c89e018dfb31c44e5c46c5f7a99d38e8"
+    ],
+    ".director/START.md": [
+     "32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87"
+    ],
+    ".director/TOOLING.md": [
+     "8ccaebad96c1f9b58d817fbb5c4309685af3badf2de71b3e857b2cf00c07d6c6"
+    ],
+    ".director/UPDATES.md": [
+     "612aeec484605c8fb38ed49e82c312a6511c66f5775104ef4405bdf1cbac3a1d"
+    ],
+    ".director/WORKER.md": [
+     "d0622e6b3fa8342148ffbe39b0a70ee57f12c55f16261a528cc80cb955f94341"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "c31cc549b1c3b0f495f2164cf8781224827758b61b395b388f462da1cd27eeb3"
+    ],
+    ".director/cards/knowledge.md": [
+     "a0dc56c5b080cb6ad5136ba4aa153a5cce5cdd0153efa0c6a393e0370bf95ea3"
+    ],
+    ".director/cards/privacy.md": [
+     "96dced4a0036d59bf66bcbcaca3e6d55db77a1a93c0a66b811e2bd4e5019bf72"
+    ],
+    ".director/cards/requests.md": [
+     "c0eb684014127116a981ce1a7d0335834d4d6d2cc3420c5d0ec44a4be64e7165"
+    ],
+    ".director/cards/staffing.md": [
+     "59f660bff4157f79cd63d0414653e20236921dda2b9acd040acc2fba4a2b2798"
+    ],
+    ".director/cards/supervision.md": [
+     "44193dc0957799cc89b0319afde5688a307d4693ceced64aa251927e7153670d"
+    ],
+    ".director/cards/update-check.md": [
+     "8523c5268e76a9235a480603adcfcd8894310d43591f2acea0021d411fe58e92"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "e15498dd17d42cf7f73af2a480d008b9a850f56aa7a68740a25f442e1972ae06"
+    ],
+    ".director/update_check.py": [
+     "9537a5c58702c1261e9d6c53879ef2a242db9e9485ea1d63a8ef541ed4b227e5"
+    ]
+   }
+  },
+  "3.16": {
+   "director_block": [
+    "06a09b0d2c25508920cbb68f52fbbd720d6d0b0f4daa21d647f902f8084474a3"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "be5204e8c391fb9acac32dfdaf9a6d3c242f2555f605ae6bf19564a207c6c7fd"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "b48cefb22bf8368cd3c84c7934b3cf5ac4d33d7a5608737b0b1a7cfdfd5b77b0"
+    ],
+    ".director/OPERATIONS.md": [
+     "062ace35f201fa71ef4958ff8064580aeb1076cef754a31ed773d109735ecb6f"
+    ],
+    ".director/RECORDS.md": [
+     "b38fcc30d8c057eedd7b12cbabc68006620f3e838b438e2fe2083164add9db06"
+    ],
+    ".director/TOOLING.md": [
+     "ff1aa68d0aec8405534a35d09f44bd551a91752fa767b66da04825f0daa5761b"
+    ],
+    ".director/UPDATES.md": [
+     "40550057722b8cd043076efead851082735d342931762b8e0586d547b89ea782"
+    ],
+    ".director/WORKER.md": [
+     "9b67bd027f80e9c04fded089107cab066ca9f2711afe022848d8e7ec013f95e1"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "b4bd3d3dd1d1ee8be8b6a967b3cd2744ae962821da67fa3f4aebdc128782bc6c"
+    ],
+    ".director/cards/knowledge.md": [
+     "e3cb7fb6ab91c8556ae62ee979221aa8946c17cac6351da75a96313428da0d0b"
+    ],
+    ".director/cards/privacy.md": [
+     "96dced4a0036d59bf66bcbcaca3e6d55db77a1a93c0a66b811e2bd4e5019bf72"
+    ],
+    ".director/cards/requests.md": [
+     "f3ef20742e955063a34cc0898dd3c06152cd235b8b087ba842c38cadbdf89067"
+    ],
+    ".director/cards/staffing.md": [
+     "5cabba0b297bba8c6b350ea883040edcd0baceece0a64e94dffa515882c08a79"
+    ],
+    ".director/cards/supervision.md": [
+     "44193dc0957799cc89b0319afde5688a307d4693ceced64aa251927e7153670d"
+    ],
+    ".director/cards/update-check.md": [
+     "2720dc87ecd5c609ce54cb09d250401081185b32b0efe2b6da1bf4eb88be39be"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "a0e914eaeff4547cfa5c8ee371df9d3b58a7553ea5c6c9b78f6f9b6c2a27e908"
+    ],
+    ".director/update_check.py": [
+     "9537a5c58702c1261e9d6c53879ef2a242db9e9485ea1d63a8ef541ed4b227e5"
+    ]
+   }
+  },
+  "3.17": {
+   "director_block": [
+    "06a09b0d2c25508920cbb68f52fbbd720d6d0b0f4daa21d647f902f8084474a3"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "be5204e8c391fb9acac32dfdaf9a6d3c242f2555f605ae6bf19564a207c6c7fd"
+    ],
+    ".director/FIRST_USE.md": [
+     "521610b1ee6622f43966f2a72149147be5a9820864a8c1eec4dcf8b976fa5033"
+    ],
+    ".director/LEARNING.md": [
+     "b48cefb22bf8368cd3c84c7934b3cf5ac4d33d7a5608737b0b1a7cfdfd5b77b0"
+    ],
+    ".director/OPERATIONS.md": [
+     "062ace35f201fa71ef4958ff8064580aeb1076cef754a31ed773d109735ecb6f"
+    ],
+    ".director/RECORDS.md": [
+     "b38fcc30d8c057eedd7b12cbabc68006620f3e838b438e2fe2083164add9db06"
+    ],
+    ".director/TOOLING.md": [
+     "ff1aa68d0aec8405534a35d09f44bd551a91752fa767b66da04825f0daa5761b"
+    ],
+    ".director/UPDATES.md": [
+     "40550057722b8cd043076efead851082735d342931762b8e0586d547b89ea782"
+    ],
+    ".director/WORKER.md": [
+     "9b67bd027f80e9c04fded089107cab066ca9f2711afe022848d8e7ec013f95e1"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "b4bd3d3dd1d1ee8be8b6a967b3cd2744ae962821da67fa3f4aebdc128782bc6c"
+    ],
+    ".director/cards/knowledge.md": [
+     "f36202dbcb55e94218dd48d647313d066ec011bc13eab6eb057e2e9c6c311e1d"
+    ],
+    ".director/cards/privacy.md": [
+     "96dced4a0036d59bf66bcbcaca3e6d55db77a1a93c0a66b811e2bd4e5019bf72"
+    ],
+    ".director/cards/requests.md": [
+     "f3ef20742e955063a34cc0898dd3c06152cd235b8b087ba842c38cadbdf89067"
+    ],
+    ".director/cards/staffing.md": [
+     "ef4263dc371ed59c393eebf925f748e0ba8e5a340af5eb3df7bdfe52c3e8ca89"
+    ],
+    ".director/cards/supervision.md": [
+     "44193dc0957799cc89b0319afde5688a307d4693ceced64aa251927e7153670d"
+    ],
+    ".director/cards/update-check.md": [
+     "2720dc87ecd5c609ce54cb09d250401081185b32b0efe2b6da1bf4eb88be39be"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "a0e914eaeff4547cfa5c8ee371df9d3b58a7553ea5c6c9b78f6f9b6c2a27e908"
+    ],
+    ".director/update_check.py": [
+     "9537a5c58702c1261e9d6c53879ef2a242db9e9485ea1d63a8ef541ed4b227e5"
+    ]
+   }
+  },
+  "3.18": {
+   "director_block": [
+    "0efe8c1513fb2b74e2070145c3cd190e5363b333ba93c5d53ed62e714c81508a"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "5a93253ca63776bb071205760266c7cff03b095a89d26f0917c57e81c9d16f28"
+    ],
+    ".director/FIRST_USE.md": [
+     "17878f76ee72dfaee0946788e07babebdb00fe45bc763cc32883fa41c7d6ff28"
+    ],
+    ".director/LEARNING.md": [
+     "54e4f923c13ecdb05c96b72be20fff80143b5988c90fd4c7441c020b2533a8e7"
+    ],
+    ".director/OPERATIONS.md": [
+     "174f97d76183ef6e19663372ea57c1c786f65f8f02bd0dd0bbe353899f4fc265"
+    ],
+    ".director/RECORDS.md": [
+     "54af0eb099cfb3b1571a1146ffdd0dc8e9d39c580cd13d45fc338b6f1a143865"
+    ],
+    ".director/TOOLING.md": [
+     "980f7858ece97c5c42c00121baf59d0ce19eb4c4bb5288889fc4705d83953150"
+    ],
+    ".director/UPDATES.md": [
+     "68d521ffa233bc4dd99268e4c8152aaad89caf8249e2efc4dd3d868e27514cd3"
+    ],
+    ".director/WORKER.md": [
+     "9b67bd027f80e9c04fded089107cab066ca9f2711afe022848d8e7ec013f95e1"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "e2dee172b54b421a79cdb83bc96b9fc22e43489951920dc8d92b288ee2d39d88"
+    ],
+    ".director/cards/knowledge.md": [
+     "cb6ff9e8c45f1c8637c4d477561438700f205555f59a580ae7e3e67071f1379a"
+    ],
+    ".director/cards/privacy.md": [
+     "90212f37447003f08f9ca02a5ae80d4004fe599b5c59a7e5398264e55ecd8e37"
+    ],
+    ".director/cards/requests.md": [
+     "f3ef20742e955063a34cc0898dd3c06152cd235b8b087ba842c38cadbdf89067"
+    ],
+    ".director/cards/staffing.md": [
+     "ef4263dc371ed59c393eebf925f748e0ba8e5a340af5eb3df7bdfe52c3e8ca89"
+    ],
+    ".director/cards/supervision.md": [
+     "44193dc0957799cc89b0319afde5688a307d4693ceced64aa251927e7153670d"
+    ],
+    ".director/cards/update-check.md": [
+     "33270ee6510df83dd9dba21e8d51f87c6ec7fbf12ff2b3199e4884a256d7b924"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "f14eeeb08d7f48a0b4c41e8561321ddbafcb1736415b24b88013921bed1db6ff"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "a0e914eaeff4547cfa5c8ee371df9d3b58a7553ea5c6c9b78f6f9b6c2a27e908"
+    ],
+    ".director/update_check.py": [
+     "b87b7208f7bb070eceaa63b5464c410b7ffd6a829592a12b0a29f639f93c1d28"
+    ]
+   }
+  }
+ }
+}

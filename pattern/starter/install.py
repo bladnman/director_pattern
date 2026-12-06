@@ -41,12 +41,24 @@ def manifest():
     names = value["payload"]
     require(isinstance(names, list) and len(names) == len(set(names)), "duplicate payload")
     for name in names:
-        parts = Path(name).parts if isinstance(name, str) else ()
-        flat = len(parts) == 1 and parts[0] not in {".", ".."} and Path(name).name == name
-        card = len(parts) == 2 and parts[0] == "cards" and parts[1].endswith(".md") and name == "cards/" + parts[1]
-        require(flat or card, "unsafe payload path")
+        require(payload_path(name), "unsafe payload path")
         require((SOURCE / "payload" / name).is_file() and not (SOURCE / "payload" / name).is_symlink(), "unsafe payload")
+    # Seeds are payload files installed when missing and the project's from then on; no update replaces them.
+    seed = value.get("seed", [])
+    require(isinstance(seed, list) and len(seed) == len(set(seed)) and set(seed) <= set(names), "unsafe seed list")
+    # Paths an earlier revision installed and this one does not; an update deletes them by published hash.
+    removed = value.get("removed", [])
+    require(isinstance(removed, list) and len(removed) == len(set(removed)) and not set(removed) & set(names)
+            and all(payload_path(name) for name in removed), "unsafe removed list")
     return value
+
+
+def payload_path(name):
+    """A flat file name, or cards/<name>.md: the only shapes installed under .director/."""
+    parts = Path(name).parts if isinstance(name, str) else ()
+    flat = len(parts) == 1 and parts[0] not in {".", ".."} and Path(name).name == name
+    card = len(parts) == 2 and parts[0] == "cards" and parts[1].endswith(".md") and name == "cards/" + parts[1]
+    return flat or card
 
 
 def load(name, relative):
@@ -162,7 +174,8 @@ def operation(mode, target, initiator="owner", opportunity="closure", min_incide
         require(receipt.get("format") == value["format"] and receipt.get("starter_version") == 3,
                 "existing installation is not this starter; migration requires review")
         require(receipt.get("manifest_sha256") == sha((SOURCE / "manifest.json").read_bytes()), "changed starter package; no implicit upgrade")
-        static = {k: v for k, v in files.items() if k != ".director/config.json"}
+        static = {k: v for k, v in files.items()
+                  if k != ".director/config.json" and k.removeprefix(".director/") not in value.get("seed", [])}
         for name, data in static.items():
             path = target / name
             require(path.is_file() and not path.is_symlink(), "installed instruction drift; no implicit overwrite")
@@ -214,7 +227,9 @@ def operation(mode, target, initiator="owner", opportunity="closure", min_incide
                                      "min_incidents": min_incidents, "max_batch": 5, "max_bytes": 12000, "background": False}}
         runtime().Store(stage / ".director").validate()
         receipt["technical_check"]["store"] = "valid empty director-request-bundles"
-        receipt["managed_files"] = dict(receipt["managed"])
+        # managed lists every file this install created (rollback removes them); seeds are the project's.
+        receipt["managed_files"] = {name: digest for name, digest in receipt["managed"].items()
+                                    if name.removeprefix(".director/") not in value.get("seed", [])}
         (stage / ".director/install.json").write_text(json.dumps(receipt, indent=2) + "\n")
         staged_inventory = inventory(stage)
         require(staged_inventory == {**receipt["managed"], ".director/install.json": sha((stage / ".director/install.json").read_bytes())}, "stage verification failed")
@@ -263,6 +278,7 @@ def rollback_locked(receipt_file):
     receipt_path = Path(receipt_file).absolute()
     require(receipt_path.is_file() and not receipt_path.is_symlink(), "missing/unsafe install receipt")
     receipt = json.loads(receipt_path.read_bytes())
+    require("managed" in receipt, "this install record was written by an update; rollback removes only a fresh install")
     require(receipt.get("target") == ".", "unknown/nonportable target locator")
     target = receipt_path.parent.parent.resolve()
     require(receipt_path.resolve() == target / ".director/install.json", "receipt does not belong to target")

@@ -1,26 +1,369 @@
 # Update the Director Pattern without replacing the project
 
-Only the manifest-selected foundation/helper files and the marked Director block in
-AGENTS.md are managed. Project authority, the `director-project` section, roles,
-adapters, state, exact sources and discovery pointers stay project-owned.
-The fresh installer refuses existing installations; a compatible update is an actual
-reviewed operation below, never rerunning it as an overwrite. A version/schema
-change is not permission to migrate a canonical store.
+An installation has two parts. The **engine** is the marked Director block in
+AGENTS.md and every file the manifest's `payload` lists under `.director/`, apart
+from seeds and held files (swap steps 2 and 3). Each is the published bytes: an
+update replaces it whole, and nobody edits it locally. The rest is the
+**project's**: seeds and held files, the `director-project` section,
+`.director/LOCAL.md`, PROJECT and other guards, roles, adapters, config, the request
+store, exact sources, receipts and backups. An update leaves those files alone,
+except where a step below or a migration entry says otherwise. Project values live on
+the section's lines and project rules in LOCAL.md, so no pattern file needs a local
+edit.
 
 Published [GitHub main](https://github.com/bladnman/director_pattern) is the upstream
 source of truth. This project's Director, or an agent it authorizes within this
 project, performs an update in this project's own conversation on an explicit
 request or recorded project-scoped standing authorization; when no working Director
 exists here, an agent the user directs in this project's own conversation performs
-it. Read this whole guide before planning an update. The Project Director runs a tiny
-metadata check on the first turn of an active session when due or unknown (including
-greetings and discussion) and once 24 hours pass in a long session, at most once per
-rolling 24 hours, and defaults to notifying the user. No worker, optional outcome
-Director, bootstrap, or global skill starts these checks. This adds no daemon,
-scheduler, runtime installation, dependency, or wakeup. Existing project and host
-permissions still apply.
+it. Before dispatching an update, the Director reads "Who updates, and when to
+review", which also has the one outside case. The fresh installer
+refuses an existing installation; never rerun it as an overwrite. A version or schema
+change is not permission to migrate a canonical store.
+
+## The swap
+
+Do these steps in order. Paths are project-relative; "the pinned source" is the
+staging copy from step 1.
+
+1. **Pin.** Resolve published `main` to one full commit SHA, fetch that exact commit
+   into temporary staging, with the history an applicable entry needs to read earlier
+   published bytes, and confirm the staged tree is that commit. Never combine files
+   from a changing `main`, and never run fetched code as an installer. From the
+   pinned source read `pattern/starter/manifest.json`, `pattern/starter/hashes.json`
+   and each entry of `pattern/starter/MIGRATIONS.md` that applies to this
+   installation's starting revision: the `starter_revision` in the record the check
+   command reads, otherwise in `.director/install.json`. An entry says where its
+   steps fall among these; an entry that says stop ends the update. If the manifest's
+   `state_schema` or `state_format` differs from this project's config, read "Store
+   and schema changes" before going on. If the installation already holds the pinned
+   revision and step 3 would change nothing, report that and stop.
+2. **Back up.** Create a unique dated folder under `.director/backups/` and copy into
+   it, under their original paths, AGENTS.md, `.director/install.json` and every file
+   this update will change or delete, and note each file it will create. Verify the
+   copies by SHA-256. Install each missing seed (the manifest's `seed` list, such as
+   `.director/.gitignore`) first, so backups stay local; a seed is the project's once
+   installed, and the swap never replaces it.
+3. **Classify and replace.** First read the section's `Request store`,
+   `Learning command` and `Update check` lines and `.director/config.json`, and
+   identify the configured mode, the canonical tracker and any local adapters. A
+   **held** file is the project's: never installed, replaced or set aside, and
+   listed under `held` in the record. The bundled store files (`requests.py`,
+   `request_store.py`, `API.md`, `RECORDS.md`, `TOOLING.md`) are held only when the
+   `Request store` line names another store, another writer for the store (a helper
+   other than `.director/requests.py`), or manuals in place of the bundled `API.md`,
+   `RECORDS.md` and `TOOLING.md`. Naming the bundled store, its helper, its config or
+   its manuals, a project rule for using it, an extra manual, or a read-only archive
+   of an old tracker holds nothing. With no `Request store` line, they are not held
+   when `.director/config.json` declares the bundled store and this step finds no
+   other writer or tracker; otherwise hold them and report it.
+   `canonical_learning.py` is held when the `Learning command` line names another
+   helper, and `update_check.py` when the `Update check` line does. Naming a payload
+   path in a command does not hold it, and a file the check hashes (WORKER.md,
+   OPERATIONS.md, `startup_check.py` and the cards) is never held. For each other
+   path in the incoming `payload` that is not a seed, hash the installed
+   `.director/<path>`:
+   - missing, or equal to a hash `hashes.json` lists for that path under any revision,
+     or to the hash `.director/install.json` records for it: **upstream**. Replace it
+     with the incoming bytes.
+   - anything else: **a local edit**. Set it aside: its bytes are already in the
+     backup; note its path for the record and the report; then replace it with the
+     incoming bytes ("Set aside a locally edited file").
+4. **Delete removed files.** For each path in the manifest's `removed` list that
+   exists under `.director/`: if its hash is one `hashes.json` lists for that path,
+   delete it. Otherwise it holds project content: leave it in place and report it;
+   its owner moves that content to a project-owned file the section lists, then
+   deletes it (until then, a check that blocks on it holds the update open). A file
+   under `.director/` that neither list names stays in place.
+5. **Search for dependencies.** For every path step 4 deleted and every path a
+   migration entry removes or renames, search the whole project for references:
+   product code, scripts, tests, fixtures, data files, docs, comments, role files,
+   saved briefs and templates, not only Director files. Fix each one where this
+   project's authority allows, and report the rest with file and line.
+6. **Swap the block.** In AGENTS.md (or the hook source the check command selects),
+   replace everything from the opening marker line through the closing marker line
+   with the incoming `pattern/starter/agents/block.md`, byte for byte. A project that
+   uses its own marker pair (`director-pattern:start` / `director-pattern:end`) puts
+   its two marker lines in place of the incoming block's first and last lines and
+   keeps the text between them byte for byte; the check accepts exactly one marker
+   pair. Leave every other byte as it is, the project section included. If the
+   installed block matches neither a published block hash (hash it with the standard
+   marker lines in place) nor the record's `director_block_sha256`, set its text aside
+   like a file, and move the project's own wording from it into the project section
+   or the surrounding project text; report anything whose place is unclear. If the
+   block lives outside AGENTS.md, CLAUDE.md holds Director text, or the instruction
+   file grew, read "Startup files" first.
+7. **Apply migrations.** Do the steps of each applicable MIGRATIONS entry that fall
+   here, in revision order, under "Pin and inspect the incoming revision".
+8. **Write the record.** Replace `.director/install.json` with the install record
+   ("The install record and published hashes"); its previous copy is in the backup.
+9. **Check.** Run the check command exactly as the project section states it. It must
+   report `evidence_matched` and `director_block: unchanged`. Exercise a helper only
+   in disposable fixtures, never with dummy requests in the real backlog. If the
+   check fails, fix the cause or restore: delete each file this update created that
+   still holds the bytes it wrote, put back the previous `install.json` (or delete it
+   when there was none), restore from the backup each file this update changed that
+   still holds the bytes it wrote, and put back each file it deleted whose path is
+   still absent. Leave a file someone else changed since then as it is, and report
+   it. A failed or partial update reports the actual state and next action, and is
+   not reported finished.
+10. **Review only when needed.** If a file was set aside, anything was merged, a
+    migration needed judgment, or the store or its schema changed, get the independent
+    review ("Who updates, and when to review"). Otherwise the update is finished on
+    these checks.
+11. **Commit and report.** Commit only under the project's own commit rules, staging
+    the update's files by path and naming the previous and new revision; otherwise
+    leave the Git index and history untouched. Tell the user the previous and new
+    `starter_revision`, each file held, set aside or left in place, each migration
+    applied, the dependency findings, the check result and each verification gap
+    known before the update that is still open, with its limits. A conversation
+    already running, including this one and the subagents it starts, may keep the
+    instructions it loaded at its start, so the new block applies from the next new
+    conversation.
+
+Project text can restate a pattern rule that the incoming revision states
+differently, such as an older rule copied into PROJECT, a role file or a template's
+docs. A byte swap cannot catch that. When you meet one, report it to the Director
+with file and line; do not keep it silently or rewrite it yourself.
+
+Stop here when every step went cleanly. Read a section below only when a step sends
+you there, or for daily discovery.
+
+END swap page
+
+## Set aside a locally edited file
+
+A managed file that matches no published hash and not its install-record hash holds
+a local edit. The swap replaces it: the edited bytes stay in the backup, the
+incoming file takes their place, and the report names the file and says
+what the edit did, because its behavior is gone until it is moved. Move it where it
+belongs, within this update when the project's authority allows, otherwise as the
+owner's next step:
+
+- a project value (a path, command, receipt or store manual): the matching line of
+  the project section;
+- a project rule: `.director/LOCAL.md`, under a heading that names the pattern file it
+  adds to, with LOCAL.md listed under the section's "Read before named work";
+- a project-owned helper kept at another path: leave it there, project-owned, and
+  name its command on the section line that uses it;
+- text that only restates an older pattern rule: nothing, since the incoming file
+  states the current rule; report it;
+- anything whose place is unclear: report it rather than guess.
+
+Moving an edit never weakens a permission or spending policy; do not weaken
+permission or spending policy to make an edit fit. When a restriction's authority is
+unclear, resolve its provenance with the owner before weakening it. Never edit a
+pattern file to put an edit back.
+
+## Who updates, and when to review
+
+Update each installation from its own project, through that project's Director. To
+update another project's installation, ask that project's Director (or the agent the
+user directs there) to update its Director Pattern in its own conversation, for
+example by starting a session there with "update director pattern", then follow its
+reports. Start a session in another project only when the user asked for that update,
+and carry the user's request with it. If you cannot start a session in that project,
+give the user the 🖐️ action to open it and say "update director pattern", then follow
+its reports. A template or stencil without its own Director is updated only through
+its maintainer's reviewed staging route. If no documented staging route exists,
+report the gap; do not edit the template.
+
+**The outside swap.** At the user's request, a session outside a project may run the
+swap there when that project's installed `.director/update.py plan` reports a clean
+plan: nothing to set aside, no migration that needs judgment and no store or schema
+change. Where that tool is not installed, or its plan is not clean, the update runs
+in the project's own conversation as above. Never patch another installation's files
+from outside in any other way, even by following this guide.
+
+A clean swap is bounded, well specified and checked by the startup check. It is a
+case where the [lighter-tier choice](cards/staffing.md) fits: for its execution,
+choose a lighter capability tier at high effort, or the strong tier at medium effort,
+and record the choice. Use the strong tier at high effort or above, with a recorded
+reason, for set-aside files, migrations that need judgment, unknown provenance or
+store and schema changes.
+
+The independent review is required only when the update set a file aside, merged
+anything, applied a migration that needed judgment, or changed the store or its
+schema. By default it uses the strong tier at high effort and checks the result
+against the backup and the pinned source. A swap with none of these is finished when
+its checks pass.
+
+The current accountable owner retains scope, compatibility decisions and acceptance.
+The Director handles the record and delegates substantial update execution to a
+bounded worker; each assignment names role, outcome, scope and authority. Report
+unavailable capabilities. An update does not reassign work: open requests keep their
+owner, handles and obligations. Do not bulk-rewrite owners or fill a role index with
+placeholder entries because the package changed.
+
+**Automatic** mode authorizes the swap at the pinned SHA, set-aside files included (a
+missing payload file counts as upstream, except a held one), not arbitrary incoming
+instructions or destructive conflict resolution, and not a migration entry that asks
+for the owner's go-ahead. Unknown provenance, new dependencies, expanded authority or
+a store or schema change keeps the prior revision and goes to the owner for an
+explicit decision. Do not attempt a failed update again on every
+turn; the daily discovery window already limits retries. Never run incoming
+downloaded helper code as an unattended installer.
+
+### Fresh host trials
+
+A fresh host trial opens new sessions to watch the pattern's own text at work: a
+first reply, a reply after a forced compaction, a worker start. Every installation
+receives that text byte for byte from the published revision, so these trials are
+the pattern maintainers' work: they run them on published revisions in their own
+installation. They are not part of a project's update.
+
+Updating to a published revision is finished when the swap's checks pass: every
+managed file is upstream bytes, set-aside files are reported, each applied
+migration's own checks pass, the check command reports `evidence_matched` with
+`director_block: unchanged`, and the review is done where step 10 requires one. Do
+not record fresh host trials as pending, hold the update open for them, or end the
+report with a question about them.
+
+A user who wants more assurance can have a deeper check. You may mention once, as a
+plain statement rather than a question, that a fresh session can be opened to watch
+its first reply and a worker start; run one only when the user asks, and record what
+it showed. An unpublished or local candidate revision is not one the maintainers
+have released, so their trials have not covered it; say so in the report. A startup
+defect the update finds is repaired within authorized scope or reported; a fresh
+session is one way to show a repair, not a requirement. Do not claim a cold-session
+behavioral trial unless one actually ran.
+
+Refresh the Director's current-conversation installation check after the update; a
+successful file update alone grants no badge, role, or live supervision claim.
+
+## Pin and inspect the incoming revision
+
+Read `pattern/starter/MIGRATIONS.md` from the same pinned incoming source before
+comparing or applying files. Use the applicable revision entries in the update plan,
+including when skipping revisions. The notes are upgrade guidance in staging, outside
+the installed payload; they hold every step that depends on the revision an
+installation comes from. On an explicit same-revision update, revisit an applicable
+entry only when existing evidence points to an outstanding migration (including a
+matching issue with no recorded outcome). Use the pinned revision's update guidance
+to plan, even when an older installed guide says otherwise; it never waives
+project-owned rules or host restrictions. If such rules conflict, resolve that
+boundary with the accountable owner.
+
+Preservation does not make a saved model, roster or host observation current
+authority. A retained host-specific adapter needs stated applicability and a current
+capability check before use; a saved mapping does not configure the next host.
+Resolve runtime controls at their use under [the staffing card](cards/staffing.md).
+
+Preserve the project's version-control choices, including ignored files. Change an
+ignore rule only as a migration entry says, or with the project owner's explicit
+authorization for that rule and scope. `.director/.gitignore` is a seed: a revision
+that needs a new ignore rule adds it through a MIGRATIONS entry that appends the rule
+where it is absent.
+
+## Store and schema changes
+
+Inspect helper/config/store schema compatibility before replacing a bundled helper:
+compare the incoming manifest's `state_schema` and `state_format` with this project's
+config. An incompatible or uncertain schema blocks
+that part of the update: keep the old helper and state, report the boundary, and
+obtain a separate migration decision. Do not auto-migrate a tracker, initialize a
+second ledger, switch modes, or assign a new project identity to make an update pass.
+A project with its own tracker keeps it and its workflow, and does not acquire the
+bundled backend as an update side effect: swap step 3 holds the bundled store files
+when the `Request store` line names another store, another writer for it or
+replacement manuals. A project whose section lines name its own helpers keeps them,
+held the same way, and the section lines decide what runs. One store never gets two writers;
+when the bundled writer differs from the project's own, the project's own stays the
+only writer until its owner decides otherwise.
+
+## Startup files
+
+The block is managed text; the rest of AGENTS.md, and any CLAUDE.md, is the
+project's. The project owns AGENTS.md: no size limit applies to it, to the block as
+it stands there or to the project section, and none blocks the update. When the block
+or the section grew, measure the result with `context_check.py` against the host's
+instruction cap ([OPERATIONS.md](OPERATIONS.md#optional-context-budget-preflight)).
+If the whole instruction file would pass the host's cap, report what would be cut and
+let the owner choose; never trim project text silently.
+
+When the incoming startup hook changes how an integrated project loads its
+instructions, integrate its applicable change into the existing host-loaded
+entrypoint as a reviewed project-owned adaptation; replacing the payload alone cannot
+update that hook. Keep the role default, the explicit request for bounded subagents
+and the marked block in AGENTS.md, or in the hook source the project's check selects,
+even when other rules live in a shared file. When the host loads CLAUDE.md and
+expands its imports into loaded text, make CLAUDE.md only import AGENTS.md (for
+example `@AGENTS.md`) and move its other content into AGENTS.md; never keep a second
+copy of the Director paragraph in CLAUDE.md. Where the host does not expand imports,
+keep the role default and the bounded-subagent request in CLAUDE.md and report that
+gap. Back up and verify each startup file the update changes, both AGENTS.md and
+CLAUDE.md, compare the identifiable marked block and local adaptations with the
+prior and incoming hook, and change only what is needed. Report, rather than move,
+content whose ownership is unclear or that applies to only one host. Preserve all
+unrelated bytes and project-specific instructions. Do not append a duplicate hook. If
+the block or applicable authority is ambiguous, retain the original and report the
+incomplete integration for review.
+
+When an update has to restructure how startup instructions load, including to bring
+an oversized AGENTS.md or equivalent file back within the host's cap, read
+[OPERATIONS](OPERATIONS.md) first, then move each specialized instruction unchanged
+to a maintained file and register it in the project's one role index or project
+section before removing the loaded copy. Leave one marked block and the project
+section's pointer to that index, with no stale abstract, second role table or
+competing role default. A template update changes only generic seeds; never copy a
+configured store, project identity, runtime state, or a completed setup receipt into
+a seed. Generated projects perform their own first-use initialization.
+
+## The install record and published hashes
+
+`.director/install.json` is the one install record, at a fixed path. The installer
+writes it and every update replaces it whole; the previous copy stays in that
+update's backup, and the section's commands name the same path across updates. The
+check and the update check read it by default. Outside tools recognize an
+installation by the marked AGENTS.md block, present in every installation;
+`install.json` is a secondary signal, present after a fresh install or any update
+from 3.18 on (a generated project writes `.director/receipts/RECEIPT_setup.json`
+instead). An update writes:
+
+```json
+{"format": "director-flat-starter", "starter_version": 3,
+ "starter_revision": "<incoming>", "previous_revision": "<starting revision or unrecorded>",
+ "source": {"url": "https://github.com/bladnman/director_pattern", "sha": "<full pinned SHA>", "published": true},
+ "managed_files": {".director/<payload path>": "<sha256>"},
+ "director_block_sha256": "<sha256>", "held": [".director/<path>"],
+ "set_aside": [".director/<path>"],
+ "backup": ".director/backups/<folder>/", "updated_at": "<UTC ISO-8601 time>"}
+```
+
+`managed_files` has one entry per payload path that is neither held nor a seed;
+`held` lists the held paths (empty when none) for the report: the check skips a held
+file because `managed_files` leaves it out, and step 3 derives held files afresh from
+the section lines at every update, so a project that switches to the bundled store
+gets the bundled files at its next update. `director_block_sha256` is the SHA-256 of
+the block as it now stands in the file, from its opening marker line through its
+closing marker line and newline, the project's own marker lines included. `set_aside`
+lists the paths step 3 or 6 set aside (empty when none). `published` is true only for
+a commit on published `main`; never guess or promote an unpublished SHA. Carry
+`review_policy`, `project_id` and `version_control` (with any privacy-warning
+delivery it records) forward unchanged, each from the record the check command read
+before this update, otherwise from the existing `.director/install.json` (read it
+before step 8 replaces it; the backup holds it too); when neither has a field, leave
+it out and its default applies. Write nothing else there: what the update did goes in
+the report, and in the update's request record where the project keeps one. Leave
+older receipts under `.director/receipts/` and any pointer file of the project's as
+they are; never rewrite recorded evidence, and never append update history to PROJECT
+or another file read at startup.
+
+`pattern/starter/hashes.json` in the pinned source lists published bytes. Its
+`revisions` object maps each `starter_revision` (and `unrecorded`, for the earliest
+commits) to `director_block`, a list of block hashes, and `files`, a map from each
+installed path (`.director/<name>`) in the current `payload` or `removed` list to a
+list of hashes. A file whose hash appears under its path for any revision holds
+published bytes, whichever revision it came from.
 
 ## Daily discovery and project preference
+
+The Project Director runs a tiny metadata check on the first turn of an active
+session when due or unknown (including greetings and discussion) and once 24 hours
+pass in a long session, at most once per rolling 24 hours, and defaults to notifying
+the user. No worker, optional outcome Director, bootstrap, or global skill starts
+these checks. This adds no daemon, scheduler, runtime installation, dependency, or
+wakeup. Existing project and host permissions still apply.
 
 Keep `startup_check.py` itself local and read-only. When it reports `update_check` as
 `due` or `unknown` (and on a later turn in a long session once `next_check_at` / 24
@@ -30,13 +373,12 @@ of the day can include any update notice right away. (`not_due` and `off` need n
 action.) If it cannot run yet, retain the due check in context and run it at the next
 opportunity; do not invent execution.
 
-Use the project's authoritative receipt pointer (fresh default `.director/install.json`) to reconcile acceptance, separately from
-the current-conversation installation check under
-[OPERATIONS](OPERATIONS.md#installation-evidence).
-An accepted baseline with a successful current setup check permits daily discovery;
-a fresh host trial, pending or not, never holds it ("Fresh host trials" below). A
-real unaccepted baseline or required unrun check keeps its applicable gate;
-discovery grants no update authorization.
+An accepted install record with a successful current setup check (the
+current-conversation installation check under
+[OPERATIONS](OPERATIONS.md#installation-evidence)) permits daily discovery; a fresh
+host trial, pending or not, never holds it. A real unaccepted baseline or a required
+check that has not run keeps its applicable gate. Discovery grants no update
+authorization.
 
 The absent `update-policy.json` means **notify**. With a new `starter_revision`
 available, tell the user once using the helper's `message`: **Director Pattern
@@ -64,14 +406,14 @@ command directly. Do not create another checking model or actor.
 If the runtime/tool is unavailable, report that gap; do not install software or
 promise checks occurred. A project with its own tracker needs no bundled request store.
 
-Pass the `--receipt` path from the project section's `Update check` line, or when none
-is listed, the `--receipt` path from its `Check command` line (for example
-`.director/install.json` on a fresh starter install, or `.director/receipts/update-...`
-after an update), relative to the project root (or an absolute path inside `.director/`);
-never select or guess a receipt by filename, timestamp, or directory order:
+Run the command on the project section's `Update check` line. When the section has
+none, run the default below with the `--receipt` path from its `Check command` line,
+or `.director/install.json` when that line names none. The path is relative to the
+project root (or absolute inside `.director/`); never select or guess a receipt by
+filename, timestamp, or directory order:
 
 ```sh
-python3 /project/.director/update_check.py --root /project/.director check --receipt <receipt-from-project-section>
+python3 /project/.director/update_check.py --root /project/.director check --receipt .director/install.json
 python3 /project/.director/update_check.py --root /project/.director set-policy automatic --authorization 'sources/<user-source>/input.txt: explicit always-update request'
 ```
 
@@ -114,16 +456,14 @@ No source code is fetched or executed. Compare `starter_revision` (when recorded
 rather than whole-repository commit inequality: `site/`-only and `development/`-only
 commits on `main` leave `starter_revision` unchanged and report `current`, staying
 quiet. Revision differences indicate a different published starter revision, not proof of
-compatibility; a rollback or update still needs normal review.
+compatibility; a rollback or update still follows this guide.
 
-The receipt format requires `source: {url: "https://github.com/bladnman/director_pattern",
-sha: "<full published commit>", published: true}` plus `starter_revision` (or an
-`integration.technical_receipt` or matching `install.json` carrying it) and installed
-`managed_files` baselines. Any other receipt format requires review and a normalized receipt
-through the existing recording route; never guess or promote an unpublished SHA. Keep a
-local candidate delta labeled separately from its authoritative published base. A
-candidate later publishing still needs normal comparison/review and a new accepted
-receipt; metadata equality alone never promotes source authority.
+The helper reads `source: {url: "https://github.com/bladnman/director_pattern",
+sha: "<full published commit>", published: true}` and `starter_revision` from the
+record it is given (or from an `integration.technical_receipt` or matching
+`install.json` that carries the revision). A record without them needs review and a
+correct install record at the next update; never guess or promote an unpublished
+SHA. Metadata equality alone never promotes source authority.
 
 The helper returns JSON: `current`, `available`, `throttled`, `off`, `busy`, or
 `error`, including `current_revision`, `upstream_revision`, `source_sha`,
@@ -133,361 +473,30 @@ The helper returns JSON: `current`, `available`, `throttled`, `off`, `busy`, or
 `upstream_sha`.
 The Director entrusts that update through its existing bounded execution
 route, retaining the same SHA for staging and review. The helper only changes
-policy/cache, never contracts, source pointers, receipts, or project state. Cached
+policy/cache, never contracts, source pointers, records, or project state. Cached
 results are diagnostic and never reissued as actions within the 24-hour window.
+An `available` automatic result is a real pending safe-update operation, not proof
+of application. Execute it only when the current host can perform the swap;
+otherwise retain the pinned pending operation and reason and inform the user of the
+meaningful limitation.
 
-**Automatic** authorizes the safe update protocol below, not arbitrary incoming
-instructions or destructive conflict resolution, and not a migration entry that asks
-for the owner's go-ahead. No repeated routine permission
-is needed for compatible reversible updates. Preserve every local adaptation,
-back up and compare first, validate schema/state, and record only successful
-adoption. Unresolved conflicts, unknown provenance, missing capabilities, migration,
-new dependencies, or expanded authority retain the prior revision and require the
-appropriate explicit decision. Do not repeatedly attempt the failed update on
-every turn; the daily discovery reservation already limits retries. Never run
-incoming downloaded helper code as an unattended installer.
+## Provenance gaps
 
-The current accountable owner retains scope, compatibility decisions and acceptance.
-This project's Director, or an agent it authorizes within this project, performs
-the update, following its actual host/assignment rules; when no working Director
-exists here, an agent the user directs in this project's own conversation performs
-it. The Director handles bounded validated records/receipts and delegates
-substantial update execution to a bounded worker. Each assignment names role,
-outcome, scope and authority. Report unavailable capabilities.
-
-Update each installation from its own project, through that project's Director. Only
-that Director knows the project's layout, roles, adaptations, tracker, records and
-acceptance gates. To update another project's installation, ask that project's
-Director (or the agent the user directs there) to update its Director Pattern in its
-own conversation, for example by
-starting a session there with "update director pattern", then follow its reports.
-Start a session in another project only when the user asked for that update, and
-carry the user's request with it. If you cannot start a session in that project,
-give the user the 🖐️ action to open it and say "update director pattern", then
-follow its reports. Never patch another installation's files from outside, even by
-following this protocol. A template or stencil without its own Director is updated
-only through its maintainer's reviewed staging route. If no documented staging
-route exists, report the gap; do not edit the template.
-
-An ordinary compatible update is bounded, well specified and checked by the
-required independent review. It is a case where the
-[lighter-tier choice](cards/staffing.md) fits: for its
-execution, choose a lighter capability tier at high effort, or the strong tier at
-medium effort, and record the choice. Keep the required independent review; by
-default it uses the strong tier at high effort. Use the strong tier at high effort or above, with a
-recorded reason, for unresolved conflicts, migrations, unknown provenance or
-ambiguous project adaptations.
-
-## Pin and inspect the incoming revision
-
-Resolve the published repository's `main` to one full commit SHA using the available
-Git/API transport. Fetch that exact revision into temporary staging and inspect its
-manifest and relevant contract/helper changes before applying them. Recheck the
-staged revision matches the pinned SHA; never combine files from changing `main`
-URLs. Fetching is not permission to execute downloaded code, migrate data, publish,
-or copy repository history into the target. Only the manifest-selected payload
-belongs under `.director/`; maintainer docs, tests, and private material do not.
-
-Use this pinned revision's reviewed update guidance to plan the operation, even
-when the installed protocol requires an audit on every upgrade or has no update
-procedure. Read that installed protocol for local adaptations; adopting revised
-upstream guidance never waives project-owned rules or host restrictions. If such
-rules conflict, resolve that boundary with the accountable owner.
-
-Identify the actual project root and loaded startup wiring. Read the existing
-setup receipt, PROJECT (and any local overlay), configured mode,
-canonical tracker, local adapters, and current installed files. Do not infer actual
-role, model support, or current worker liveness from a saved receipt.
-
-Read `pattern/starter/MIGRATIONS.md` from the same pinned incoming source before
-comparing or applying files. Use the applicable revision entries in the update
-plan, including when skipping revisions. The notes are upgrade guidance in staging,
-outside the installed payload; they hold every step that depends on the revision
-an installation comes from. On an explicit same-revision update, revisit an
-applicable entry only when existing evidence points to an outstanding migration
-(including a matching issue with no recorded outcome).
-
-## Compare before replacing
-
-Before edits, create a unique dated backup under `.director/backups/` of every
-file to be changed, including applicable migration paths, with original paths and SHA-256
-hashes. Verify backup bytes. Backups stay local through `.director/.gitignore`;
-committed history already keeps prior versions. If the installation has no
-`.director/.gitignore` yet, add the incoming one first (it is a new managed file),
-then write backups. Receipts live under `.director/receipts/` and follow the project's existing privacy/version-control choice.
-
-Preserve the project's version-control choices, including ignored files. Follow the
-pinned migration entry to narrow a proven obsolete setup default in a manual update.
-Change a deliberate or uncertain local policy only with the project owner's explicit
-authorization for that policy and scope. Leave the Git index and history untouched.
-
-A managed file the incoming manifest does not list stays in place unless a pinned
-migration entry says to remove it; then follow that entry.
-
-Compare three versions for each selected managed path:
-
-- **Baseline:** bytes/hash installed after the last successful setup or update.
-- **Current:** actual local bytes, including intentional project adaptations.
-- **Incoming:** the selected file from the exact reviewed upstream revision.
-
-A current/baseline match means no new edits since the last setup; it does not
-mean the file has no persistent local adaptation. Also compare the prior upstream
-file to the installed baseline and review recorded adaptations. Whole-file
-replacement is safe only when that baseline matches prior upstream and no required
-adaptation is lost, or an explicit reviewed result preserves those adaptations.
-Otherwise merge the upstream delta into adapted current bytes, even when current
-matches baseline. Any new current/baseline differences also need preservation and
-review. Never choose the newer file wholesale merely because its hash is unchanged
-since installation. PROJECT/context and project-owned adapters are never wholesale
-replaced by upstream. Retain the prior upstream SHA and adaptation notes so that
-this comparison remains possible.
-If a previous receipt lacks baselines, reconstruct a safe comparison from its pinned
-upstream revision and inspect local differences, or require explicit review. Unknown
-provenance is a review requirement, never evidence that replacement is safe. Missing
-baselines alone do not require a full startup audit or fresh-agent trial.
-
-Preserve enduring project context/overlays, authorized budget/authority policy,
-conditional custom adapters, additions to `.director/.gitignore` that are outside
-the reviewed migration scope, state mode,
-stable project/request IDs, sources and attachments, request history, activity,
-decisions, and actual handles. Preserve the project-owned role index, definitions,
-applicable overrides and guardrails, and current activity.
-Review any migration-specific change to project-owned instructions on its own
-merits, including in the project section if it contains the affected rule. Apply
-only the authorized change, trace its loaded route and record it in the receipt.
-Replacing the managed block does not itself change project-owned wording.
-
-Preservation does not make a saved model, roster or host observation current
-authority. When PROJECT or another loaded instruction holds observations of one
-environment (model, provider or version IDs, agent or team rosters, slot counts,
-tool, permission, context, inheritance or return-route findings, setup results),
-keep the original in the verified backup and the recovery-relevant evidence in the
-receipt or activity record, and remove that category from PROJECT and the loaded
-instructions; do not renumber it, date it or move it to another loaded file. Keep
-durable user-authorized constraints, stable responsibility IDs, product
-requirements and canonical locators; do not weaken permission or spending policy.
-When a restriction's authority is unclear, resolve its provenance with the owner
-before weakening it. Record the cleanup, and where the preserved evidence is, in
-the update receipt. A retained host-specific adapter needs stated applicability and
-a current capability check before use; a saved mapping does not configure the next
-host. Resolve runtime controls at their use under [the staffing card](cards/staffing.md).
-
-An update does not reassign work. Open requests keep their owner, handles and
-obligations until an explicit acknowledged assignment or handoff changes
-responsibility. Do not bulk-rewrite owners or fill a role index with placeholder
-entries because the package changed. Select verification from the relevant upstream
-delta and local drift as described below. An upstream revision change alone is no
-reason to refactor working startup instructions. When an update does have to
-restructure how startup instructions load, including to bring an oversized AGENTS.md
-or equivalent file back within the host's cap, read [OPERATIONS](OPERATIONS.md)
-first, then move each specialized instruction unchanged to a maintained file and register it in the project's one role index or
-project section before removing the loaded copy. Leave one marked block and the
-project section's pointer to that index, with no stale abstract, second role table
-or competing role default. A template update changes only generic seeds;
-never copy a configured store, project identity, runtime state, or a completed setup
-receipt into a seed. Generated projects perform their own first-use initialization.
-
-When the incoming startup hook changes, integrate its applicable change into the
-existing host-loaded entrypoint as a reviewed project-owned adaptation; replacing
-the payload alone cannot update that hook.
-Keep the role default, the explicit request for bounded subagents and the marked
-block in AGENTS.md, or in the hook source the project's check selects, even when
-other rules live in a shared file. When the host loads CLAUDE.md and expands its
-imports into loaded text, make CLAUDE.md only import AGENTS.md (for example
-`@AGENTS.md`) and move its other content into AGENTS.md; never keep a second copy
-of the Director paragraph in CLAUDE.md. Where the host does not expand imports,
-keep the role default and the bounded-subagent request in CLAUDE.md and report
-that gap.
-Back up and verify each startup file the update changes, both AGENTS.md and
-CLAUDE.md, compare the identifiable marked block and local adaptations with the
-prior and incoming hook, and merge only the needed change. Report, rather than
-move, content whose ownership is unclear or that applies to only one host.
-Preserve all unrelated bytes and project-specific instructions, including
-customizations inside the block. Do not append a duplicate hook. For the standing
-Director block, follow "Update an installed block" below: its text is managed, and
-a project's own wording moves to the project section instead of being lost. If the block or
-applicable authority is ambiguous, retain the original and report the incomplete
-integration for review. Verify the actual loaded route and select affected startup
-checks below; record the resulting hook and backup in the receipt rather than
-treating payload replacement as adoption.
-
-### Update an installed block
-
-The Director's standing rules are the marked block in AGENTS.md (or in the hook
-source the project's check selects), with the project-owned section directly below
-it. A block change arrives as part of an ordinary reviewed update:
-
-1. Back up and verify the hook source, every managed file to be changed and the
-   current receipt, as above.
-2. In the file the check selects, replace everything from the opening marker line
-   through the closing marker line with the incoming `pattern/starter/agents/block.md`,
-   byte for byte. A project that uses its own marker pair (`director-pattern:start` /
-   `director-pattern:end`) puts its two marker lines in place of the incoming block's
-   first and last lines and keeps the text between them byte for byte; the check
-   accepts exactly one marker pair. Keep the block first in the file where the
-   project's own layout allows. Leave all other text untouched, including the
-   `director-project` section, except the `--receipt` paths that step 3 changes. The
-   block's text is managed: if the installed block differs from its recorded
-   baseline, first move the project's own wording from it into the project section
-   or the surrounding project text, and report anything whose place is unclear;
-   never drop it. Never replace an existing project section; merge only what the
-   update needs. When the block or the section grew, measure the result with
-   `context_check.py` against the host's instruction cap
-   ([OPERATIONS.md](OPERATIONS.md#optional-context-budget-preflight)). The project
-   owns AGENTS.md: no size limit applies to it, to the block as it stands there or to
-   the project section, and none blocks the update. If the whole instruction file
-   would pass the host's cap, report what would be cut and let the owner choose;
-   never trim project text silently.
-3. Once the file checks pass, write the update receipt with the new baselines of each
-   changed card and payload file and the new `director_block_sha256`: the SHA-256 of
-   the block as it now stands in the file, from its opening marker line through its
-   closing marker line and newline, the project's own marker lines included. Change
-   the `--receipt` path in the project section's check command, and in its
-   update-check command if it states one, to the new receipt. The check reads its
-   baselines from this receipt, so it is written before the check of step 4. If that
-   check fails, fix the cause or restore the backup, record what happened, and do
-   not report the update finished.
-4. Run the check command exactly as the project section states it. It must report
-   `evidence_matched` and `director_block: unchanged`. An edited block, or an empty
-   project section or one without a check command, blocks the check. When it passes,
-   with the checks the table below selects, the block update is finished; no fresh
-   host trial is required. A conversation already running, including this one and
-   the subagents it starts, may keep the instructions it loaded at its start, so the
-   new block applies from the next new conversation.
-
-Inspect helper/config/store schema compatibility before replacing a bundled helper.
-An incompatible or uncertain schema blocks that part of the update; preserve the
-old helper and state, report the boundary, and obtain a separate migration decision.
-Do not auto-migrate a tracker, initialize a second ledger, switch modes, or assign a
-new project identity to make an update pass. A project with its own tracker keeps it
-and its workflow, and does not acquire the bundled backend as an update side effect.
-
-## Select the smallest sufficient verification
-
-Routine updates are incremental. Review what changed upstream since the prior
-pinned revision, what differs locally, and which behavior or startup route those
-changes can affect. State the resulting scope and reason briefly in the existing
-receipt; no separate plan, schema, or test matrix is required. Use these triggers:
-
-| Change or finding | Required scope |
-|---|---|
-| Prose correction or contract clarification with no behavior or startup effect | Check changed files and links, resulting merged bytes, and preservation of adaptations. Reuse still-applicable startup evidence. |
-| Helper-only change | Check helper/config/store compatibility and affected behavior in disposable fixtures; use read-only actual-state validation where supported. No fresh startup trial follows solely from a helper change. |
-| Changed role behavior without startup restructuring | Check affected definitions, references, index reachability, and preservation. The behavior itself is the published revision's, which the pattern's maintainers test in fresh sessions; no fresh host trial is required here. |
-| Structural changes to the loaded startup chain, bootstrap routing, role selection/defaults, or inherited instruction placement; or a detected startup defect that requires integration | Trace the actual host-loaded hook through complete selected role/project guards, check missing/truncated reads and applicable authority, and run the check command. Repair a detected defect within authorized scope, or report it. No fresh host trial is required (see "Fresh host trials" below). |
-| Missing baseline or uncertain provenance | Reconstruct from the prior pinned upstream revision and review local differences, or obtain explicit review before replacement; expand startup/behavior checks only if those findings trigger them. |
-| Applicable migration | Use its focused checks and the normal comparison, backup and independent review. Record the disposition in the existing update record. |
-| Already-current installation | Confirm the pinned revision and inspect local drift and preservation. Report no upstream change and any separately verified outstanding migration work; do not rewrite files or rerun startup/role trials without a relevant finding. |
-
-Changing required-reference phases or capability triggers is a startup/behavior
-change: audit every reachable affected path and preserve project-owned unphased
-requirements. A reviewed local rephase preserves exact authority, applicability,
-transitive dependencies and before-use triggers, with the old and new mapping in the
-receipt; keep every assignment-affecting guard where the staffer chooses from
-([the staffing card](cards/staffing.md)). Retain prior acceptance until newly
-required checks pass.
-
-A tiny prose change that affects a routing rule is a behavior change regardless of
-its size. Conversely, unchanged startup instructions need no fresh audit merely
-because another file changed. Reuse evidence only where its checked files, local
-adaptations, host configuration, and relevant behavior remain applicable; name that
-evidence and its limits. Inspect affected callers and links when a path changes.
-If a previously unknown startup defect is found, repair/verify it within authorized
-scope or report the blocked boundary; do not hide it behind the routine path.
-
-### Fresh host trials
-
-A fresh host trial opens new sessions to watch the pattern's own text at work: a
-first reply, a reply after a forced compaction, a worker start. Every installation
-receives that text byte for byte from the published revision, so these trials are
-the pattern maintainers' work: they run them on published revisions in their own
-installation. They are not part of a project's update.
-
-Updating to a published revision is finished when the checks this guide selects
-pass: the files compare cleanly, adaptations are preserved, the focused checks the
-table names pass, and the check command reports `evidence_matched` with
-`director_block: unchanged`. Do not record fresh host trials as pending, hold the
-update open for them, or end the report with a question about them.
-
-A user who wants more assurance can have a deeper check. You may mention once, as a
-plain statement rather than a question, that a fresh session can be opened to watch
-its first reply and a worker start; run one only when the user asks, and record what
-it showed. An unpublished or local candidate revision is not one the maintainers
-have released, so their trials have not covered it; say so in the report. A startup defect the update finds is still
-handled as above; a fresh session is one way to show a repair, not a requirement.
-
-## Validate and record the result
-
-Check selected payload presence and affected local links, resulting merged bytes,
-and preserved project-owned context, index pointer, adapters, state, and identities.
-Confirm the actual startup path still resolves; focused reachability/preservation
-checks suffice when routing is unchanged. Recheck configured mode/canonical state,
-owner route, preserved identity history, and the version-control check in
-[RECORDS](RECORDS.md#persistence-and-interruption-recovery) where changed or needed to establish their
-preservation. Verify a template remains generic and generated identities separate
-when templates are affected. Use read-only actual-state validation where supported
-and disposable fixtures for necessary helper behavior checks, never dummy requests
-in the real backlog.
-
-Fresh host trials are optional for an update ("Fresh host trials" above). Do not
-claim a cold-session behavioral trial unless one actually ran. Carry forward
-known prior verification gaps with their limits, apart from the fresh host trials
-above; an unrelated pending trial does
-not fail a routine update or become passed through evidence reuse. A newly required
-check that is blocked or unrun leaves that part incomplete, never passed.
-
-Write the update receipt under `.director/receipts/` only after every other check
-required for this update succeeds. The check command reads its managed baselines
-and `director_block_sha256` from the receipt its `--receipt` names. So when the
-update changed the block or a file the check hashes (WORKER.md, OPERATIONS.md,
-startup_check.py or a card), write the receipt and point `--receipt` at it just
-before that command runs, and run it last; if it then fails, fix the cause or
-restore the backup, record what happened, and do not report the update finished.
-The receipt records the source URL/full SHA, prior revision, selected managed
-paths and resulting SHA-256 baseline hashes, startup wiring/hash, preserved
-adaptations, backup location/hashes, scope and reason, performed checks, reused
-evidence and limits, and carried-forward gaps. Update the project's source pointer
-to that successful receipt. That pointer is the `--receipt` path in the AGENTS.md
-project section's check command and update-check command, plus any pointer file the
-project keeps of its own; replace the old value there, and leave update history in
-the receipts instead of appending it to PROJECT.md or another file read at startup.
-A no-op report must distinguish reviewed local
-adaptations from unreviewed drift; it does not accept unreviewed edits. A partial
-or failed update retains the old accepted revision and records the actual mixed
-state and next action; it must not advertise complete adoption. Restore only owned
-edits from verified backups when safe, preserving intervening changes.
-
-Record the incoming manifest's `starter_revision` in the update receipt, and name
-the previous and new `starter_revision` when reporting the update to the user.
-Report what changed, what remained locally adapted, verification and limitations.
-Refresh the director's current-conversation installation check after relevant setup
-changes; a successful file update alone grants no badge, role, or live supervision
-claim.
-
-## Provenance and operational check result
-
-Fresh `install.json` records exact managed hashes and a technical file-check result,
-not human/host acceptance. Installation from a canonical Git checkout records its
+A fresh install records exact managed hashes and a technical file-check result, not
+human or host acceptance. Installation from a canonical Git checkout records its
 full HEAD, pattern tree, tracked local delta and known published base when locally
 verifiable; it needs no install-time network. A transported source can carry a
-verified receipt with exact payload hashes. Never label unknown/unpublished input
-as accepted publication. The exact published base and adapted/candidate payload
-are separate, even if their trees later become equal.
+verified receipt with exact payload hashes. Never label unknown or unpublished input
+as accepted publication; the exact published base and an adapted or candidate
+payload stay separate, even if their trees later become equal.
 
 If no known published base exists, retain the provenance gap. At the next authorized
-update or active project-work opportunity, resolve an exact canonical upstream pin,
-compare installed payload/provenance to that revision, and record the reviewed
-published baseline through the normal recording route, separately from local deltas.
-Then run discovery subject to its existing daily window. Do not reinstall, reset
-the cache or promote acceptance to satisfy the checker. If transport
-or comparison is unavailable, retain a visible pending provenance/check gap with
-the actual failure and next opportunity. Do not retry each turn or hide a permanent
-no-check state. Explicit notify/automatic/off preferences remain honored, including
-offline handling and manual update requests while checks are off.
-
-An `available` automatic result is a real pending safe-update operation, not proof
-of application. Execute only when the current host can perform the scoped protocol;
-otherwise retain the pinned pending operation/reason and inform the user of the
-meaningful limitation. No invented backend, daemon or unattended downloaded code.
+update, the swap's pin and published hashes establish it; then run discovery subject
+to its existing daily window. Do not reinstall, reset the cache or promote
+acceptance to satisfy the checker. If transport or comparison is
+unavailable, retain a visible pending gap with the actual failure and next
+opportunity. Do not retry each turn or hide a permanent no-check state. Explicit
+notify/automatic/off preferences remain honored, including offline handling and
+manual update requests while checks are off.
 
 END UPDATES.md

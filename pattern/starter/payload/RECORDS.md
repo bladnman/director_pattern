@@ -1,6 +1,7 @@
 # Request bundles and their writer
 
-This is the bundled tracked-store contract. Existing canonical trackers remain
+This is the bundled tracked-store contract; a project whose section names other
+store files follows those instead. Existing canonical trackers remain
 valid adapters, with their own verified guarantees; do not create a second ledger
 or claim this helper's safeguards for another backend. Routine state I/O belongs
 to the authorized outcome owner. The director supplies interpretation and explicit decisions.

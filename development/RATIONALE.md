@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.17).** The pattern is the
+**The current design (starter revision 3.18).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -35,8 +35,11 @@ helper; a project that already has a tracker keeps it
 delegated work is out, the Director reports when something changes, not on a clock
 ([R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)).
 An installation is updated from its own project against one pinned public commit,
-and the daily check compares `starter_revision`
-([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state)).
+swapping the block and payload files whole for published bytes: a locally edited one
+is set aside and reported, project values live on the section's lines and in
+`.director/LOCAL.md`, and the daily check compares `starter_revision`
+([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state),
+[R16](#r16--separate-replaceable-engine-from-project-owned-integration)).
 
 **Where earlier versions live.** Installed and startup-route text states only the
 current rule. Steps that depend on the revision an installation comes from are in
@@ -378,7 +381,7 @@ November 5 entry below, which is not loaded at runtime, so the runtime text neve
 carried it. The figures are the audit's, not re-run here.
 
 The maintainer decided the rule now in starter
-[OPERATIONS](../pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles),
+[OPERATIONS](https://github.com/bladnman/director_pattern/blob/f6a95d8/pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles),
 with one sentence in starter [DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md).
 The guidance is itself the explicit instruction to set capability and reasoning
 effort for each delegated task wherever the host allows, including hosts that reserve
@@ -601,7 +604,7 @@ tier can do small, well-specified and easily checked work, choose that tier at h
 reasoning effort, or extra-high when a little less confident; the strong tier at
 medium effort is equally acceptable. The user asked for this as a host-neutral
 suggestion, because the same pattern runs under different hosts, never as model
-names. Starter [OPERATIONS](../pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles)
+names. Starter [OPERATIONS](https://github.com/bladnman/director_pattern/blob/f6a95d8/pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles)
 and [DIRECTOR](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/starter/payload/DIRECTOR.md) now state it.
 
 **Why/tradeoff:** A blanket strong tier spends capacity on work a lighter tier at
@@ -1550,6 +1553,12 @@ plan a Director Pattern update anywhere"`. `pattern/starter/agents/block.md` mea
 and `pattern/starter/payload/cards/update-check.md` measures 3,761 bytes (within its
 6,500-byte card authoring budget). See R11 (November 30) for the full disposition,
 regression oracles, and pending verification gates.
+*December 5 addition:* in starter revision 3.18 (working tree, not published) the
+row quoted above reads "as Project Director, run a due or unknown daily update check,
+or discuss or plan a Director Pattern update anywhere", with "UPDATES.md to `END swap
+page`" in its read column; "(or once 24h pass)" left it. The 24-hour re-check is
+unchanged in meaning: it stays in the block's check paragraph ("on a later turn once
+24 hours pass since the last check") and in the update-check card (R11, December 5).
 
 **November 15 — the agent that starts a session names a worker one (starter revision
 3.9; handles the cost recorded for 3.8 in the entry below):** Starter 3.8 made any
@@ -2875,6 +2884,595 @@ correction establishes universal host compliance.
 
 ## R11 — Update from a pinned public source without replacing project state
 
+**December 5 — an update swaps the engine whole and sets a local edit aside instead
+of merging it (starter revision 3.18; supersedes in part the October 17 accepted
+decision, the November 2 baselines, items 1 and 2 of November 7, the later October
+23 verification table, the November 13 block-update subsection and the December 3
+pointer rule, all below; cross-referenced under
+[R16](#r16--separate-replaceable-engine-from-project-owned-integration), December
+5):** Through 3.17 an update compared baseline, current and incoming bytes for every
+managed file, merged the upstream change into any locally adapted file, wrote a
+receipt by hand and repointed the project section's `--receipt` paths at it, and
+always ended with a strong-tier independent review.
+
+*What was observed.* On December 5, 2026 nine of the maintainer's own installations
+were updated to 3.17, from revisions 3.12 to 3.15, each in its own project's
+conversation. Each update took 3 to 11 minutes; the required review was about 40% of
+that time and a little over a third of the tokens. In one installation that came
+from 3.16, the upstream change was 38 lines in two cards, while its applying commit
+was 1,261 lines, almost all of it a rewritten pointer file and a hand-written 24 KB
+receipt. Every finding the reviews raised traced back to a hand merge or a
+hand-written record: a lost `END` line, a stale reference to a removed file, a stale sentence left in a merged card,
+wrong receipt entries, a retired rule left in a project file. The causes, by class:
+
+- *Pattern files edited locally.* The cards take every project value from the
+  project section, and they stayed published bytes in all but one installation, which
+  had edited three of them; the manuals
+  hard-coded paths (the update-check command, the learning helper and its store, the
+  store's manuals, the receipt), so projects edited them, and the guide required a
+  merge "even when current matches baseline". After the updates most installations
+  still differed from 3.17 in one to nine managed files. The edits were
+  configuration (rebound paths, a different tracker's manuals, a project rule added
+  at the top of a manual, prose around a project's held-back helper), not changes to
+  the method. A project template that ships edited manuals gives every project made
+  from it the same merge at each update.
+- *Bookkeeping larger than the change:* the receipt, the pointer edits, a rewritten
+  pointer file, and update history added to a startup-read file against the December
+  3 rule.
+- *A required strong-tier review on every update,* whose findings were symptoms of
+  the two classes above.
+- *One full Director session per project,* plus routing. Outside workers started
+  again before the in-project rule stopped them; one changed twelve files in another
+  project and rolled them back.
+- *Layout differences,* most installations having at least one, each needing
+  judgment because the guide's checks were prose.
+- *A removal that reached past Director files.* The 3.16 stub removal told the
+  updater to search "project-owned text" for references. It missed a script and
+  comments, and an outside tool that recognized installations by `.director/START.md`,
+  so that tool stopped recognizing every installation on 3.16 or later.
+- *Procedure size:* the guide was 493 lines (34.5 KB) and said to read all of it,
+  for a two-card change.
+
+**Decided by the maintainer, December 5, 2026:**
+
+1. **Swap-out updates now, an installed update tool next.** The block and every
+   payload file are the engine: published bytes, replaced whole, never edited
+   locally. Everything else is the project's, and an update does not open it except
+   where a step or a migration entry says so. Each installation's next update moves
+   its local edits out once (stage 0); the pattern release that makes that possible
+   comes first (stage 1); an installed `update.py plan|apply` follows (stage 2).
+2. **A locally edited engine file is set aside and reported, not refused.** The swap
+   finishes; the edit's bytes stay in the backup, and the report names the file and
+   what the edit did.
+3. **Review an update only when** a file was set aside, anything was merged, a
+   migration needed judgment, or the store or its schema changed.
+4. **One-command outside update at the user's request,** once a project's engine
+   files are clean and `update.py` is installed there.
+
+*Correction recorded the same day:* any migration that removes or renames a file
+requires the updater to search the whole project for dependencies (product code,
+scripts, tests, fixtures, data files, docs, comments, role files, saved briefs and
+templates), not only project-owned Director text. A byte swap cannot know who
+depends on a path, so this is the judgment that stays after the swap becomes
+mechanical. `.director/install.json` and the AGENTS.md block markers become the
+stable marker that outside tools key on. *(After the independent review the marked
+block is the primary marker and `install.json` a secondary one; see below.)*
+
+**Implemented in the working tree as starter revision 3.18; not committed or
+published when this entry was written:**
+
+- [UPDATES](../pattern/starter/payload/UPDATES.md) opens with the engine/project
+  split and [the swap](../pattern/starter/payload/UPDATES.md#the-swap), eleven steps:
+  pin (reading the manifest, `hashes.json` and the applicable migration entries);
+  back up; classify and replace; delete files the manifest lists as removed; search
+  the whole project for dependencies of every deleted, removed or renamed path; swap
+  the block byte for byte (a project's own marker pair kept); apply migrations;
+  write the record; run the check; review only when needed; commit and report. The
+  page closes with "Stop here when every step went cleanly" and an `END swap page`
+  line, so a complete read of it has a visible end, as the cards' `END` lines give
+  theirs. The swap page is 130 lines (about 9.2 KB) of a 500-line (33.0 KB) guide,
+as re-measured after the second review round below (125 lines and 8.8 KB after
+the first round with D1 and D2; 101 lines and 6.9 KB before the review).
+  The block's table row now sends a Director, before planning, to "UPDATES.md to
+  `END swap page`", not all of it; the update-check card sends it to that page and
+  each section the page sends it to.
+- **Classification by published hashes.** `pattern/starter/hashes.json`, generated
+  from Git history by `development/starter_hashes.py` (`--check` fails when it or
+  the manifest's `removed` list differs from history), lists for every revision,
+  and for the commits before revision numbers as `unrecorded`, the SHA-256 of each
+  installed payload path and of the block. A file is upstream when it is missing,
+  matches a hash listed for its path under any revision, or matches the hash the
+  install record holds; anything else is a local edit, set aside
+  ([UPDATES, "Set aside a locally edited file"](../pattern/starter/payload/UPDATES.md#set-aside-a-locally-edited-file))
+  and replaced. A block that matches no published block hash and not the record's
+  is set aside the same way, its project wording moved into the project section.
+- **Removed files as data.** The manifest gains `removed` (DIRECTOR.md, START.md,
+  state.py), validated by the installer. A removed file with a published hash is
+  deleted; one with other bytes is set aside, then deleted. *(Changed after the
+  independent review: `state.py` left the list, and a file with project bytes stays
+  in place and is reported; see below.)*
+- **One install record at a fixed path.** `.director/install.json` is written by the
+  installer and replaced whole by every update, with source, `starter_revision`,
+  `previous_revision`, managed hashes, `director_block_sha256`, `set_aside` and the
+  backup folder ([UPDATES, "The install record and published hashes"](../pattern/starter/payload/UPDATES.md#the-install-record-and-published-hashes)).
+  The check and the update check read it by default, so no project-owned file holds
+  a pointer an update must change. What the update did goes in the report and in the
+  update's request record where the project keeps one. Older receipts and pointer
+  files are left as written. The installer's rollback refuses a record an update
+  wrote, since rollback removes only a fresh install.
+- **Project values on the section's lines.** The
+  [section template](../pattern/starter/agents/project-section.md) gains `Update
+  check` and `Learning command` lines and says that project rules adding to a
+  pattern file go in `.director/LOCAL.md`, under a heading naming that file, listed
+  under "Read before named work". LEARNING, OPERATIONS, FIRST_USE and the knowledge
+  and update-check cards now run the commands on those lines, with the bundled form
+  as the default; API, RECORDS and TOOLING say that "a project whose section names
+  other store files follows those instead".
+- **Who updates, and the review.** [UPDATES, "Who updates, and when to review"](../pattern/starter/payload/UPDATES.md#who-updates-and-when-to-review)
+  keeps the in-project rule and adds the outside swap on a clean
+  `.director/update.py plan`; a clean swap fits the lighter-tier choice; the
+  independent review is required only under decision 3. Automatic mode authorizes
+  the swap at the pinned SHA, set-aside files included.
+- **Migration notes.** [MIGRATIONS](../pattern/starter/MIGRATIONS.md) opens with the
+  whole-project search rule for any entry that removes or renames a file; "From
+  before 3.16" now searches the whole project and names the outside-tool case; a new
+  entry, "From 3.17 or earlier: move local edits out, then replace", is stage 0. It
+  classifies by published hashes alone, ignoring older receipts and any existing
+  `install.json`, because through 3.17 an update recorded merged bytes as a file's
+  baseline. It places each difference on a section line, in LOCAL.md, or with a
+  project-owned helper kept where it is; drops wording that only restates an older
+  rule; sets aside anything unclear; switches the check and update-check lines to
+  the install record once, carrying `review_policy` and `project_id` forward
+  (`version_control` too, after the second review round); and
+  leaves generated projects' provenance and setup receipt unchanged. A file that
+  carried an edit makes it a migration that needed judgment, so it gets the review.
+  Automatic mode applies it unattended only when every managed file and the block
+  already match a published hash.
+- **Recognizing an installation.** [pattern/README](../pattern/README.md) tells
+  outside tools to key on `.director/install.json` and the one marked block. *(Changed
+  after the independent review; see below.)*
+
+**Added later on December 5, while the tests were written (same revision, still
+uncommitted):**
+
+- **The swap page has an end line,** `END swap page`, and the block's row names it
+  (above).
+- **`review_policy` and `project_id` carry forward** from the record the check read
+  before the update, otherwise from the existing `.director/install.json`, read
+  before step 8 replaces it; with neither, the field is left out and its default
+  applies. A fixture test found the defect this closes: receipts written by earlier
+  updates lacked `review_policy`, so carrying it only from the record the check read
+  could silently drop a project's learning-review policy.
+- **Ignore rules move to the project's own ignore file,** such as the root
+  `.gitignore`, never back into the pattern's `.director/.gitignore` (UPDATES, "Set
+  aside a locally edited file"; the 3.17 migration). *(Superseded the same day, after
+  the independent review: `.director/.gitignore` became a seed; see below.)*
+- **Readers of the old pointers are searched for.** The 3.17 migration's pointer
+  switch now searches the whole project, as swap step 5 does, for anything that
+  reads older receipts, `UPSTREAM.json` or another pointer file for the installed
+  source or revision (scripts, tests, sync checks), and repoints each to
+  `.director/install.json`, which carries `source.sha` and `starter_revision`, or
+  reports it.
+- **One store never gets two writers.** A project whose section lines name its own
+  helpers keeps them; the bundled helpers are installed unchanged, and the section
+  lines decide what runs. When the bundled writer differs from the project's own,
+  the project's own stays the only writer until its owner decides otherwise (UPDATES,
+  "Store and schema changes"). *(Made mechanical after the independent review by held
+  files; see below.)*
+
+**After independent review, later on December 5 (still uncommitted).** An
+independent review of the draft returned "accept with fixes"; the pattern author
+applied the fixes in a fourth round, and two more defects that new fixture tests
+found were fixed after it (D1 and D2 below). What each fix is, as implemented in the
+working tree; each is pinned by a fixture or wording test named here, and none has
+been exercised by an agent-run update:
+
+- **Held files** (a bounded exception to "every payload file is engine"). In swap
+  step 3, after reading the section's `Request store`, `Learning command` and `Update
+  check` lines and the config, and identifying the configured mode, tracker and
+  adapters, only these are **held**: the bundled store files (`requests.py`,
+  `request_store.py`, API, RECORDS, TOOLING) when `Request store` names another
+  store, and each of them the line names as project-owned *(this round-4 trigger
+  was reversed in the second review round and restated, wider, in the third,
+  below)*; `canonical_learning.py`
+  when `Learning command` names another helper; and `update_check.py` when `Update
+  check` names another helper. A held file is the project's: never installed,
+  replaced or set aside, listed in the record's `held` and left out of
+  `managed_files`, which the check and later updates skip. *D1, narrowed after a
+  fixture test:* the round-4 text also held any payload path the section named with
+  unpublished bytes. Every check command names `startup_check.py`, so an edited
+  checker would have been held, left without a baseline, and then blocked the check.
+  Now naming a payload path in a command does not hold it, and a file the check
+  hashes (WORKER.md, OPERATIONS.md, `startup_check.py`, the cards) is never held; an
+  edited one is set aside and replaced like any other. *Failure prevented:* on a scratch copy of a project with its own canonical
+  store, the draft swap installed the bundled writer beside the project's own, so
+  that store had two writers, and replaced the project's store manuals with the
+  bundled ones. *Disposition:* this enforces, rather than supersedes, the existing
+  rule that a project with its own tracker keeps it and never acquires the bundled
+  backend as an update side effect (one store, one writer). *Tradeoff:* the engine is
+  no longer every payload file, so for a held path a project can keep a stale or
+  edited copy of a pattern file indefinitely, and the swap neither updates nor
+  reports it as drift; the record's `held` list is what makes that visible. *Oracles
+  (scripted):* `test_the_swap_holds_the_store_files_and_learning_helper_the_section_names_elsewhere`,
+  `test_the_swap_holds_update_check_when_the_update_check_line_names_another_helper`,
+  `test_an_edited_check_file_is_set_aside_and_replaced_never_held`; wording:
+  `test_seeds_stay_the_projects_and_the_store_keeps_one_writer`.
+- **`.director/.gitignore` is a seed** (the manifest's new `seed` list): installed
+  when missing, then the project's, never replaced or classified. A revision that
+  needs a new ignore rule adds it through a MIGRATIONS entry that appends the rule
+  where it is absent. *Failure prevented:* the same-day draft rule above moved a
+  set-aside ignore rule unchanged into the root ignore file; rules anchored to
+  `.director/` then no longer matched, and `git check-ignore` showed private store
+  paths becoming trackable. *Disposition:* supersedes, within the day, the "ignore
+  rules move to the project's own ignore file" addition above. *Cost:* a published
+  change to the seed reaches an installation only through a migration entry.
+  *Oracles (scripted):* `test_the_seed_ignore_file_is_installed_when_missing_and_never_replaced`;
+  wording: `test_seeds_stay_the_projects_and_the_store_keeps_one_writer`.
+- **The install marker.** The marked AGENTS.md block, present in every installation,
+  is the primary marker for outside tools; `install.json` is secondary, present after
+  a fresh install or any update from 3.18 on, since a generated project writes a setup
+  receipt instead (UPDATES, "The install record and published hashes";
+  `pattern/README.md`; MIGRATIONS opening). This narrows the same-day correction, whose
+  pairing of the two would have missed generated projects.
+- **Starting revision.** Step 1 takes it from the record the check command reads,
+  otherwise from `.director/install.json` *(scripted:
+  `test_the_swap_starts_from_the_receipt_the_check_reads_with_or_without_an_install_record`)*.
+- **Restore.** If the check fails, step 9 deletes each file the update created that
+  still holds the bytes it wrote, puts back the previous `install.json`, and restores
+  from the backup each changed file that still holds the bytes the update wrote; a
+  file someone else changed meanwhile is left and reported. Step 2 now notes each file
+  the update will create. This restores the 3.17 rule to restore only the update's
+  own edits and preserve intervening changes. *D2, after a fixture test:* step 9
+  also puts back each file the update deleted whose path is still absent. Without
+  it, a failed update of a 3.3-era installation could not be undone: the swap had
+  deleted the two stubs, and that installation's own checker blocks when they are
+  missing. *Oracles (scripted):* `test_a_failed_check_restores_only_what_the_update_wrote`,
+  `test_a_failed_check_puts_back_the_old_checker_and_the_deleted_stub_of_a_3_3_install`.
+- **The START.md route.** An installation that keeps its START.md route by a
+  reviewed decision does not take the swap; each of its updates stays a reviewed
+  integration under its owner (MIGRATIONS, "From before 3.3").
+- **Restored obligations the draft had dropped.** The Git index and history stay
+  untouched except under the project's own commit rules, staging the update's files
+  by path; a helper is exercised only in disposable fixtures, never with dummy
+  requests in the real backlog; the configured mode, tracker and adapters are
+  identified before classifying; known verification gaps that are still open are
+  carried into the report with their limits; and an unaccepted baseline or a required
+  check that has not run keeps its gate for daily discovery. Each was in the 3.17
+  guide's "Validate and record" or discovery text.
+- **Fetch with history.** Step 1 fetches the pinned commit with the history an
+  applicable entry needs to read earlier published bytes, which the 3.17 migration
+  does when it compares an edited file with its revision's published text.
+- **Removed files with project bytes stay.** Step 4 deletes a removed path only when
+  its hash is published; otherwise the file stays in place and is reported, and its
+  owner moves the content to a project-owned file the section lists before deleting
+  it. A check that blocks on such a file holds the update open until then. `state.py`
+  left the `removed` list. *Oracle (scripted):*
+  `test_a_removed_path_with_project_bytes_stays_in_place_and_is_reported`.
+- **The block's update row.** "(or once 24h pass)" left the row; the 24-hour
+  re-check stays in the block's check paragraph and the update-check card
+  ([R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes),
+  November 30, December 5 note).
+
+**Second review round, later on December 5 (still uncommitted).** A re-review of
+the fixes above returned "accept with fixes" again, with one blocking finding and
+two to fix; the pattern author applied them, and the test author added cases:
+
+- **B1′: the held trigger is written the other way round** *(reversed in the third
+  review round, below)*. The bundled store files
+  are held *unless* the `Request store` line names the bundled store, alone (as the
+  template's line does) or with its helper `.director/requests.py`; a line that
+  names another store, another writer for the same store, or other manuals holds
+  them (swap step 3; UPDATES, "Store and schema changes"). *Failure prevented:* most
+  real `Request store` lines name the same native store with a project writer, so
+  the round-4 trigger, "names another store", held nothing for them, and the swap
+  installed the bundled writer beside the project's: two writers on one store,
+  shown on a scratch copy. *Disposition:* the same enforcement of "one store, one
+  writer" as above, with the default turned toward holding. *Tradeoff:* a line that
+  names the bundled store but adds anything else holds the store files too, so they
+  stay out of the update until the line is restated; the report lists them under
+  `held`. *Oracle (scripted):* `test_the_request_store_line_holds_the_store_files_unless_it_names_only_the_bundled_store`, which runs real line shapes through the swap.
+- **F2: a project's own update-check helper keeps its path, not its pointer.** The
+  3.17 migration's one-time switch now sets the `--receipt` on the `Update check`
+  line to `.director/install.json` even when the line names the project's own
+  helper, whose path it keeps (MIGRATIONS, "Switch the pointers once"). *Failure
+  prevented:* left on the old receipt, the helper would compare the pinned source
+  with a revision no update writes again and show "update available" permanently. A
+  fixture test had pinned the opposite (the line left as the project wrote it) and
+  was rewritten. *Oracles (scripted):* `test_the_swap_holds_update_check_when_the_update_check_line_names_another_helper` (rewritten) and `test_the_swap_reads_section_lines_by_meaning_not_exact_label`.
+- **F3: the privacy record crosses the move.** `version_control`, the record's
+  privacy due-warning and recorded warning delivery, is carried forward like
+  `review_policy` and `project_id`: from the record the check read, otherwise from
+  the old `install.json` (UPDATES, "The install record and published hashes"). The
+  3.17 entry also reports when the project ignores `.director/receipts/` while
+  `.director/install.json` is Git-eligible (checked with `git check-ignore`) and
+  changes no rule, so the owner decides whether to track the record. *Failure
+  prevented:* a project's privacy warning lost or repeated after its first update,
+  and a project that kept receipts private finding its new record trackable
+  unannounced. *Disposition:* the 3.17 rule that receipts "follow the project's
+  existing privacy/version-control choice" no longer holds by location, since the
+  record left `receipts/`; it becomes a reported owner decision. *Oracle (scripted), for the
+  carry:* `test_version_control_survives_the_swap`; the ignore-rule report is not pinned by a test.
+- **Smaller corrections.** Step 9's restore deletes `install.json` when the update
+  created it (there was none before). `held` is for the report: the check skips a
+  held file because `managed_files` leaves it out, and step 3 derives held files
+  afresh from the section lines at every update, so a project that switches to the
+  bundled store gets the bundled files at its next update. The 3.17 entry reads
+  section lines by meaning, not exact label ("Learning commands" is the `Learning
+  command` line), keeping the project's label when it changes one *(scripted:
+  `test_the_swap_reads_section_lines_by_meaning_not_exact_label`)*; the restore without a previous record is in
+  `test_a_failed_check_restores_only_what_the_update_wrote`.
+
+**Third review round, later on December 5 (still uncommitted).** A third review
+returned "accept with fixes"; the pattern author applied them:
+
+- **R3-1: the store files are held only on a named alternative.** The bundled store
+  files are held only when the `Request store` line names another store, another
+  writer for it (a helper other than `.director/requests.py`), or manuals in place of
+  the bundled API, RECORDS and TOOLING. A line that names the bundled store, its
+  helper, its config or its manuals, a project rule for using it, an extra manual,
+  or a read-only archive of an old tracker holds nothing (swap step 3; UPDATES,
+  "Store and schema changes"). *Failure prevented:* the second round's strict rule,
+  "held unless the line names only the bundled store", held the store files in every
+  real installation, those that run the bundled writer included, since real lines
+  add rules, manuals or an archived tracker; none would ever have received an update
+  to the bundled store. *Disposition:* reverses B1′ above, which stays as written; it
+  keeps B1′'s purpose (a line naming the same native store with a project writer
+  still holds, as "another writer"). *Tradeoff:* the trigger is a reading of a prose
+  line by meaning, a judgment an updater can get wrong in either direction. A
+  later update tool cannot rely on it and needs a firmer signal; that is open for
+  stage 2.
+- **R3-2: with no `Request store` line.** The store files are not held when
+  `.director/config.json` declares the bundled store and swap step 3 finds no other
+  writer or tracker; otherwise they are held and the hold is reported. *Failure
+  prevented:* read literally, the second round's "held unless the line names…"
+  would hold every store file in an installation with no such line, the bundled
+  store included. *Cost:* an installation with no line and an undeclared or
+  ambiguous store keeps its old store files until its owner adds the line; the
+  report names the hold. *Oracles (scripted):* cases (g) and (h) of
+  `test_the_request_store_line_holds_the_store_files_unless_it_names_only_the_bundled_store`, which also runs
+  R3-1's real line shapes.
+- **Privacy delivery.** The privacy card now says to record the warning's delivery
+  in `.director/install.json`'s `version_control`, matching F3 (it said the
+  installation receipt or current project context).
+
+**Dated supersessions and design-intent dispositions.**
+
+- **October 17 accepted decision, with the 3.17 "Compare before replacing" text that
+  carried it: compare baseline, current and incoming, compare the prior upstream with
+  the baseline, and "never choose the newer file wholesale merely because its hash is
+  unchanged since installation."** *Failure prevented:* an installed file can carry
+  an intended adaptation even when untouched since install, because the installed
+  baseline itself was adapted (a template's edited manual, an earlier merge), so a
+  baseline match did not show the file was upstream, and a whole-file replacement
+  would silently drop the adaptation. *Disposition: superseded.* "Upstream" now
+  means "equal to published bytes" for its path at any revision, not "unchanged
+  since install"; an adapted baseline matches nothing published, so it is a local
+  edit and is set aside, never replaced unnoticed. The one source of adapted
+  baselines, receipts from earlier merges, is ignored by the 3.17 migration, which
+  classifies by published hashes alone. After that, only the installer and the swap
+  write the record, each with published bytes, so its hash may count as upstream.
+  The purpose, not losing an adaptation, is now met by the verified backup, the
+  set-aside report and the record's `set_aside` list, and by adaptations living on
+  section lines and in LOCAL.md, which the update does not open. "PROJECT, context
+  and project-owned adapters are never wholesale replaced" stands, more strongly:
+  they are not opened at all.
+- **November 2: preservation baselines, including "plus prior upstream".**
+  *Failure prevented:* replacing a file whose installed baseline differed from the
+  prior upstream. *Disposition: superseded.* Published hashes replace reconstructing
+  a prior upstream revision; a missing baseline or receipt is no longer a review
+  requirement in itself, because a file is classified against every published
+  revision. The R9 distinction in that entry, that a changed project snapshot is not
+  a broken installation or a reason to rewrite a record, stands.
+- **Later October 23: "Select the smallest sufficient verification" and its trigger
+  table.** *Failure prevented:* a full installation audit for a prose correction,
+  while structural startup changes still got traced. *Disposition: dropped from the
+  update route.* The swap's checks are fixed: every managed file is published bytes,
+  set-aside files are reported, each applied migration's checks pass, the check
+  reports `evidence_matched` with `director_block: unchanged`, and the review runs
+  where decision 3 requires it. A structural change to the published block or cards
+  is the same bytes in every installation, tested by the maintainers on each
+  published revision (November 15). A change to how the project's own hook loads the
+  block stays a reviewed integration under
+  [UPDATES, "Startup files"](../pattern/starter/payload/UPDATES.md#startup-files).
+  The table's already-current row is now step 1's "report that and stop".
+- **November 7, item 1: update only from inside the project.** *Failure prevented:*
+  outside workers merged new text into seven projects, bypassing each project's
+  Director, records and acceptance, and left them half updated, because only that
+  Director could judge the adaptations. *Disposition: stays the default, with one
+  exception, inert until stage 2.* At the user's request a session outside a project
+  may run the swap there when that project's installed `.director/update.py plan`
+  reports a clean plan: nothing to set aside, no migration that needs judgment, no
+  store or schema change. The November 7 reason no longer applies to such a plan,
+  because no engine file carries an adaptation and the plan says so mechanically;
+  anything else still runs in the project's own conversation, and every other
+  outside patch is still forbidden. No published revision installs `update.py`, so
+  the exception cannot yet fire.
+- **November 7, item 2: an ordinary update fits a lighter tier, checked by a
+  required strong-tier independent review.** *Failure prevented:* a wrong merge or
+  adaptation call reaching the project unchecked. *Disposition: the review narrows
+  to the four conditions of decision 3; the lighter tier stays for a clean swap.* A
+  clean swap merges nothing and judges nothing, and the check proves the engine
+  bytes; where judgment happened (a set-aside file, a merge, a judgment migration,
+  a store change), the review is still required at the strong tier and high effort,
+  and the update itself takes the strong tier at high effort or above with a
+  recorded reason, as it does for unknown provenance. *Item 3,* the
+  readable `starter_revision` named previous and new in the report, is unchanged and
+  now also in the record's `previous_revision`.
+- **November 13: "Update an installed block".** *Disposition: folded into swap step
+  6, unchanged in substance.* Byte-for-byte replacement between the markers, a
+  project's own marker pair in place of the block's first and last lines, one marker
+  pair for the check, and project wording in an edited block moved into the section
+  and never dropped. "Leave the project section untouched apart from the `--receipt`
+  paths" becomes "leave every other byte, the project section included". Measuring
+  against the host's cap moved to "Startup files".
+- **December 3: the source pointer is the `--receipt` path in the section's check and
+  update-check commands, plus any pointer file of the project's; replace it there.**
+  *Failure prevented:* an updater not knowing where the pointer lives, and update
+  history growing in a startup-read file. *Disposition: superseded by the fixed
+  record path.* After the 3.17 migration's one-time switch of the section's two
+  `--receipt` paths, an update edits no pointer and rewrites no pointer file; it replaces
+  `.director/install.json`. The ban on update history in PROJECT or another
+  startup-read file stands, and older receipts stay as written (October 21). The
+  October 23 "compact existing receipt" contents (scope, checks, reused evidence,
+  gaps) move to the update's report and request record.
+- **December 4 restoration: keep one environment's observations (models, rosters,
+  slot counts, host findings) out of PROJECT and loaded instructions at an update,
+  with the originals in the backup and receipt** (from R2, October 24). *Disposition:
+  dropped from the update route,* since an update no longer opens project-owned
+  files. Kept in UPDATES: a preserved model, roster or host observation is not
+  current authority, a retained host adapter needs a current capability check, and
+  permission or spending policy is never weakened to make an edit fit, with unclear
+  restrictions resolved with the owner. Cleaning observations out of PROJECT is the
+  project's own upkeep, as the December 3 entry already reasoned for history
+  sections. *Cost:* an installation carrying such observations keeps them until its
+  own Director cleans them; the update no longer catches it.
+- **Kept.** November 15: an update is finished on its quick checks, and fresh host
+  trials are the maintainers' work; extended, since a clean swap now finishes without
+  a review. November 21: migration steps travel in the incoming package and are read
+  at the pin; step 1 reads them, and each entry says where its steps fall in the
+  swap. Also unchanged: one pinned published SHA, a verified backup before change,
+  never running fetched code as an installer, the store and schema stop with its
+  separate migration decision, an existing tracker kept, no reassignment of open
+  work, automatic mode never starting a move or a migration that asks for the
+  owner's go-ahead, and a failed update keeping the previous record and not being
+  reported finished.
+
+**Judgment that remains.** Where a set-aside edit belongs (a section line, LOCAL.md,
+a project-owned helper, nothing, or the owner's call); store and schema changes; a
+removal or rename, which needs the whole-project search; the one-time move of local
+edits; and meaning conflicts, where project text restates a pattern rule the
+incoming revision states differently (an older rule copied into PROJECT, a role file
+or a template's docs). A byte swap catches none of the last; the swap page tells the
+updater to report one to the Director with file and line, and neither keep it
+silently nor rewrite it.
+
+**Open: decided, not implemented.** Stage 2, an installed `update.py plan|apply`
+that treats the incoming files as data: classify and back up, copy, swap the block
+for either marker pair, delete removed files by hash, write the record and run the
+check. It keeps "never run fetched code as an installer" because the tool is the
+installed one, and it is what makes the outside swap available. Since the third review round it
+also needs a firmer signal for held store files than a reading of the `Request
+store` line (R3-1 above). **Open: not
+decided.** Stage 3, a physical engine folder and an uninstall command. The time a
+clean update will take after stage 2 (about two minutes was estimated) is not
+measured. Stage 0 has run on no installation.
+
+**Tradeoff.** A set-aside edit's behavior is gone from the moment of the swap until
+someone moves it; the project runs on published text meanwhile. That is accepted
+because published hashes make set-aside rare (a file equal to any published revision,
+an old one included, is simply upstream, which also settles drift back to earlier
+published bytes without forensics), because the report names each set-aside file
+and what its edit did, with the bytes in the backup, and because the one-time move
+places every known edit before its file is replaced. Other costs: `hashes.json`
+(about 57 KB in the source, never installed) must be regenerated with each revision,
+which `--check` enforces only where it is run; a project's own text that paraphrases
+a superseded rule still needs a reader; and the outside swap reopens an outside path,
+bounded by a mechanical clean plan and the user's request.
+
+**A reviewable consequence, implemented and not separately decided.** The install
+record holds managed hashes and the block hash and no snapshot of the project's guard
+files, which receipts written by earlier updates carried. So for an installation on
+the new record the check reports each `--guard` file's snapshot as `not_recorded`
+instead of `unchanged` or `changed`. A changed guard never failed the check (it is
+reported, December 3), so nothing that blocked before passes now; what is lost is the
+informational signal that a guard drifted since the last update. It follows from the
+rule that the record holds only what an update writes, and it is accepted on the
+ground that guards are project-owned and change legitimately. The maintainer has not
+decided it separately. *After independent review:* the reviewer and this request's
+scoped Director judged it acceptable; it awaits the maintainer's ratification.
+
+**Regression cases and oracles.** Tests are in `development/tests`, written for 3.18
+by a separate test author: in `test_package.py` (`PackageBoundaryTests`),
+`test_published_hashes_match_history_and_the_manifest_removed_list`,
+`test_published_hashes_list_the_current_payload_and_block_bytes` and
+`test_frozen_fixtures_are_published_bytes_under_their_revision`; in
+`test_block_route.py`, `InstallAndUpdateTests`'
+`test_the_swap_sets_local_edits_aside_and_still_passes_its_check`,
+`test_the_check_and_update_check_read_an_update_written_install_record`,
+`test_a_fresh_install_records_published_block_and_payload_hashes`,
+`test_the_swap_carries_review_policy_from_the_old_install_record_when_the_receipt_lacks_it`,
+`test_installer_rejects_an_unsafe_or_overlapping_removed_list` and
+`test_rollback_refuses_an_update_written_record`, and the wording pins of
+`SwapUpdateRevision318Tests`
+(`test_updates_opens_with_the_swap_before_any_reference_section`,
+`test_migrations_carry_the_removal_rule_and_the_3_17_entry`,
+`test_seeds_stay_the_projects_and_the_store_keeps_one_writer`,
+`test_manuals_take_project_values_from_the_section`,
+`test_install_record_format_is_documented_once_and_matches_what_the_check_reads` and
+`test_each_new_wording_check_fails_against_the_3_17_text`, which runs each new check
+against the 3.17 text and requires it to fail). `development/starter_hashes.py
+--check` is the maintainer's check on `hashes.json`. Cases the tests script are
+marked *(scripted)*; the rest are wording pins or not yet tested:
+
+- A 3.17 installation whose managed files and block all match published hashes
+  updates: every payload file and the block are the incoming bytes, the record is
+  replaced, the project section and project files are byte-identical, the check
+  reports `evidence_matched` and `director_block: unchanged`, and no review is
+  required. *(The check and update check reading an update-written record:
+  scripted.)*
+- A manual with a local edit is backed up, set aside, replaced and named in the
+  report and in `set_aside`, and the check still passes *(scripted)*; the review is
+  then required *(wording)*. A file equal to an older revision's published bytes is
+  upstream and is not set aside *(frozen fixtures are published bytes under their
+  revision: scripted)*.
+- An older receipt that recorded merged bytes as a file's baseline does not make that
+  file upstream under the 3.17 migration; it is set aside.
+- A removed file with a published hash is deleted; a file under `.director/` neither
+  list names stays *(scripted)*. After the review, a removed file with project bytes
+  stays in place and is reported *(scripted)*.
+- A project whose `Request store` line names another store, another writer for it
+  or replacement manuals keeps its own writer and manuals: the bundled store files
+  are held, not installed or replaced, and listed in `held`; a line that names the
+  bundled store with rules, extra manuals or an archived tracker holds nothing, and
+  with no line the config decides *(third review round: scripted)*; the
+  learning and update-check helpers are held when their lines name others; an
+  edited checker or card is set aside and replaced, never held *(scripted)*. An existing `.director/.gitignore` is never replaced *(scripted)*. A
+  failed check restores only the update's own changes, puts back deleted files whose
+  path is still absent, and leaves another author's intervening edit *(scripted)*.
+- A script, test or outside tool that names a removed path is found by the
+  whole-project search and fixed or reported with file and line; a tool keyed on the
+  marked block still recognizes every installation, generated ones included.
+- A project's own marker pair survives the block swap *(scripted, 3.3 to 3.18:
+  `test_a_3_3_installation_updates_its_block_and_keeps_the_section_and_markers`)*; a
+  block matching no published hash is set aside with its bytes in the backup
+  *(scripted)*, and its project wording moved into the section *(wording)*.
+- A failing check leaves the previous record (or none, where there was none),
+  restores the backup or fixes the cause, and is not reported finished *(the
+  restore: scripted)*. An installation already at the pinned
+  revision with nothing to change reports that and stops.
+- A store or schema change stops that part for a separate decision. With no
+  `update.py` installed, an outside session does not run the swap. Automatic mode
+  does not apply the 3.17 migration unattended when any file carries an edit.
+  Rollback refuses an update-written record *(scripted)*, and the installer refuses
+  an unsafe or overlapping `removed` list *(scripted)*. `hashes.json` matches history
+  and lists the current payload and block bytes *(scripted)*.
+- `review_policy` survives an update from a receipt that lacked it, carried from the
+  existing install record *(scripted)*. The update starts from the revision in the
+  record the check reads, with or without an install record *(scripted)*. A script
+  that reads `UPSTREAM.json` for the installed revision is repointed or reported
+  *(wording, in the 3.17 migration)*. After the second review round: a project's own
+  update-check helper keeps its path while its `--receipt` switches to
+  `.director/install.json` *(scripted)*; `version_control` survives the update like
+  `review_policy` *(scripted)*; a project that ignores `receipts/` while
+  `.director/install.json` is Git-eligible is told so and no rule changes *(wording,
+  not pinned by a test)*.
+- Known-bad, not mechanically testable: project text paraphrasing a superseded rule
+  is silently kept or rewritten instead of reported.
+
+**Status.** Decided by the maintainer on December 5, 2026. Implemented in the
+working tree as starter revision 3.18, not committed or published, and not yet
+independently reviewed when this entry was first written; the review ("accept with
+fixes") and its fixes, with D1 and D2, are recorded above; a second review round
+("accept with fixes": B1′, F2, F3) and a third (R3-1, R3-2, the privacy card) are
+recorded after them. Verified by static, fixture and wording checks only: on the
+rationale author's run after the second round, `development/tests` passed 336 tests
+and the site's 18 tests passed; the final counts after the third round are pending
+the scoped Director's run
+([validation notes](DESIGN_NOTES.md#swap-out-updates-starter-318--december-5-2026)).
+The fixture tests script file operations on disposable installations; no agent has
+run a 3.18 update, no installation has taken 3.18 or made the one-time move, no fresh
+host trial has run, and the measured cost is the 3.17 rollout's, not a 3.18 update's.
+
 **December 3 — the source pointer has a named home, and update history stays in the
 receipts (starter revision 3.15):** Starter
 [UPDATES](../pattern/starter/payload/UPDATES.md) ended an update with "Update the
@@ -2917,6 +3515,10 @@ published on `main` with the commit that carries this entry; wording pinned by
 `test_update_guide_says_where_the_source_pointer_lives_and_keeps_history_in_receipts`.
 Independent review: done December 3, before publication, findings applied. No
 installed update on 3.15 has run. The legacy v1 engine guide is unchanged.
+*December 5 addition:* superseded by starter revision 3.18. An update replaces the
+install record at its fixed path, `.director/install.json`, and edits no `--receipt`
+path or pointer file; the ban on update history in PROJECT or another startup-read
+file stands (R11, December 5).
 
 **November 30 — run due daily discovery automatically on startup, replace GitHub API
 calls with `director.metal-sole.com/version.json` and non-API fallback, and compare
@@ -3319,6 +3921,10 @@ without custom markers. No installation, including this checkout, has taken it.
 *November 14 addition:* that installation has since left this repository for a private
 sibling workspace ([R14](#r14--commit-the-installation-with-the-project), November 14);
 it still has not taken 3.4.
+*December 5 addition:* from starter revision 3.18 these steps are step 6 of the swap
+in UPDATES, with the same marker rules; the project section is left whole, since no
+`--receipt` path changes, and a block that matches no published hash is set aside
+with its wording moved to the section (R11, December 5).
 
 **November 11 — the move from revision 3.2 to the AGENTS.md block is a reviewed
 manual operation (starter revision 3.3; implemented on a branch, not merged,
@@ -3498,6 +4104,12 @@ their adopted text until updated. **Open gap:** the v1 engine's UPDATES, INSTALL
 and README-v1 still allow outside or non-Director updates; they are not changed in
 3.1 (see the [matrix](BEHAVIOR_PARITY.md#why-each-mechanism-existed-and-the-new-route)
 and [validation](DESIGN_NOTES.md#update-ownership-and-starter-revision--november-7-2026)).
+*December 5 addition:* starter revision 3.18 supersedes items 1 and 2 in part. Item
+1 stays the default, with one exception that cannot fire until an installed
+`update.py` exists: an outside swap at the user's request on a clean plan. Item 2's
+required review narrows to updates that set a file aside, merged anything, applied a
+migration that needed judgment or changed the store or its schema; the lighter tier
+stays for a clean swap. Item 3 is unchanged (R11, December 5).
 
 **November 2 — project composition and update baselines:** R9's
 [composed-guidance correction](#r9--make-attention-and-active-supervision-visible-without-decoration)
@@ -3509,6 +4121,10 @@ preserve adaptations, project authority and the canonical store. Structural rout
 changes retain their affected whole-chain audit and behavioral gates. The regression
 is an update preserving legitimate build guidance and an intact selected hook,
 while an incompatible route or managed drift remains an explicit unresolved gap.
+*December 5 addition:* the baseline and prior-upstream comparison is superseded by
+starter revision 3.18's published hashes: a managed file equal to published bytes at
+any revision is upstream, and any other managed file is set aside and reported, not
+merged. The R9 distinction above stands (R11, December 5).
 
 **November 1 narrow timing refinement:** Keep greeting-only first replies local;
 arrange due metadata discovery through a supported background route or the next
@@ -3555,6 +4171,12 @@ identities at first use, never cloned initialized state or completed receipts.
 **Verification limit:** Static/package checks establish reachable self-contained
 instructions; actual target catch-up and fresh-session trials need separate receipts.
 Revisit when a real update conflict exposes an insufficient preservation check.
+*December 5 addition:* revisited on cost rather than a conflict. Starter revision
+3.18 supersedes the three-way comparison and "never wholesale merely because its hash
+is unchanged": a file is upstream only when it equals published bytes, a local edit
+is backed up, set aside and reported, and project adaptations live where an update
+does not open them. Pinned `main`, backups, the schema stop and separate migration
+decisions stand (R11, December 5).
 
 **Extended, October 21:** Preservation also covers the project-owned role index,
 definitions and overrides, project-wide guardrails, model/host mapping, and the
@@ -3614,7 +4236,7 @@ merely because upstream is already current.
 guidance and use its incremental procedure even if installed guidance mandates an
 audit on every upgrade or lacks a protocol. Preserve locally adapted guidance,
 project-owned authority and host restrictions; a conflict needs resolution rather
-than a silent waiver. [INSTALL](../pattern/INSTALL.md#repeat-upgrade-remove), both
+than a silent waiver. [INSTALL](https://github.com/bladnman/director_pattern/blob/741769b/pattern/INSTALL.md#repeat-upgrade-remove), both
 READMEs, and the public agent guide route existing installs here without rerunning
 first installation. A compact existing receipt records scope/reason, performed
 checks, reused evidence/limits, and prior gaps. Unrelated pending behavioral trials
@@ -3638,6 +4260,10 @@ written and not carried forward. The legacy v1 engine guide is unchanged (R11,
 November 15). An already-current check reports local
 drift without silently accepting it. Revisit if scoped checks miss a changed
 behavior or routine updates still impose unrelated installation work.
+*December 5 addition:* the second trigger fired. Starter revision 3.18 drops the
+trigger table from the update route: the swap's checks are fixed, and a change to how
+a project's own hook loads the block stays a reviewed integration under UPDATES,
+"Startup files" (R11, December 5).
 
 **Verified, later October 23 (static scope):** All 8 package tests and all 8 site
 tests passed; the build retained its 10-file public allowlist and `git diff --check`
@@ -4138,6 +4764,23 @@ Actual host routing and absence of false saved-state claims remain behavioral
 checks, separate from fixture/schema guarantees.
 
 ## R16 — Separate replaceable engine from project-owned integration
+
+**December 5 — the separation now holds for the manuals too (cross-reference;
+starter revision 3.18):** The December 4 entry below said the starter "keeps the same
+separation by other means". That was true of the block and the cards, which take
+every project value from the project section, and not of the manuals, which
+hard-coded commands and paths; projects edited them, and every update merged by
+hand. In 3.18 the manuals take their commands from the section's lines (`Check
+command`, `Update check`, `Learning command`, the store files), and project rules
+that add to a pattern file go in `.director/LOCAL.md`. The engine is now the block
+plus every payload file apart from seeds (`.director/.gitignore`) and files held for a
+project's own store or helper, replaced whole at each update, and a locally edited one
+is set aside and reported
+([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state),
+December 5). The October 25 purpose, replacing the engine without reconstructing the
+project, is met without an engine folder; a physical engine folder and an uninstall
+command remain open and undecided. Implemented in the working tree, not published;
+static and fixture checks only.
 
 **December 4 — the engine layout is no longer shipped (cross-reference; starter
 revision 3.16):** The `.director/engine/` layout decided on October 25 below, with
@@ -4868,7 +5511,7 @@ proof rather than requiring a full end-to-end suite universally.
 
 Useful investigation, integration and review can be entrusted to qualified actors
 with bounded judgment, repair and next-action authority. The
-[staffing guide](../pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles),
+[staffing guide](https://github.com/bladnman/director_pattern/blob/f6a95d8/pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles),
 [assignment caller](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md) and
 [record mapping](../pattern/starter/payload/RECORDS.md#outcome-ownership-in-the-record)
 carry that authority without another mandatory actor or canonical acceptance
@@ -5351,7 +5994,7 @@ source custody, revision/recovery, independent verification and human gates rema
 
 The existing [ROLES selection/execution split](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ROLES.md#selection-knowledge-and-execution-knowledge),
 [assignment contract](https://github.com/bladnman/director_pattern/blob/d6bf26c/pattern/engine/ASSIGNMENT.md) and flat
-[staffing route](../pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles)
+[staffing route](https://github.com/bladnman/director_pattern/blob/f6a95d8/pattern/starter/payload/OPERATIONS.md#staffing-and-maintained-roles)
 already provide the small caller interface and full executor context route. Preserve
 these rather than install another registry, resolver or mandatory specialist layer.
 A responsibility's purpose, authority and return contract survive authorized subagent,

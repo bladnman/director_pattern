@@ -26,7 +26,9 @@ for exact runtime prerequisites, reversal, privacy, pending review and actual-ho
 verification boundaries.
 
 **Updating an installation:** begin in the project's own conversation with
-"update director pattern" and follow its installed update pointer. If that pointer
+"update director pattern" and follow its installed update pointer. An update swaps
+the Director block and the payload files whole for one pinned published revision and
+leaves project-owned files alone. If that pointer
 is absent or unusable, resolve published `main` to one exact commit and read its
 [update guide](starter/payload/UPDATES.md) in staging. Steps that depend on the
 revision an installation comes from are in the
@@ -36,6 +38,15 @@ Director block; its startup hook reads `.director/PATTERN.md`) or over a mature
 template; for those a starter revision is not an update. A project with the
 Director block is a starter installation and updates normally, whatever sits under
 `.director/engine/tools/`.
+
+**Recognizing an installation:** every starter installation has one marked
+Director block in its AGENTS.md (between `<!-- director-starter:2 -->` and
+`<!-- /director-starter:2 -->`, or a project's own `director-pattern:start` /
+`director-pattern:end` pair). Outside tools should key on that block. The install
+record `.director/install.json` is a secondary signal, present after a fresh install
+or any update from 3.18 on; a generated project writes
+`.director/receipts/RECEIPT_setup.json` instead. Do not key on any other file under
+`.director/`.
 
 Use [INSTALL.md](INSTALL.md) to choose between a fresh install, an update and
 reviewed integration. No repository history, tests, private conversations or

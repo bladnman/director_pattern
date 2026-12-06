@@ -7,8 +7,18 @@ at the verified prior pin. If it is still unknown, use local evidence to assess
 applicability. This file is the one home for steps that depend on the revision an
 installation comes from. It is read only during an update and is never installed.
 Keep entries while supported upgrades need them. Follow
-[UPDATES](payload/UPDATES.md) for same-pin retries, backups, comparison, review,
-rollback and receipts.
+[UPDATES](payload/UPDATES.md) for same-pin retries, backups, the swap, review,
+rollback and the install record.
+
+**Every entry that removes or renames a file** needs a search of the whole project
+for that path, as the swap's dependency step says: product code, scripts, tests,
+fixtures, data files, docs, comments, role files, saved briefs and templates, not
+only Director files. Fix each dependency where the project's authority allows, or
+report it with file and line. A tool that recognizes an installation by a file the
+pattern no longer ships keys on the marked AGENTS.md block instead, which every
+installation has; `.director/install.json` is a secondary signal, present after a
+fresh install or any update from 3.18 on (a generated project writes
+`.director/receipts/RECEIPT_setup.json` instead).
 
 ## From the engine layout (the startup hook reads `.director/PATTERN.md`)
 
@@ -45,7 +55,8 @@ announces each new starter revision, but taking one is not an update.
   director pattern" to update.**, and any newer commit on `main` raises it until an
   update records the revision.
 - **Report.** When reporting the update to the user, give the previous revision as
-  "unrecorded". The new receipt records the incoming `starter_revision`.
+  "unrecorded". The new install record has `previous_revision: "unrecorded"` and the
+  incoming `starter_revision`.
 
 ## From before 3.3: move to the AGENTS.md block
 
@@ -54,7 +65,10 @@ this move once, as part of its ordinary reviewed update. Afterwards the Director
 standing rules are the marked block in AGENTS.md itself, with a project-owned
 section directly below it; detail lives on the cards in `.director/cards/`; the
 check requires the block to name `.director/WORKER.md`; and START.md and DIRECTOR.md
-are not part of the installation. Work in this order:
+are not part of the installation. Work in this order. Its steps fall among the
+swap's: step 1 is swap step 2, step 2 is swap steps 3 to 5, step 3 is swap step 6,
+steps 4 and 5 are swap step 7, step 6 is swap step 8 and step 7 is swap step 9; swap
+steps 1, 10 and 11 run as usual.
 
 1. Back up and verify AGENTS.md, CLAUDE.md if present, every managed file to be
    changed and the current receipt, as UPDATES says.
@@ -97,24 +111,26 @@ are not part of the installation. Work in this order:
    there or to the project section, and none blocks the update. If the whole
    instruction file would pass the host's cap, report what would be cut and let the
    owner choose; never trim project text silently.
-6. Once the file checks above pass, write the update receipt with the new managed
-   baselines (WORKER.md, OPERATIONS.md, startup_check.py, each card and the other
-   payload files) and `director_block_sha256`, the SHA-256 of the block from its
-   opening marker line through its closing marker line and newline (the project's
-   own marker lines, when it uses them). Point the project section's check command
-   at that receipt with `--receipt`, and use the same receipt for `update_check.py`.
-   The check reads its baselines from this receipt, so it is written before the
-   check of step 7. If step 7 then fails, fix the cause or restore the backup,
-   record what happened, and do not report the move finished.
+6. Once the file checks above pass, write the install record `.director/install.json`
+   (UPDATES, "The install record and published hashes"), with the new managed
+   baselines and `director_block_sha256`, the SHA-256 of the block from its opening
+   marker line through its closing marker line and newline (the project's own marker
+   lines, when it uses them). The check command reads that record by default: give it
+   no `--receipt`, or `--receipt .director/install.json`, and give the section's
+   `Update check` line the same record. The check reads its baselines from this
+   record, so it is written before the check of step 7. If step 7 then fails, fix the
+   cause or restore the backup, record what happened, and do not report the move
+   finished.
 7. Run the check command exactly as the project section states it. It must report
    `evidence_matched`, `startup_hook.target` ending in `WORKER.md` and
    `director_block: unchanged`. An edited block, an empty project section or one
    without a check command, and a START.md or DIRECTOR.md left beside the block with
-   its earlier text each block the check. When it passes, with the checks UPDATES'
-   table selects and its independent review, the move is finished; no fresh host
+   its earlier text each block the check. When it passes, with the checks UPDATES
+   names and its independent review, the move is finished; no fresh host
    trial is required (UPDATES, "Fresh host trials"). The block is the published text
    byte for byte, and the check shows it is in place, unchanged, in the file this
-   project's check reads; the table's trace covers how the host loads that file. A
+   project's check reads; UPDATES' "Startup files" covers how the host loads that
+   file. A
    conversation already running, including this one and the subagents it starts, may
    keep the instructions it loaded at its start, so the new block applies from the
    next new conversation.
@@ -127,10 +143,11 @@ for an explicit go-ahead.
 Interrupted between steps 2 and 3, the old block points at a file that is gone, or
 that holds no startup rules, and the check blocks with that gap: finish the move or
 restore the backup; do not leave it mixed. An installation that keeps its START.md
-route by a deliberate reviewed decision keeps its own START.md, DIRECTOR.md and
-OPERATIONS.md too, and records that choice in its receipt. The check passes on that
-route while those files and the checker match their recorded baselines and START.md
-is the full startup file.
+route by a deliberate reviewed decision does not take the swap: it keeps its own
+START.md, DIRECTOR.md and OPERATIONS.md, each of its updates stays a reviewed
+integration under its owner, and it records that choice in its update report. The
+check passes on that route while those files and the checker match their recorded
+baselines and START.md is the full startup file.
 
 ## From before 3.10: fresh host trials listed as pending
 
@@ -155,39 +172,102 @@ nothing more: leave it as written and do not carry those entries forward.
 - **Verify the result.** Check that intended files are eligible and existing
   exclusions still protect requests, sources and attachments, receipts, state,
   activity, secrets, backups and scratch. Leave the Git index and history untouched.
-  Record the disposition, rule and evidence in the update receipt as applicable.
+  Record the disposition, rule and evidence in the update report (and the update's
+  request record, where the project keeps one) as applicable.
   Report any remaining blocking rule and any unresolved privacy decision.
 
 ## From before 3.16: remove START.md and DIRECTOR.md
 
 Revisions 3.3 through 3.15 installed `.director/START.md` and `.director/DIRECTOR.md`
-as redirect stubs that carry no rules. From 3.16 they are not part of the
-installation, and the check requires no baseline for them. An installation that
-makes the move above in this update has already removed them. Work in this order:
+as redirect stubs that carry no rules. The manifest's `removed` list names them, and
+the check requires no baseline for them. An installation that makes the move above
+in this update has already removed them. Work in this order:
 
-- **Repoint.** Search project-owned text (the project section, PROJECT, role files,
-  overlays, saved briefs and templates) for references to either file. A worker reads
+- **Repoint.** Search the whole project for references to either file, as the rule at
+  the top says: the project section, PROJECT, role files, overlays, saved briefs and
+  templates, and also product code, scripts, tests and comments, such as a tool that
+  detects an installation by `.director/START.md`. A worker reads
   `.director/WORKER.md`; a Director follows the AGENTS.md block and its assigned
-  overlay; detail is on the cards. Change each reference under the owner's authority
-  for that file, and report any whose place is unclear. Remove a `--guard` argument
-  that names either file from the project section's check command: the check
-  blocks on a guard file that is gone.
-- **Delete.** After the payload is replaced, so that the incoming checker is in
-  place (the checker of 3.3 through 3.15 blocks when a stub is missing), back up and
-  delete each of the two files that is still the installed stub, byte for byte. Its
-  SHA-256 is then the baseline the current receipt records for it:
+  overlay; detail is on the cards; a tool keys on the marked AGENTS.md block, with
+  `.director/install.json` as a secondary signal. Change each reference under the
+  owner's authority for that file, and report any whose place is unclear. Remove a
+  `--guard` argument that names either file from the project section's check command:
+  the check blocks on a guard file that is gone.
+- **Delete.** After the payload is replaced, so that the incoming checker is in place
+  (the checker of 3.3 through 3.15 blocks when a stub is missing), back up and delete
+  each of the two files that is still the installed stub, byte for byte; the swap's
+  step 4 does this. The stubs' SHA-256 are
   `32647265a44812b9d390311ebd2188fa1c7ea2afa7e5a40d2760aa388de14e87` for START.md and
   `8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75` for DIRECTOR.md.
-  A file with any other bytes holds project text: first move that text to a
-  project-owned file the project section lists; never drop it. Automatic mode
-  deletes a stub only when nothing project-owned still points at it; otherwise it
-  leaves the stub and reports the references.
-- **Record.** Leave both files out of the new receipt's managed baselines. The check
-  reads the baselines of the replaced payload from the new receipt, so write that
-  receipt and point `--receipt` at it before the check command runs, as UPDATES
-  says. Until then the check blocks on a baseline mismatch; that is the unfinished
-  update, not a fault to repair in the receipt.
+  A file with any other bytes holds project text: the swap leaves it in place and
+  reports it; move that text to a project-owned file the project section lists, then
+  delete the file; never drop it. Automatic mode deletes a stub only when nothing
+  project-owned still points at it; otherwise it leaves the stub and reports the
+  references.
 - **Verify.** Run the check command last. It passes with an unchanged stub still
   present or with both files gone, and blocks on a START.md or DIRECTOR.md beside
   the block with any other bytes. Confirm that neither file remains, or report why
   one does.
+
+## From 3.17 or earlier: move local edits out, then replace
+
+Through 3.17 an update merged upstream changes into locally edited pattern files and
+recorded the merged bytes as their baseline, so an older receipt can record adapted
+bytes. This update moves every local edit out of the engine once; afterwards each
+update is the swap alone.
+
+- **Classify by published hashes alone.** In swap steps 3, 4 and 6, a file or block
+  counts as upstream only when its hash is one `hashes.json` lists for its path.
+  Ignore the hashes in older receipts and in `.director/install.json`. Seeds and the
+  files swap step 3 holds are not classified.
+- **Move each local edit out, then replace.** For each other managed file that matches
+  no published hash, compare it with the published bytes of the revision it came
+  from (swap step 1 fetches the pinned source with enough history to read them) and
+  place each difference before swap step 3 replaces the file:
+  - a project value (the command or path for the check, the update check, the
+    learning helper with its `--store`/`--helper`, the store's manuals or a receipt)
+    goes on the matching section line: `Check command`, `Update check`,
+    `Learning command`, `Request store` or "Read before named work";
+  - a project rule added to a manual or card goes in `.director/LOCAL.md`, under a
+    heading that names that file; list LOCAL.md on the section's "Read before named
+    work" line, before acting under the files it names;
+  - a rebinding to a project-owned or held-back helper (under `tools/`, `adapters/`,
+    `engine/tools/` or elsewhere) keeps that helper where it is, and its command goes
+    on the section line that uses it;
+  - wording that only restates an older pattern rule is dropped and reported;
+  - anything whose place is unclear is set aside and reported (UPDATES, "Set aside a
+    locally edited file").
+  A file that carried an edit makes this a migration that needed judgment, so the
+  update gets the independent review.
+- **Switch the pointers once,** in swap step 7. The record is now
+  `.director/install.json`. Give the section's check command no `--receipt`, or
+  `--receipt .director/install.json`, and keep its other arguments. Set the section's
+  `Update check` line to
+  `python3 .director/update_check.py --root .director check --receipt .director/install.json`,
+  with the project's own helper path if the line named one. Carry `review_policy`, `project_id` and `version_control` into the new
+  record as UPDATES, "The install record and published hashes", says. Leave older
+  receipts, `UPSTREAM.json` and any other pointer file as they are: they are history,
+  and neither check reads them now. Search the whole project, as in swap step 5, for
+  anything else that reads them for the installed source or revision, such as
+  scripts, tests and sync checks; repoint each to `.director/install.json`, which
+  carries `source.sha` and `starter_revision`, or report it.
+- **Section labels.** Read section lines by meaning, not by exact label: a line
+  labelled "Learning commands" or "Update-check command" is the `Learning command`
+  or `Update check` line. Keep the project's label when you change such a line.
+- **Ignore rules.** The record now lives at `.director/install.json`, outside
+  `.director/receipts/`. If the project ignores `receipts/` while
+  `.director/install.json` is Git-eligible (check with `git check-ignore`), report
+  that, so the owner decides whether to track the record; change no rule.
+- **Generated projects.** `.director/PROVENANCE.json` and the setup receipt under
+  `.director/receipts/` are creation evidence. The project section lists first use
+  only while that setup receipt is absent, so after first use the startup route does
+  not read them. Leave both unchanged, entries for removed files included:
+  the setup receipt must keep matching the provenance it was made from. A template
+  re-derives its own provenance through its maintainer's staging route.
+- **Automatic mode** applies this entry unattended only when every managed file that
+  is neither held nor a seed, and the block, match a published hash, so that only the
+  pointer switch remains. Otherwise it tells the owner which files carry local edits
+  and waits for an explicit update request.
+- **Verify.** The check command passes reading `.director/install.json`, the update
+  check runs with the new record, and LOCAL.md and every changed section line are
+  listed in the report.

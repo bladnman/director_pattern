@@ -1,6 +1,7 @@
 # Canonical request-bundle CLI
 
-The bundled helper uses Python 3.10+ and the standard library on macOS/Linux
+This is the bundled store's CLI; a project whose section names other store files
+follows those instead. The bundled helper uses Python 3.10+ and the standard library on macOS/Linux
 (`fcntl` advisory locks are required). All routine state reads/writes below belong
 to the authorized outcome owner. It applies director decisions and returns IDs, revisions,
 paths/update receipts. It launches no workers, sends no messages, and authenticates

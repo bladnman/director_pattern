@@ -82,6 +82,124 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+# Revision 3.18: the published per-file hashes an update classifies by (UPDATES, "The swap", steps 3, 4 and 6).
+HASHES = json.loads((STARTER / 'hashes.json').read_text())['revisions']
+STANDARD_MARKERS = ('<!-- director-starter:2 -->', '<!-- /director-starter:2 -->')
+# The files the startup check hashes on the block route; swap step 3 never holds one.
+BLOCK_ROUTE_FILES = ('WORKER.md', 'OPERATIONS.md', 'startup_check.py') + tuple('cards/' + name + '.md' for name in CARDS)
+
+
+def published_file(path, data):
+    """True when these bytes are listed for this installed path (".director/<name>") under any revision."""
+    return any(sha(data) in revision['files'].get(path, []) for revision in HASHES.values())
+
+
+def published_block(block, markers=STANDARD_MARKERS):
+    """True when the block, hashed with the standard marker lines in place, is a published block."""
+    lines = block.splitlines(keepends=True)
+    standard = STANDARD_MARKERS[0] + '\n' + ''.join(lines[1:-1]) + STANDARD_MARKERS[1] + '\n'
+    assert lines[0].startswith(markers[0]) and lines[-1].startswith(markers[1]), 'not a marked block'
+    return any(sha(standard.encode()) in revision['director_block'] for revision in HASHES.values())
+
+
+def record_example():
+    """The update-written install record exactly as UPDATES.md shows it."""
+    text = (PAYLOAD / 'UPDATES.md').read_text()
+    section = text[text.index('## The install record and published hashes'):text.index('## Daily discovery')]
+    return json.loads(section.split('```json\n', 1)[1].split('```', 1)[0])
+
+
+# Swap step 3 reads the section's lines by meaning, not exact label (MIGRATIONS, "From 3.17 or earlier", "Section labels").
+SECTION_LABELS = {'Request store': r'Request stores?', 'Learning command': r'Learning commands?',
+                  'Update check': r'Update[- ]check(?: commands?)?'}
+
+
+def loose_line(section, name):
+    """The (label, value) of the section line that means `name`, or None. A command's value is its first quoted span."""
+    match = re.search(r'^- (' + SECTION_LABELS[name] + r'): (.*)$', section, re.M | re.I)
+    if not match:
+        return None
+    value = match.group(2)
+    if name != 'Request store':
+        quoted = re.search(r'`([^`]+)`', value)
+        value = quoted.group(1) if quoted else value
+    return match.group(1), value
+
+
+def helper_of(command):
+    """The script a `python3 <path> ...` command runs."""
+    words = command.split()
+    return words[1] if len(words) > 1 and words[0].startswith('python') else words[0]
+
+
+BUNDLED_WRITERS = ('.director/requests.py', '.director/request_store.py')
+TEMPLATE_STORE = 'the bundled store, with the card and manuals named above.'
+
+
+def store_files_held(line):
+    """Swap step 3 (revision 3.18): the bundled store files are held only when the Request store line names another
+    store, another writer for the store (a helper other than `.director/requests.py`), or manuals in place of the bundled
+    API.md, RECORDS.md and TOOLING.md. Naming the bundled store, its helper, config or manuals, a project rule for using
+    it, an extra manual, or a read-only archive of an old tracker holds nothing. A file-free approximation:
+    - another store: the line never says "bundled", or negates it ("not the bundled store");
+    - another writer: a `requests.py` or `request_store.py` path other than the bundled `.director/` ones;
+    - replacement manuals: a manual named "in place of", "instead of" or "replacing" the bundled ones."""
+    if 'bundled' not in line or re.search(r'\bnot (?:the )?bundled\b', line, re.I):
+        return True
+    writers = re.findall(r'[\w./-]*\brequest(?:s|_store)\.py\b', line)
+    if any(path not in BUNDLED_WRITERS + ('requests.py', 'request_store.py') for path in writers):
+        return True
+    return bool(re.search(r'\b(?:in place of|instead of|replacing|replaces)\b', line, re.I))
+
+
+def store_files_held_without_a_line(home):
+    """Swap step 3 with no Request store line: the store files are not held when `.director/config.json` declares the
+    bundled store and the step finds no other writer or tracker; otherwise they are held, and that is reported. This
+    fixture reads "declares the bundled store" as a `request_store` entry of schema 2 `director-request-bundles`, and
+    "another writer" as a `requests.py` or `request_store.py` anywhere in the project outside the bundled paths and
+    backups. Returns the reason to report, or None when they are not held."""
+    config = home / 'config.json'
+    spec = json.loads(config.read_bytes()).get('request_store', {}) if config.is_file() else {}
+    if (spec.get('schema_version'), spec.get('format')) != (2, 'director-request-bundles'):
+        return 'no Request store line, and .director/config.json declares no bundled store'
+    project = home.parent
+    others = sorted(path.relative_to(project).as_posix() for name in ('requests.py', 'request_store.py')
+                    for path in project.rglob(name)
+                    if path.relative_to(project).as_posix() not in BUNDLED_WRITERS
+                    and not path.relative_to(project).as_posix().startswith('.director/backups/'))
+    return 'no Request store line, and another writer: ' + ', '.join(others) if others else None
+
+
+CARRIED = ('review_policy', 'project_id', 'version_control')   # carried forward unchanged by every update
+
+
+def update_record(home, previous, block_bytes, set_aside=(), backup='.director/backups/fixture', read_before=None, held=()):
+    """Write the install record an update writes (UPDATES, "The install record and published hashes"): one
+    managed_files entry per payload path that is neither held nor a seed, the held paths, and review_policy,
+    project_id and version_control each from the record the check read before the update, otherwise from the existing
+    .director/install.json, leaving out a field neither has. Returns the record."""
+    manifest = json.loads((STARTER / 'manifest.json').read_text())
+    record_path = home / 'install.json'
+    before = json.loads((read_before or record_path).read_bytes())
+    existing = json.loads(record_path.read_bytes()) if record_path.is_file() else {}   # read before it is replaced
+    skipped = set(held) | {'.director/' + name for name in manifest.get('seed', [])}
+    record = {'format': 'director-flat-starter', 'starter_version': 3, 'starter_revision': manifest['starter_revision'],
+              'previous_revision': previous,
+              # A fixture: the pin a real update stages is a commit on published main, hence published: true.
+              'source': {'url': before['source']['url'], 'sha': before['source']['sha'], 'published': True},
+              'managed_files': {'.director/' + name: sha((home / name).read_bytes()) for name in manifest['payload']
+                                if '.director/' + name not in skipped},
+              'director_block_sha256': sha(block_bytes), 'held': sorted(held), 'set_aside': list(set_aside),
+              'backup': backup, 'updated_at': '2026-12-05T12:00:00Z'}
+    for key in CARRIED:
+        for source in (before, existing):
+            if key in source:
+                record[key] = source[key]
+                break
+    record_path.write_text(json.dumps(record, indent=1) + '\n')
+    return record
+
+
 class BlockTextTests(unittest.TestCase):
     def setUp(self):
         self.block = installer.BLOCK
@@ -277,11 +395,15 @@ class BlockTextTests(unittest.TestCase):
                        'supervise delegated work, evaluate a return, or end a turn with work out',
                        # Revision 3.4: holding or briefing a retro reaches the knowledge card's look-back questions.
                        'look up knowledge, record a correction, close an outcome, or hold or brief a retro',
-                       'as Project Director, run a due or unknown daily update check (or once 24h pass), or discuss or plan a Director Pattern update anywhere',
+                       # Revision 3.18: the 24-hour re-check is stated once, in the check paragraph
+                       # (UpdateDiscoveryRevision313Tests); the row names the trigger to read the card.
+                       'as Project Director, run a due or unknown daily update check, or discuss or plan a Director Pattern update anywhere',
                        'capture the first exact source, or change what Git tracks',
                        'handle a failed check, or change the check command or how this project loads instructions'):
             self.assertIn(phrase, triggers)
-        self.assertIn('before planning, all of UPDATES.md', self.text)
+        # Revision 3.18: planning reads UPDATES.md through the swap page's end line, not the whole guide.
+        self.assertIn('before planning, UPDATES.md to `END swap page`', self.text)
+        self.assertNotIn('all of UPDATES.md', self.text)
         self.assertIn('cards/requests.md; before any store write, API.md, TOOLING.md, RECORDS.md', self.text)
 
     def test_project_section_is_project_owned(self):
@@ -373,8 +495,9 @@ class CardAndManualTests(unittest.TestCase):
         self.assertIn("For Directors. Keeping the user informed about delegated work is Director work; a delegating worker evaluates its sub-workers' returns and accounts for them in its own return.", supervision)
         self.assertIn("After a break, do the AGENTS.md block's Recovery steps before using this card.", supervision)
         self.assertIn('Looking up knowledge for a task is for every role; recording corrections, closing outcomes and looking back on the work are Director work.', knowledge)
+        # Revision 3.18: the card pages selectors with the project section's Learning command.
         self.assertLess(knowledge.index("Load the project's required canonical I/O instructions before querying knowledge"),
-                        knowledge.index('page `canonical_learning.py selectors`'))
+                        knowledge.index("page `selectors` (optionally path-filtered) with the project section's `Learning command`"))
         self.assertNotIn('Preserve established caller/role IDs', knowledge)
         self.assertIn('Keep established role IDs and aliases resolving through a rename or retirement, so older assignments recover.', staffing)
         for phrase in ('Narrow validated state operations are ordinary Director duties',
@@ -421,11 +544,12 @@ class CardAndManualTests(unittest.TestCase):
         # Revision 3.5: the section's size is the project's; the card names no byte limit and no roster move for it.
         self.assertNotIn('3,000', badge)
         self.assertNotIn('move the roster', badge)
-        for phrase in ('Before planning any Director Pattern update, in this or another project, read [UPDATES](../UPDATES.md) completely',
-                       "another installation is updated only by its own project's Director",
-                       "Never patch another installation's files from outside.",
+        # Revision 3.18: the swap page, the one outside case, and the section's Update check line as the command.
+        for phrase in ('Before planning any Director Pattern update, in this or another project, read the swap page that opens [UPDATES](../UPDATES.md) completely, and each section it sends you to.',
+                       "Another installation is updated by its own project's Director (or, without a working one, an agent the user directs there) in its own conversation, apart from the outside swap UPDATES allows at the user's request.",
+                       "Never patch another installation's files from outside otherwise.",
                        "the startup check's `update_check` value is `due` or `unknown` (and on a later turn in a long session once `next_check_at` or 24 hours passes), run the check once before replying—**including on a greeting or discussion**—so the first reply of the day can include any update notice right away.",
-                       "passing the `--receipt` path from the project section's `Update check` line, or when none is listed, the `--receipt` path from its `Check command` line",
+                       "the command on the project section's `Update check` line. When the section has none, run the default below with the `--receipt` path from its `Check command` line",
                        "You are this project's Project Director. The user asks: update director pattern."):
             self.assertIn(phrase, updates)
         self.assertNotIn('one-time move', updates)
@@ -515,32 +639,55 @@ class FieldReportNovember13Tests(unittest.TestCase):
         self.assertLess(requests.index(sentence), requests.index("The user's choice stands within project rules"))
 
     def test_update_guide_updates_an_installed_block_without_touching_the_section(self):
+        # Revision 3.18: the block update is swap step 6, not a separate "Update an installed block" procedure. The
+        # project section is now untouched outright: no --receipt path changes, since the record sits at one fixed path.
         updates = flat((PAYLOAD / 'UPDATES.md').read_text())
-        self.assertEqual(updates.count('### Update an installed block'), 1)
+        self.assertNotIn('### Update an installed block', updates)
         self.assertNotIn('Move to the AGENTS.md block', updates)
-        section = updates[updates.index('### Update an installed block'):updates.index('Inspect helper/config/store schema compatibility')]
+        swap = updates[updates.index('## The swap'):updates.index('## Set aside a locally edited file')]
+        step = swap[swap.index('6. **Swap the block.**'):swap.index('7. **Apply migrations.**')]
         for phrase in (
-            'A block change arrives as part of an ordinary reviewed update',
-            'replace everything from the opening marker line through the closing marker line with the incoming `pattern/starter/agents/block.md`, byte for byte',
-            'puts its two marker lines in place of the incoming block\'s first and last lines and keeps the text between them byte for byte',
-            'Leave all other text untouched, including the `director-project` section, except the `--receipt` paths that step 3 changes.',
-            "first move the project's own wording from it into the project section or the surrounding project text, and report anything whose place is unclear; never drop it",
-            "measure the result with `context_check.py` against the host's instruction cap",
-            'from its opening marker line through its closing marker line and newline, the project\'s own marker lines included',
-            "Change the `--receipt` path in the project section's check command, and in its update-check command if it states one, to the new receipt.",
-            # Revision 3.10: a user's update finishes on its quick checks; no pending fresh host trials.
-            'The check reads its baselines from this receipt, so it is written before the check of step 4. If that check fails, fix the cause or restore the backup, record what happened, and do not report the update finished.',
-            'When it passes, with the checks the table below selects, the block update is finished; no fresh host trial is required.',
-            'may keep the instructions it loaded at its start, so the new block applies from the next new conversation.',
-            'It must report `evidence_matched` and `director_block: unchanged`.',
+            'In AGENTS.md (or the hook source the check command selects), replace everything from the opening marker line '
+            'through the closing marker line with the incoming `pattern/starter/agents/block.md`, byte for byte.',
+            "puts its two marker lines in place of the incoming block's first and last lines and keeps the text between them "
+            'byte for byte; the check accepts exactly one marker pair.',
+            'Leave every other byte as it is, the project section included.',
+            # The block's text is managed: an edited block is set aside and its project wording moved, never kept in place.
+            "If the installed block matches neither a published block hash (hash it with the standard marker lines in place) "
+            "nor the record's `director_block_sha256`, set its text aside like a file, and move the project's own wording "
+            'from it into the project section or the surrounding project text; report anything whose place is unclear.',
+            'If the block lives outside AGENTS.md, CLAUDE.md holds Director text, or the instruction file grew, read "Startup files" first.',
         ):
-            self.assertIn(phrase, section)
-        self.assertIn('For the standing Director block, follow "Update an installed block" below', updates)
+            self.assertEqual(step.count(phrase), 1, phrase)
+        self.assertNotIn('--receipt', step)
+        self.assertNotIn('except the `--receipt` paths', updates)
+        # The record (step 8) is written before the check (step 9); a failed check never reports the update finished.
+        for phrase in ('8. **Write the record.** Replace `.director/install.json` with the install record',
+                       '9. **Check.** Run the check command exactly as the project section states it. It must report '
+                       '`evidence_matched` and `director_block: unchanged`.',
+                       # The restore undoes only this update's own bytes (InstallAndUpdateTests scripts it).
+                       'If the check fails, fix the cause or restore: delete each file this update created that still holds '
+                       'the bytes it wrote, put back the previous `install.json` (or delete it when there was none), '
+                       'restore from the backup each file this update changed that still holds the bytes it wrote, and put back each file it deleted whose path is '
+                       'still absent. Leave a file someone else changed since then as it '
+                       'is, and report it. A failed or partial update reports the actual state and next action, and is not '
+                       'reported finished.',
+                       'may keep the instructions it loaded at its start, so the new block applies from the next new conversation.'):
+            self.assertEqual(swap.count(phrase), 1, phrase)
+        self.assertLess(swap.index('6. **Swap the block.**'), swap.index('8. **Write the record.**'))
+        self.assertLess(swap.index('8. **Write the record.**'), swap.index('9. **Check.**'))
+        # Size and the host cap moved to "Startup files", which step 6 sends a grown file to.
+        startup = updates[updates.index('## Startup files'):updates.index('## The install record and published hashes')]
+        self.assertIn("measure the result with `context_check.py` against the host's instruction cap", startup)
+        self.assertIn('no size limit applies to it, to the block as it stands there or to the project section, and none blocks the update.', startup)
+        self.assertIn('never trim project text silently', startup)
+        # What the record's block hash covers, matching what the check hashes.
+        self.assertIn("SHA-256 of the block as it now stands in the file, from its opening marker line through its closing marker "
+                      "line and newline, the project's own marker lines included.", updates)
         # The move's step 3 says the same about custom markers, matching what the check hashes.
         self.assertIn("puts its two marker lines in place of the incoming block's first and last lines, around the same incoming "
                       "text; the block's own marker lines are not kept inside them, because the check accepts exactly one marker pair.",
                       flat(MIGRATIONS.read_text()))
-        self.assertIn('the check accepts exactly one marker pair', section)
 
 
 class ParallelActorsNovember14Tests(unittest.TestCase):
@@ -847,11 +994,14 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
             self.assertEqual(self.trials.count(phrase), 1, phrase)
 
     def test_an_update_is_finished_when_the_selected_checks_pass_including_the_move(self):
+        # Revision 3.18: the swap's own checks finish an update; there is no comparison table to select from.
         for phrase in (
-            'Updating to a published revision is finished when the checks this guide selects pass: the files compare cleanly, adaptations are preserved, '
-            'the focused checks the table names pass, and the check command reports `evidence_matched` with `director_block: unchanged`.',
+            "Updating to a published revision is finished when the swap's checks pass: every managed file is upstream bytes, "
+            "set-aside files are reported, each applied migration's own checks pass, the check command reports "
+            '`evidence_matched` with `director_block: unchanged`, and the review is done where step 10 requires one.',
         ):
             self.assertEqual(self.trials.count(phrase), 1, phrase)
+        self.assertIn('Otherwise the update is finished on these checks.', self.updates)
         # The move from before 3.3 says the same where it is written, in the migration notes.
         self.assertEqual(flat(MIGRATIONS.read_text()).count('the move is finished; no fresh host trial is required'), 1)
 
@@ -861,7 +1011,10 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
             'You may mention once, as a plain statement rather than a question, that a fresh session can be opened to watch its first reply and a worker start; '
             'run one only when the user asks, and record what it showed.',
             "An unpublished or local candidate revision is not one the maintainers have released, so their trials have not covered it; say so in the report.",
-            'A startup defect the update finds is still handled as above;',
+            # Revision 3.18: stated directly, since the table "above" is gone.
+            'A startup defect the update finds is repaired within authorized scope or reported; a fresh session is one way '
+            'to show a repair, not a requirement.',
+            'Do not claim a cold-session behavioral trial unless one actually ran.',
         ):
             self.assertEqual(self.trials.count(phrase), 1, phrase)
         # The earlier receipts are a migration note, read only during an update.
@@ -886,19 +1039,22 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
     def test_move_and_block_update_say_no_fresh_host_trial_is_required(self):
         notes = flat(MIGRATIONS.read_text())
         move = notes[notes.index('## From before 3.3: move to the AGENTS.md block'):notes.index('## From before 3.10')]
-        self.assertEqual(move.count("When it passes, with the checks UPDATES' table selects and its independent review, the move is finished; "
+        self.assertEqual(move.count("When it passes, with the checks UPDATES names and its independent review, the move is finished; "
                                     'no fresh host trial is required (UPDATES, "Fresh host trials"). The block is the published text byte for byte, '
                                     'and the check shows it is in place, unchanged, in the file this project\'s check reads; '
-                                    "the table's trace covers how the host loads that file."), 1)
+                                    'UPDATES\' "Startup files" covers how the host loads that file.'), 1)
         self.assertIn('A conversation already running, including this one and the subagents it starts, may keep the instructions it loaded '
                       'at its start, so the new block applies from the next new conversation.', move)
-        # Step 6 writes the receipt before the check, and a failed check does not report the move finished.
+        # Step 6 writes the record before the check, and a failed check does not report the move finished.
         self.assertIn('If step 7 then fails, fix the cause or restore the backup, record what happened, and do not report the move finished.', move)
-        block = self.updates[self.updates.index('### Update an installed block'):self.updates.index('Inspect helper/config/store schema compatibility')]
-        self.assertIn('the block update is finished; no fresh host trial is required.', block)
-        # The table's two rows say the same, so a trial is not selected by the kind of change either.
-        self.assertIn('no fresh host trial is required here.', self.updates)
-        self.assertIn('No fresh host trial is required (see "Fresh host trials" below).', self.updates)
+        # Revision 3.18: a block update is swap step 6. No swap step asks for a fresh host trial, the swap finishes on
+        # its checks (step 10), and the trials section says they are not part of an update. The selection table whose
+        # rows repeated "no fresh host trial is required" is gone with the comparison it served.
+        swap = self.updates[self.updates.index('## The swap'):self.updates.index('## Set aside a locally edited file')]
+        self.assertNotIn('fresh host', swap.lower())
+        self.assertIn('Otherwise the update is finished on these checks.', swap)
+        self.assertIn('so the new block applies from the next new conversation.', swap)
+        self.assertIn("They are not part of a project's update.", self.trials)
         # The independent review, backups and the rest are unchanged by this revision.
         self.assertIn('This move is strong-tier work at high effort, with the required independent review', move)
 
@@ -909,8 +1065,8 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.17)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.17')
+        self.assertIn("The manifest's `starter_revision` (now 3.18)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.18')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1006,20 +1162,28 @@ class EventDrivenReportingDecember3Tests(unittest.TestCase):
         self.assertIn('Continue or rework existing workers by handle; never duplicate running work.', self.block)
 
     def test_update_guide_says_where_the_source_pointer_lives_and_keeps_history_in_receipts(self):
+        # Revision 3.18 keeps the 3.15 obligation (no update history in PROJECT or another startup-read file; recorded
+        # evidence is never rewritten) and replaces its means: the record sits at one fixed path that the installer and
+        # every update rewrite whole, so no project-owned file holds a pointer an update must change.
         updates = flat((PAYLOAD / 'UPDATES.md').read_text())
-        pointer = ("Update the project's source pointer to that successful receipt. That pointer is the `--receipt` path "
-                   "in the AGENTS.md project section's check command and update-check command, plus any pointer file the "
-                   'project keeps of its own; replace the old value there, and leave update history in the receipts '
-                   'instead of appending it to PROJECT.md or another file read at startup. A no-op report must distinguish')
-        self.assertEqual(updates.count(pointer), 1)
-        # It names the same place the block-update steps already change.
-        self.assertIn("Change the `--receipt` path in the project section's check command, and in its update-check "
-                      'command if it states one, to the new receipt.', updates)
-        # The guide's only mention of PROJECT.md is that sentence: no step asks an updater to write history there.
-        self.assertEqual(updates.count('PROJECT.md'), 1)
-        # The receipt is where an update's record goes.
-        self.assertIn('write the update receipt', updates)
-        self.assertIn('under `.director/receipts/`', updates)
+        record = updates[updates.index('## The install record and published hashes'):updates.index('## Daily discovery and project preference')]
+        for phrase in (
+            '`.director/install.json` is the one install record, at a fixed path. The installer writes it and every update '
+            "replaces it whole; the previous copy stays in that update's backup, and the section's commands name the same "
+            'path across updates. The check and the update check read it by default.',
+            'Write nothing else there: what the update did goes in the report, and in the update\'s request record where the project keeps one.',
+            "Leave older receipts under `.director/receipts/` and any pointer file of the project's as they are; never rewrite "
+            'recorded evidence, and never append update history to PROJECT or another file read at startup.',
+        ):
+            self.assertEqual(record.count(phrase), 1, phrase)
+        # Known-bad (3.17): the steps that changed the --receipt paths in the section, and the receipt written under
+        # receipts/ as the new pointer target.
+        for stale in ("Update the project's source pointer", 'Change the `--receipt` path', 'write the update receipt',
+                      'point `--receipt` at it', 'PROJECT.md'):
+            self.assertNotIn(stale, updates)
+        # The backup keeps the previous record; the swap's step 8 replaces it.
+        self.assertIn('copy into it, under their original paths, AGENTS.md, `.director/install.json` and every file this update '
+                      'will change or delete, and note each file it will create.', updates)
 
     def test_starter_readme_summary_says_the_clock_is_retired(self):
         readme = flat((STARTER / 'README.md').read_text())
@@ -1136,7 +1300,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.17')
+        self.assertEqual(receipt['starter_revision'], '3.18')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -1215,6 +1379,552 @@ class InstallAndUpdateTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, 'unsafe payload'):
                         installer.manifest()
 
+    def test_installer_rejects_an_unsafe_or_overlapping_removed_list(self):
+        # Revision 3.18: an update deletes the manifest's `removed` paths under .director/, so the installer, which
+        # reads the same manifest, refuses a list that could reach outside it or name a file the payload still ships.
+        value = json.loads((STARTER / 'manifest.json').read_text())
+        self.assertEqual(value['removed'], ['DIRECTOR.md', 'START.md'])
+
+        def patched(removed):
+            broken = dict(value, removed=removed)
+            return unittest.mock.patch.object(Path, 'read_bytes', lambda path, _b=json.dumps(broken).encode(), _o=Path.read_bytes:
+                                              _b if path.name == 'manifest.json' else _o(path))
+        for bad in (['../escape.md'], ['cards/../WORKER.md'], ['/abs.md'], ['cards/nested/x.md'], [''], ['.'], [7],
+                    ['START.md', 'START.md'], 'START.md', {'START.md': 1}, ['WORKER.md'], ['cards/badge.md'],
+                    value['removed'] + ['startup_check.py']):
+            with self.subTest(removed=bad), patched(bad):
+                with self.assertRaisesRegex(ValueError, 'unsafe removed list'):
+                    installer.manifest()
+                with self.assertRaisesRegex(ValueError, 'unsafe removed list'):
+                    installer.operation('plan', self.project)
+                self.assertFalse(self.project.exists())
+        # Absent, empty and the shipped list are accepted.
+        for good in ([], value['removed'], ['cards/old.md']):
+            with self.subTest(removed=good), patched(good):
+                self.assertEqual(installer.manifest()['removed'], good)
+        without = {key: item for key, item in value.items() if key != 'removed'}
+        with unittest.mock.patch.object(Path, 'read_bytes', lambda path, _b=json.dumps(without).encode(), _o=Path.read_bytes:
+                                        _b if path.name == 'manifest.json' else _o(path)):
+            self.assertNotIn('removed', installer.manifest())
+        # The seed list names payload files only, once each (revision 3.18): a seed is installed when missing and
+        # is the project's from then on.
+        self.assertEqual(value['seed'], ['.gitignore'])
+        for bad in (['notes.md'], ['.gitignore', '.gitignore'], '.gitignore', ['../.gitignore']):
+            broken = dict(value, seed=bad)
+            with self.subTest(seed=bad), unittest.mock.patch.object(
+                    Path, 'read_bytes', lambda path, _b=json.dumps(broken).encode(), _o=Path.read_bytes:
+                    _b if path.name == 'manifest.json' else _o(path)):
+                with self.assertRaisesRegex(ValueError, 'unsafe seed list'):
+                    installer.manifest()
+
+    def test_rollback_refuses_an_update_written_record(self):
+        # Revision 3.18: rollback removes only a fresh install, whose record carries the `managed` map it checks
+        # files against. An update-written record has none, so rollback refuses it and writes nothing.
+        self.project.mkdir()
+        (self.project / 'notes.txt').write_text('Keep')
+        installer.operation('install', self.project)
+        self.assertIn('managed', json.loads((self.home / 'install.json').read_bytes()))
+        update_record(self.home, '3.18', installer.BLOCK.encode())
+        # Rollback takes the store's writer lock before it reads the record, which may create the empty, ignored,
+        # machine-local lock file; nothing else changes.
+        unlocked = lambda: {name: data for name, data in self.tree().items() if name != '.director/.requests.lock'}
+        before = unlocked()
+        with self.assertRaisesRegex(ValueError, 'written by an update; rollback removes only a fresh install'):
+            installer.rollback(self.home / 'install.json')
+        self.assertEqual(unlocked(), before)
+
+    def test_the_check_and_update_check_read_an_update_written_install_record(self):
+        # Revision 3.18: the installer and every update write `.director/install.json`, which the bare check command
+        # and the template's Update check line read. A record written as UPDATES shows it, with no `managed` map and
+        # no `target`, passes the check, and the update check reads its source pin and revision without a network.
+        installer.operation('install', self.project)
+        fresh = json.loads((self.home / 'install.json').read_bytes())
+        record = update_record(self.home, '3.17', installer.BLOCK.encode(), backup='.director/backups/20261205-swap/')
+        self.assertEqual(sorted(set(record) - set(CARRIED)), sorted(record_example()))
+        self.assertEqual(record['review_policy'], fresh['review_policy'])
+        result = self.check_as_stated()
+        self.assertEqual((result['status'], result['director_block'], result['receipt']),
+                         ('evidence_matched', 'unchanged', '.director/install.json'))
+        self.assertEqual(result['startup_hook']['target'], '.director/WORKER.md')
+        command = section_line((self.project / 'AGENTS.md').read_text(), 'Update check').split()
+        self.assertEqual(command[1:5], ['.director/update_check.py', '--root', '.director', 'check'])
+        spec = importlib.util.spec_from_file_location('installed_update_check', self.home / 'update_check.py')
+        update_check = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(update_check)
+        self.assertEqual(update_check.installed_source(self.home, command[-1])[0], record['source']['sha'])
+        self.assertEqual(update_check.installed_revision(self.home, command[-1]), record['starter_revision'])
+        # Known-bad: a managed file or the block that differs from the record blocks the check.
+        (self.home / 'cards/badge.md').write_text((self.home / 'cards/badge.md').read_text() + 'Local rule.\n')
+        self.assertIn('baseline', self.check_as_stated(ok=False)['gap'])
+
+    def test_a_fresh_install_records_published_block_and_payload_hashes(self):
+        # The fresh record's block hash and every managed payload hash are listed for the current revision in
+        # hashes.json, so the first swap classifies a pristine installation as upstream throughout.
+        installer.operation('install', self.project)
+        record = json.loads((self.home / 'install.json').read_bytes())
+        current = HASHES[json.loads((STARTER / 'manifest.json').read_text())['starter_revision']]
+        self.assertIn(record['director_block_sha256'], current['director_block'])
+        payload = {path: digest for path, digest in record['managed'].items() if path in current['files']}
+        self.assertEqual(sorted(payload), sorted(current['files']))
+        for path, digest in payload.items():
+            self.assertIn(digest, current['files'][path], path)
+
+    def test_the_swap_carries_review_policy_from_the_old_install_record_when_the_receipt_lacks_it(self):
+        # Revision 3.18 (fixed after review): a 3.3-3.17 installation's check reads an update receipt under receipts/,
+        # which holds no review_policy; the installer's .director/install.json does. The swap replaces that file, so the
+        # record carries each field from the receipt the check read, otherwise from the old install.json, and leaves
+        # out a field neither has. Known-bad: carrying from the receipt alone lost a non-default policy.
+        self.build_3_3(min_incidents=7)
+        receipt = json.loads((self.home / 'receipts/update-3.3.json').read_bytes())
+        self.assertNotIn('review_policy', receipt)
+        self.assertEqual(json.loads((self.home / 'install.json').read_bytes())['review_policy']['min_incidents'], 7)
+        self.update_block()
+        record = json.loads((self.home / 'install.json').read_bytes())
+        self.assertEqual(record['review_policy']['min_incidents'], 7)
+        self.assertNotIn('project_id', record)        # neither record had one: left out, its default applies
+        self.assertEqual(json.loads((self.project / self.SWAP_BACKUP / '.director/install.json').read_bytes())
+                         ['review_policy']['min_incidents'], 7)
+        self.assertEqual(self.check_as_stated()['status'], 'evidence_matched')
+        # The record the check read wins over the old install.json when both hold a field.
+        shutil.rmtree(self.project)
+        self.build_3_3(min_incidents=7)
+        receipt['review_policy'] = dict(json.loads((self.home / 'install.json').read_bytes())['review_policy'], min_incidents=4)
+        receipt['project_id'] = 'PROJ-' + '0' * 32
+        (self.home / 'receipts/update-3.3.json').write_text(json.dumps(receipt, indent=2) + '\n')
+        self.update_block()
+        record = json.loads((self.home / 'install.json').read_bytes())
+        self.assertEqual((record['review_policy']['min_incidents'], record['project_id']), (4, 'PROJ-' + '0' * 32))
+
+    def test_the_swap_holds_the_store_files_and_learning_helper_the_section_names_elsewhere(self):
+        # Review B1 (revision 3.18, swap step 3): a project whose Request store line names its own writer keeps the
+        # bundled store files out of the swap, and one whose Learning command names another helper keeps
+        # canonical_learning.py: held files are never replaced or set aside, a missing one is not installed, the record
+        # lists them under `held` and leaves them out of managed_files, and the check passes. One store, one writer.
+        installer.operation('install', self.project)
+        (self.home / 'tools').mkdir()
+        (self.home / 'tools/requests.py').write_bytes((self.home / 'requests.py').read_bytes())
+        (self.home / 'request_store.py').unlink()
+        wrapper = (self.home / 'requests.py').read_bytes() + b'# Project wrapper: delegate to tools/requests.py\n'
+        (self.home / 'requests.py').write_bytes(wrapper)
+        learning = (self.home / 'canonical_learning.py').read_bytes() + b'# Project adapter\n'
+        (self.home / 'canonical_learning.py').write_bytes(learning)
+        agents = self.project / 'AGENTS.md'
+        agents.write_text(agents.read_text().replace(
+            '- Request store: the bundled store, with the card and manuals named above.',
+            "- Request store: the project's own writer `.director/tools/requests.py`; read `.director/tools/STORE.md` before any store write.").replace(
+            '- Learning command: `python3 .director/canonical_learning.py`', '- Learning command: `python3 .director/tools/learning.py`'))
+        manuals = {name: (self.home / name).read_bytes() for name in ('API.md', 'RECORDS.md', 'TOOLING.md')}
+        self.assertEqual(self.update_block(read_before='.director/install.json'), [])
+        held = sorted('.director/' + name for name in self.STORE_FILES + ('canonical_learning.py',))
+        self.assertEqual(sorted(self.swap['held']), held)
+        self.assertFalse((self.home / 'request_store.py').exists())
+        self.assertEqual((self.home / 'requests.py').read_bytes(), wrapper)
+        self.assertEqual((self.home / 'canonical_learning.py').read_bytes(), learning)
+        for name, data in manuals.items():
+            self.assertEqual((self.home / name).read_bytes(), data, name)
+        record = json.loads((self.home / 'install.json').read_bytes())
+        self.assertEqual(record['held'], held)
+        self.assertFalse(set(held) & set(record['managed_files']))
+        self.assertEqual(record['set_aside'], [])
+        result = self.check_as_stated()
+        self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
+        # Known-bad: with the bundled store named, the same edited wrapper is a local edit, set aside and replaced.
+        shutil.rmtree(self.project)
+        installer.operation('install', self.project)
+        (self.home / 'requests.py').write_bytes(wrapper)
+        self.assertEqual(self.update_block(read_before='.director/install.json'), ['.director/requests.py'])
+        self.assertEqual((self.home / 'requests.py').read_bytes(), (PAYLOAD / 'requests.py').read_bytes())
+
+    def test_the_seed_ignore_file_is_installed_when_missing_and_never_replaced(self):
+        # Review B2 (revision 3.18, swap step 2): `.director/.gitignore` is a seed. An edited one survives the swap byte
+        # for byte, so a private project's opt-outs stay ignored; a missing one is installed. Either way the record
+        # leaves it out of managed_files.
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['seed'], ['.gitignore'])
+        for edited in (True, False):
+            with self.subTest(edited=edited):
+                if self.project.exists():
+                    shutil.rmtree(self.project)
+                installer.operation('install', self.project)
+                ignore = self.home / '.gitignore'
+                if edited:
+                    ignore.write_bytes(ignore.read_bytes() + b'# Private project: keep these local\nsources/\nrequests/\nconfig.json\n')
+                    expected = ignore.read_bytes()
+                else:
+                    ignore.unlink()
+                    expected = (PAYLOAD / '.gitignore').read_bytes()
+                self.update_block(read_before='.director/install.json')
+                self.assertEqual(ignore.read_bytes(), expected)
+                record = json.loads((self.home / 'install.json').read_bytes())
+                self.assertNotIn('.director/.gitignore', record['managed_files'])
+                self.assertNotIn('.director/.gitignore', self.swap['changed'])
+                self.assertEqual(self.check_as_stated()['status'], 'evidence_matched')
+                git = ['git', '-c', 'core.excludesFile=/dev/null', '-C', str(self.project)]
+                if subprocess.run(git + ['init', '-q'], capture_output=True).returncode:
+                    self.skipTest('git is unavailable')
+                ignored = lambda path: subprocess.run(git + ['check-ignore', '-q', path], capture_output=True).returncode == 0
+                self.assertTrue(ignored('.director/backups/20261205-swap/AGENTS.md'))
+                for path in ('.director/sources/x', '.director/requests/x', '.director/config.json'):
+                    self.assertEqual(ignored(path), edited, path)
+                shutil.rmtree(self.project / '.git')
+
+    def test_the_swap_starts_from_the_receipt_the_check_reads_with_or_without_an_install_record(self):
+        # Review S2 and the common real case (revision 3.18, swap step 1): an installation updated before 3.18 has its
+        # check read an update receipt. Without `.director/install.json` the swap still succeeds; with a stale one from
+        # an older revision, the starting revision is still the receipt's.
+        for case in ('no install record', 'stale install record'):
+            with self.subTest(case=case):
+                if self.project.exists():
+                    shutil.rmtree(self.project)
+                self.build_3_3()
+                record_path = self.home / 'install.json'
+                if case == 'no install record':
+                    record_path.unlink()
+                else:
+                    stale = json.loads(record_path.read_bytes())
+                    stale['starter_revision'] = '3.1'
+                    record_path.write_text(json.dumps(stale, indent=2) + '\n')
+                self.assertEqual(self.update_block(), [])
+                record = json.loads(record_path.read_bytes())
+                self.assertEqual(record['previous_revision'], '3.3')
+                self.assertEqual(self.check_as_stated()['receipt'], '.director/install.json')
+                if case == 'no install record':
+                    self.assertFalse(self.swap['had_record'])
+                    self.assertNotIn('review_policy', record)    # neither record had one: its default applies
+                    self.assertFalse((self.project / self.SWAP_BACKUP / '.director/install.json').exists())
+                else:
+                    self.assertIn('review_policy', record)
+
+    def test_a_failed_check_restores_only_what_the_update_wrote(self):
+        # Review S3 (revision 3.18, swap step 9): after step 8 the check fails. The restore deletes each file the update
+        # created that still holds its bytes, puts back the previous install.json (or removes it when there was none),
+        # restores each changed file that still holds the update's bytes, and leaves a file someone else changed since.
+        for had_record in (True, False):
+            with self.subTest(had_record=had_record):
+                if self.project.exists():
+                    shutil.rmtree(self.project)
+                self.build_3_3()
+                (self.home / 'LEARNING.md').unlink()                       # the update will create it
+                if not had_record:
+                    (self.home / 'install.json').unlink()
+                ignored = ('.director/backups/', '.director/.requests.lock')
+                before = {name: data for name, data in self.tree().items() if not name.startswith(ignored)}
+                self.update_block()
+                self.assertIn('.director/LEARNING.md', self.swap['created'])
+                self.assertIn('.director/cards/knowledge.md', self.swap['changed'])
+                # Someone else edits a file the update changed, before the restore.
+                knowledge = self.home / 'cards/knowledge.md'
+                knowledge.write_text(knowledge.read_text() + 'Edited by another session.\n')
+                other = knowledge.read_bytes()
+                self.assertEqual(self.restore(), ['.director/cards/knowledge.md'])
+                after = {name: data for name, data in self.tree().items() if not name.startswith(ignored)}
+                self.assertEqual(after.pop('.director/cards/knowledge.md'), other)
+                before.pop('.director/cards/knowledge.md')
+                self.assertEqual(after, before)
+                self.assertFalse((self.home / 'LEARNING.md').exists())
+                self.assertEqual((self.home / 'install.json').is_file(), had_record)
+
+    def test_a_removed_path_with_project_bytes_stays_in_place_and_is_reported(self):
+        # Revision 3.18 review (swap step 4): a removed path whose bytes match no published hash holds project content.
+        # The swap leaves it in place and reports it; the stub beside it goes. The check blocks on it, holding the update
+        # open, until its owner moves the text to a project-owned file and deletes it.
+        self.build_3_3()
+        start = self.home / 'START.md'
+        start.write_text((STUBS / 'START.md').read_text() + 'Our extra rule.\n')
+        project_bytes = start.read_bytes()
+        self.assertEqual(self.update_block(), [])
+        self.assertEqual(self.swap['left'], ['.director/START.md'])
+        self.assertEqual(start.read_bytes(), project_bytes)
+        self.assertFalse((self.home / 'DIRECTOR.md').exists())
+        record = json.loads((self.home / 'install.json').read_bytes())
+        self.assertNotIn('.director/START.md', record['set_aside'] + list(record['managed_files']))
+        blocked = self.check_as_stated(ok=False)
+        self.assertIn('startup file beside the Director block is not part of this revision: .director/START.md', blocked['gap'])
+        (self.home / 'LOCAL.md').write_text('# Project rules\n\n## WORKER.md\n\nOur extra rule.\n')
+        start.unlink()
+        self.assertEqual(self.check_as_stated()['status'], 'evidence_matched')
+
+    def test_the_swap_sets_local_edits_aside_and_still_passes_its_check(self):
+        # Revision 3.18, swap steps 3 and 6: an edited card and an edited block are each set aside (their bytes kept in
+        # the backup, the incoming bytes in place), recorded, and the check still passes. An edited stub is not set aside
+        # but left in place (test_a_removed_path_with_project_bytes_stays_in_place_and_is_reported).
+        self.build_3_3()
+        card = self.home / 'cards/supervision.md'
+        card.write_text(card.read_text() + '\nProject rule: page the on-call owner.\n')
+        edited_card = card.read_bytes()
+        agents = self.project / 'AGENTS.md'
+        agents.write_text(agents.read_text().replace('You route; workers execute.', 'You route; workers execute. Our wording.'))
+        set_aside = self.update_block()
+        self.assertEqual(sorted(set_aside), ['.director/cards/supervision.md', 'AGENTS.md'])
+        self.assertEqual(card.read_bytes(), (PAYLOAD / 'cards/supervision.md').read_bytes())
+        self.assertEqual((self.project / self.SWAP_BACKUP / '.director/cards/supervision.md').read_bytes(), edited_card)
+        self.assertIn('Our wording.', (self.project / self.SWAP_BACKUP / 'AGENTS.md').read_text())
+        self.assertNotIn('Our wording.', agents.read_text())
+        self.assertFalse((self.home / 'START.md').exists() or (self.home / 'DIRECTOR.md').exists())
+        self.assertEqual(sorted(json.loads((self.home / 'install.json').read_bytes())['set_aside']), sorted(set_aside))
+        result = self.check_as_stated()
+        self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
+        # A file neither the payload nor the removed list names stays in place.
+        self.assertEqual((self.home / 'roles/releaser.md').read_text(), '# releaser\nOwned responsibility.\n')
+
+    def test_an_edited_check_file_is_set_aside_and_replaced_never_held(self):
+        # Revision 3.18, swap step 3 (defect D1, fixed): every Check command names `.director/startup_check.py`, and
+        # naming a payload path in a command does not hold it. A file the check hashes is never held: an edited
+        # startup_check.py is set aside and replaced, the record manages it, and the check passes. The same goes for a
+        # payload helper a project line runs (first_use.py here). Before the fix the edited checker was held, and the
+        # check blocked on its missing baseline.
+        self.build_3_3()
+        agents = self.project / 'AGENTS.md'
+        agents.write_text(agents.read_text().replace(
+            '- Check command:', '- First use: `python3 .director/first_use.py --root .director`\n- Check command:', 1))
+        edited = {}
+        for name in ('startup_check.py', 'first_use.py'):
+            path = self.home / name
+            path.write_bytes(path.read_bytes() + b'# Project tweak\n')
+            edited['.director/' + name] = path.read_bytes()
+            self.assertIn('`python3 .director/' + name, agents.read_text())
+        set_aside = self.update_block()
+        self.assertEqual(sorted(set_aside), sorted(edited))
+        self.assertEqual(self.swap['held'], [])
+        record = json.loads((self.home / 'install.json').read_bytes())
+        self.assertEqual(record['held'], [])
+        for name, data in edited.items():
+            self.assertEqual((self.project / name).read_bytes(), (PAYLOAD / name[len('.director/'):]).read_bytes(), name)
+            self.assertEqual((self.project / self.SWAP_BACKUP / name).read_bytes(), data, name)
+            self.assertIn(name, record['managed_files'])
+        self.assertEqual(sorted(record['set_aside']), sorted(edited))
+        result = self.check_as_stated()
+        self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
+
+    def test_the_swap_holds_update_check_when_the_update_check_line_names_another_helper(self):
+        # Revision 3.18, swap step 3: `update_check.py` is held when the section's Update check line names another
+        # helper. The project's wrapper keeps its bytes (a missing one is not installed), the record lists it under
+        # `held` and leaves it out of managed_files, step 7 points the line's --receipt at `.director/install.json` and
+        # keeps the project's helper path, that helper reads revision 3.18 from the record, and the check passes. Known-bad: with the bundled helper named, the same wrapper is a local edit, set aside and replaced.
+        for missing_file in (False, True):
+            with self.subTest(missing=missing_file):
+                if self.project.exists():
+                    shutil.rmtree(self.project)
+                self.build_3_3()
+                agents = self.project / 'AGENTS.md'
+                line = '- Update check: `python3 .director/tools/update_check.py --root .director check --receipt .director/receipts/update-3.3.json`'
+                agents.write_text(re.sub(r'^- Update check: .*$', line, agents.read_text(), flags=re.M))
+                (self.home / 'tools').mkdir()
+                (self.home / 'tools/update_check.py').write_bytes((self.home / 'update_check.py').read_bytes())
+                wrapper = self.home / 'update_check.py'
+                if missing_file:
+                    wrapper.unlink()
+                else:
+                    wrapper.write_bytes(wrapper.read_bytes() + b'# Project wrapper: delegate to tools/update_check.py\n')
+                    kept = wrapper.read_bytes()
+                self.assertEqual(self.update_block(), [])
+                self.assertEqual(self.swap['held'], ['.director/update_check.py'])
+                if missing_file:
+                    self.assertFalse(wrapper.exists())
+                else:
+                    self.assertEqual(wrapper.read_bytes(), kept)
+                self.assertNotIn('.director/update_check.py', self.swap['created'])
+                # Step 7 repoints the line's --receipt to the fixed record and keeps the project's own helper path.
+                self.assertEqual(section_line(agents.read_text(), 'Update check'),
+                                 'python3 .director/tools/update_check.py --root .director check --receipt .director/install.json')
+                spec = importlib.util.spec_from_file_location('project_update_check', self.home / 'tools/update_check.py')
+                helper = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(helper)
+                self.assertEqual(helper.installed_revision(self.home, '.director/install.json'), '3.18')
+                record = json.loads((self.home / 'install.json').read_bytes())
+                self.assertEqual(record['held'], ['.director/update_check.py'])
+                self.assertNotIn('.director/update_check.py', record['managed_files'])
+                self.assertEqual(record['set_aside'], [])
+                result = self.check_as_stated()
+                self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
+        shutil.rmtree(self.project)
+        self.build_3_3()
+        wrapper.write_bytes(wrapper.read_bytes() + b'# Project wrapper\n')
+        self.assertEqual(self.update_block(), ['.director/update_check.py'])
+        self.assertEqual(wrapper.read_bytes(), (PAYLOAD / 'update_check.py').read_bytes())
+
+    STORE_LINES = {
+        # (a) this workspace's own line: another writer, with the bundled helper only adding views
+        'native store, own writer': ("the existing native store, schema 2 `director-request-bundles`, written only through "
+                                     "`.director/tools/requests.py`; `.director/requests.py` adds the `status`, `current` "
+                                     "and `continuation` views over it.", True),
+        # (b) the template's line
+        'template': (TEMPLATE_STORE, False),
+        # (c) the bundled store named with its own helper
+        'bundled with its helper': ('the bundled store with its helper `.director/requests.py`.', False),
+        # (d) the project's own manual named in place of the bundled one holds them; an extra manual holds nothing
+        'manual in place of the bundled': ('the bundled store, with `.director/API.md` as its tracker manual in place of the '
+                                           'bundled manual.', True),
+        'extra manual': ('the bundled store, with `.director/TRACKER.md` as an additional reading before any store write.', False),
+        # (k) the bundled store's format, written by another helper: another writer holds them
+        'bundled format, another writer': ('the bundled store, written only through `.director/tools/requests.py`.', True),
+        # (e) a negation
+        'not the bundled store': ('not the bundled store: the team tracker at tracker.example, through its CLI.', True),
+        # (f) a project rule beside the bundled store holds nothing
+        'bundled plus a project rule': ('the bundled store; bugs go to the team tracker.', False),
+        # (i) a real installed shape: the bundled store with its helper, config and manuals, and a read-only old tracker
+        'bundled with a read-only old tracker': ('the bundled Director store (`.director/requests.py`, config '
+                                                 '`.director/config.json`, manuals `.director/API.md`, `.director/RECORDS.md` and '
+                                                 '`.director/TOOLING.md`); file each request through it. The old tracker under '
+                                                 '`docs/tracker/` is read-only history.', False),
+        # (j) the bundled store and helper, with an added tracker manual and usage rules
+        'bundled with an added manual and rules': ('the bundled store with its helper `.director/requests.py`; read '
+                                                   '`.director/TRACKER.md` too, and label every bug request `bug`.', False),
+        # (g) no line; config.json declares the bundled store and there is no other writer
+        'no line, bundled config': (None, False),
+        # (h) no line; another writer for the store is present: held and reported
+        'no line, another writer': (None, True),
+    }
+
+    def test_the_request_store_line_holds_the_store_files_unless_it_names_only_the_bundled_store(self):
+        # Revision 3.18, swap step 3 (round-3 review, option (a)): the bundled store files are held only when the
+        # Request store line names another store, another writer (a helper other than `.director/requests.py`) or
+        # manuals in place of the bundled ones; a project rule, an extra manual or a read-only old tracker holds nothing.
+        # Real line shapes, each through the scripted swap: a held file keeps its bytes and is
+        # left out of managed_files; otherwise the edited wrapper is a local edit, set aside and replaced. With no line,
+        # config.json and the project decide: not held when config declares the bundled store and no other writer
+        # exists, otherwise held and reported. The check passes either way.
+        for case, (line, held) in self.STORE_LINES.items():
+            with self.subTest(case=case):
+                if line is not None:
+                    self.assertEqual(store_files_held(line), held)
+                if self.project.exists():
+                    shutil.rmtree(self.project)
+                installer.operation('install', self.project)
+                agents = self.project / 'AGENTS.md'
+                old = '- Request store: ' + TEMPLATE_STORE + '\n'
+                self.assertEqual(agents.read_text().count(old), 1)
+                agents.write_text(agents.read_text().replace(old, '' if line is None else '- Request store: ' + line + '\n'))
+                if line is None:
+                    self.assertIsNone(loose_line(agents.read_text(), 'Request store'))
+                    self.assertEqual(json.loads((self.home / 'config.json').read_bytes())['request_store']['format'],
+                                     'director-request-bundles')
+                    if held:
+                        (self.home / 'tools').mkdir()
+                        (self.home / 'tools/requests.py').write_bytes((self.home / 'requests.py').read_bytes())
+                manuals = ('API.md', 'RECORDS.md', 'TOOLING.md')
+                if case == 'bundled with a read-only old tracker':        # 3.3 manuals, published bytes: replaced
+                    for name in manuals:
+                        (self.home / name).write_bytes(self.at_revision(self.THREE_3, 'pattern/starter/payload/' + name))
+                        self.assertNotEqual((self.home / name).read_bytes(), (PAYLOAD / name).read_bytes())
+                wrapper = self.home / 'requests.py'
+                wrapper.write_bytes(wrapper.read_bytes() + b'# Project wrapper\n')
+                kept = wrapper.read_bytes()
+                set_aside = self.update_block(read_before='.director/install.json')
+                record = json.loads((self.home / 'install.json').read_bytes())
+                store = sorted('.director/' + name for name in self.STORE_FILES)
+                self.assertEqual(self.swap['reported'], ['no Request store line, and another writer: .director/tools/requests.py']
+                                 if line is None and held else [])
+                if held:
+                    self.assertEqual(sorted(self.swap['held']), store)
+                    self.assertEqual(set_aside, [])
+                    self.assertEqual(wrapper.read_bytes(), kept)
+                    self.assertFalse(set(store) & set(record['managed_files']))
+                else:
+                    self.assertEqual(self.swap['held'], [])
+                    self.assertEqual(set_aside, ['.director/requests.py'])
+                    self.assertEqual(wrapper.read_bytes(), (PAYLOAD / 'requests.py').read_bytes())
+                    self.assertTrue(set(store) <= set(record['managed_files']))
+                    for name in manuals:
+                        self.assertEqual((self.home / name).read_bytes(), (PAYLOAD / name).read_bytes(), name)
+                self.assertEqual(self.check_as_stated()['status'], 'evidence_matched')
+
+    def test_the_swap_reads_section_lines_by_meaning_not_exact_label(self):
+        # Revision 3.18, MIGRATIONS "Section labels": a line labelled "Learning commands" is the Learning command line,
+        # and one labelled "Update-check command" is the Update check line. Each names a project helper, so swap step 3
+        # holds canonical_learning.py and update_check.py; step 7 repoints the update-check line to the fixed record
+        # and keeps its label. The exact labels alone would miss both lines (known-bad).
+        self.build_3_3()
+        agents = self.project / 'AGENTS.md'
+        text = re.sub(r'^- Update check: `[^`]+`$', '- Update-check command: `python3 .director/tools/update_check.py --root '
+                      '.director check --receipt .director/receipts/update-3.3.json`', agents.read_text(), flags=re.M)
+        text = text.replace('- Request store:', '- Learning commands: `python3 .director/tools/learning.py`\n- Request store:', 1)
+        agents.write_text(text)
+        section = text[text.index('<!-- director-project -->'):]
+        self.assertIsNone(section_line(section, 'Learning command'))
+        self.assertIsNone(section_line(section, 'Update check'))
+        self.assertEqual(loose_line(section, 'Learning command'), ('Learning commands', 'python3 .director/tools/learning.py'))
+        for name in ('canonical_learning.py', 'update_check.py'):
+            (self.home / name).write_bytes((self.home / name).read_bytes() + b'# Project wrapper\n')
+        kept = {name: (self.home / name).read_bytes() for name in ('canonical_learning.py', 'update_check.py')}
+        self.assertEqual(self.update_block(), [])
+        self.assertEqual(sorted(self.swap['held']), ['.director/canonical_learning.py', '.director/update_check.py'])
+        for name, data in kept.items():
+            self.assertEqual((self.home / name).read_bytes(), data, name)
+        self.assertEqual(section_line(agents.read_text(), 'Update-check command'),
+                         'python3 .director/tools/update_check.py --root .director check --receipt .director/install.json')
+        self.assertEqual(section_line(agents.read_text(), 'Learning commands'), 'python3 .director/tools/learning.py')
+        self.assertEqual(self.check_as_stated()['status'], 'evidence_matched')
+
+    def test_version_control_survives_the_swap(self):
+        # Revision 3.18 (UPDATES, "The install record and published hashes"): `version_control`, with any
+        # privacy-warning delivery it records, is carried forward unchanged from the record the check read before the
+        # update, otherwise from the existing `.director/install.json`.
+        delivered = {'available': True, 'remote': True, 'visibility': 'public', 'warning': 'sources/ keeps exact messages.',
+                     'awareness': 'relayed', 'delivered': {'at': '2026-11-01T09:00:00Z', 'by': 'owner'}}
+        for source in ('old install record', 'receipt the check read'):
+            with self.subTest(source=source):
+                if self.project.exists():
+                    shutil.rmtree(self.project)
+                self.build_3_3()
+                old = json.loads((self.home / 'install.json').read_bytes())
+                self.assertIn('version_control', old)
+                receipt_path = self.home / 'receipts/update-3.3.json'
+                receipt = json.loads(receipt_path.read_bytes())
+                self.assertNotIn('version_control', receipt)
+                if source == 'old install record':
+                    old['version_control'] = delivered
+                    (self.home / 'install.json').write_text(json.dumps(old, indent=2) + '\n')
+                else:
+                    receipt['version_control'] = delivered
+                    receipt_path.write_text(json.dumps(receipt, indent=2) + '\n')
+                self.update_block()
+                self.assertEqual(json.loads((self.home / 'install.json').read_bytes())['version_control'], delivered)
+                self.assertEqual(self.check_as_stated()['status'], 'evidence_matched')
+
+    THREE_3 = '39253bc568d3beb545310a74bee460e75cead5b0'                   # starter revision 3.3
+
+    def at_revision(self, commit, relative):
+        result = subprocess.run(['git', '-C', str(ROOT), 'show', commit + ':' + relative], capture_output=True)
+        if result.returncode:
+            self.skipTest('the commit is not in this clone: ' + result.stderr.decode().strip())
+        return result.stdout
+
+    def test_a_failed_check_puts_back_the_old_checker_and_the_deleted_stub_of_a_3_3_install(self):
+        # Revision 3.18, swap step 9 (defect D2, fixed): a 3.3 installation with the exact 3.3 payload, its stubs and
+        # its 3.3 checker. Step 4 deletes the published DIRECTOR.md stub and leaves an edited START.md, so the check
+        # fails. The restore puts back the deleted stub (its path is still absent) and the old checker with the other
+        # changed files: the tree equals the pre-update tree, and the check passes again on the old route.
+        self.build_3_3()
+        at_3_3 = lambda relative: self.at_revision(self.THREE_3, relative)
+        payload33 = json.loads(at_3_3('pattern/starter/manifest.json'))['payload']
+        for name in payload33:
+            (self.home / name).write_bytes(at_3_3('pattern/starter/payload/' + name))
+        old_checker = (self.home / 'startup_check.py').read_bytes()
+        self.assertNotEqual(old_checker, (PAYLOAD / 'startup_check.py').read_bytes())
+        receipt_path = self.home / 'receipts/update-3.3.json'
+        receipt = json.loads(receipt_path.read_bytes())
+        receipt['managed_files'] = {'.director/' + name: sha((self.home / name).read_bytes()) for name in payload33}
+        receipt_path.write_text(json.dumps(receipt, indent=2) + '\n')
+        start = self.home / 'START.md'
+        start.write_bytes(start.read_bytes() + b'Our extra rule.\n')
+        self.assertEqual(self.check_as_stated()['status'], 'evidence_matched')
+        ignored = ('.director/backups/', '.director/.requests.lock')
+        before = {name: data for name, data in self.tree().items() if not name.startswith(ignored)}
+        self.update_block()
+        self.assertEqual((self.swap['deleted'], self.swap['left']), (['.director/DIRECTOR.md'], ['.director/START.md']))
+        self.assertIn('.director/startup_check.py', self.swap['changed'])
+        failed = self.check_as_stated(ok=False)
+        self.assertNotEqual(failed['status'], 'evidence_matched')
+        self.assertEqual(self.restore(), [])
+        after = {name: data for name, data in self.tree().items() if not name.startswith(ignored)}
+        self.assertEqual(sorted(after), sorted(before))
+        self.assertEqual(after, before)
+        self.assertEqual((self.home / 'DIRECTOR.md').read_bytes(), at_3_3('pattern/starter/payload/DIRECTOR.md'))
+        self.assertEqual((self.home / 'startup_check.py').read_bytes(), old_checker)
+        self.assertIn('--receipt .director/receipts/update-3.3.json', section_line((self.project / 'AGENTS.md').read_text(), 'Check command'))
+        result = self.check_as_stated()
+        self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
+
     # --- the documented move from a revision 3.2 installation -------------------------------
 
     def build_3_2(self):
@@ -1271,25 +1981,19 @@ class InstallAndUpdateTests(unittest.TestCase):
         agents = self.project / 'AGENTS.md'                                # step 3
         text = agents.read_text()
         start, end = text.index('<!-- director-starter:2 -->'), text.index('<!-- /director-starter:2 -->\n') + len('<!-- /director-starter:2 -->\n')
-        section = installer.PROJECT_SECTION.replace(                       # step 4
-            '- Check command: `python3 .director/startup_check.py`',
-            '- Check command: `python3 .director/startup_check.py --receipt .director/receipts/update-3.3.json`').replace(
+        # step 4: the template's check command names no --receipt and its Update check line names the install record
+        section = installer.PROJECT_SECTION.replace(
             '| `sub-director`', '| `releaser` | Cut a release | strong, high | Owner approves every release |\n| `sub-director`')
         agents.write_text(text[:start] + installer.BLOCK + '\n' + section + text[end:])
         # step 5: no size limit applies to the block or section (revision 3.5); the host cap is not measured here
-        receipt = {'format': 'director-flat-starter', 'starter_version': 3, 'starter_revision': '3.3',   # step 6
-                   'previous_starter_revision': '3.2',
-                   'source': json.loads((self.home / 'install.json').read_bytes())['source'],
-                   'managed_files': {'.director/' + name: sha((self.home / name).read_bytes()) for name in manifest['payload']},
-                   'director_block_sha256': sha(installer.BLOCK.encode()), 'backup': '.director/backups/20261111-move'}
-        (self.home / 'receipts').mkdir()
-        (self.home / 'receipts/update-3.3.json').write_text(json.dumps(receipt, indent=2) + '\n')
+        # step 6 (revision 3.18): the install record at its fixed path, which the bare check command reads
+        update_record(self.home, '3.2', installer.BLOCK.encode(), backup='.director/backups/20261111-move')
 
     CUSTOM = ('<!-- director-pattern:start -->', '<!-- director-pattern:end -->')
 
-    def build_3_3(self, custom=False):
+    def build_3_3(self, custom=False, **install):
         """A revision 3.3 installation on the block route, from the exact 3.3 files that 3.4 changes."""
-        installer.operation('install', self.project)
+        installer.operation('install', self.project, **install)
         manifest = json.loads((OLD33 / 'manifest.json').read_text())
         self.assertEqual(manifest['starter_revision'], '3.3')
         for name in ('knowledge', 'requests', 'staffing', 'supervision'):
@@ -1323,37 +2027,124 @@ class InstallAndUpdateTests(unittest.TestCase):
         command = re.search(r'- Check command: `python3 ([^`]+)`', (self.project / 'AGENTS.md').read_text()).group(1).split()
         return self.run_json(self.project / command[0], *command[1:], ok=ok)
 
-    def update_block(self):
-        """The file operations of UPDATES.md, "Update an installed block", steps 1 to 3, and of the MIGRATIONS.md
-        entry that removes the two redirect stubs."""
+    SWAP_BACKUP = '.director/backups/20261205-swap'
+    STORE_FILES = ('requests.py', 'request_store.py', 'API.md', 'RECORDS.md', 'TOOLING.md')
+
+    def update_block(self, read_before='.director/receipts/update-3.3.json', check_command=None):
+        """The file operations of UPDATES.md, "The swap", steps 1 to 8 (revision 3.18), with the MIGRATIONS.md entries
+        "From before 3.16" (the stubs go by swap step 4) and "From 3.17 or earlier" (classify by published hashes alone;
+        switch the section's pointers to the fixed record once). Returns the paths set aside; self.swap keeps what the
+        swap held, left in place, created and changed, for the report and for a step 9 restore."""
         manifest = json.loads((STARTER / 'manifest.json').read_text())
+        seeds = set(manifest.get('seed', []))
         agents = self.project / 'AGENTS.md'
-        backup = self.home / 'backups/20261113-block'                      # step 1
-        for name in (['AGENTS.md', '.director/receipts/update-3.3.json', '.director/START.md', '.director/DIRECTOR.md']
-                     + ['.director/' + p for p in manifest['payload']]):
-            target = backup / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(self.project / name, target)
-        for name in manifest['payload']:
-            (self.home / name).write_bytes((PAYLOAD / name).read_bytes())
-        for name in ('START.md', 'DIRECTOR.md'):                           # migration entry: delete the stubs
-            self.assertEqual((self.home / name).read_bytes(), (STUBS / name).read_bytes())   # still the installed stub
-            (self.home / name).unlink()
-        text = agents.read_text()                                          # step 2
-        lines = text.splitlines(keepends=True)
-        first = next(i for i, line in enumerate(lines) if line.startswith(('<!-- director-starter:2 -->', self.CUSTOM[0])))
-        last = next(i for i, line in enumerate(lines) if line.startswith(('<!-- /director-starter:2 -->', self.CUSTOM[1])))
+        record_path = self.home / 'install.json'
+        # step 1: the starting revision from the record the check reads, otherwise from .director/install.json
+        starting = [json.loads(path.read_bytes()).get('starter_revision')
+                    for path in (self.project / read_before, record_path) if path.is_file()]
+        previous = next((revision for revision in starting if revision), 'unrecorded')
+        # step 3 first reads the section's lines: what they name is the project's (held)
+        text = agents.read_text()
+        section = text[text.index('<!-- director-project -->'):]
+        store, learning, checker = (loose_line(section, name) for name in ('Request store', 'Learning command', 'Update check'))
+        held, reported = [], []
+        if store is None:                                                  # no line: config and the project decide
+            reason = store_files_held_without_a_line(self.home)
+            if reason:
+                held += ['.director/' + name for name in self.STORE_FILES]
+                reported.append(reason)
+        elif store_files_held(store[1]):
+            held += ['.director/' + name for name in self.STORE_FILES]
+        if learning and helper_of(learning[1]) != '.director/canonical_learning.py':
+            held.append('.director/canonical_learning.py')
+        if checker and helper_of(checker[1]) != '.director/update_check.py':
+            held.append('.director/update_check.py')
+        # Naming a payload path in a command holds nothing, and a file the check hashes is never held.
+        self.assertFalse(set(held) & {'.director/' + name for name in BLOCK_ROUTE_FILES})
+        replaced = [name for name in manifest['payload'] if name not in seeds and '.director/' + name not in held]
+        changing = [name for name in replaced
+                    if (self.home / name).is_file() and (self.home / name).read_bytes() != (PAYLOAD / name).read_bytes()]
+        creating = [name for name in replaced if not (self.home / name).is_file()]
+        creating += [name for name in seeds if not (self.home / name).is_file()]
+        removing = [name for name in manifest['removed'] if (self.home / name).exists()]
+        backup = self.project / self.SWAP_BACKUP                           # step 2
+        for name in ['AGENTS.md', '.director/install.json'] + ['.director/' + p for p in changing + removing]:
+            if (self.project / name).is_file():
+                target = backup / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(self.project / name, target)
+                self.assertEqual(sha(target.read_bytes()), sha((self.project / name).read_bytes()))
+        self.swap = {'held': held, 'reported': reported, 'left': [], 'had_record': record_path.is_file(), 'created': {}, 'changed': {}, 'deleted': []}
+        for name in seeds:                                                 # step 2: a missing seed, installed first
+            if not (self.home / name).is_file():
+                (self.home / name).write_bytes((PAYLOAD / name).read_bytes())
+                self.swap['created']['.director/' + name] = (PAYLOAD / name).read_bytes()
+        set_aside = []
+        for name in replaced:                                              # step 3
+            path = self.home / name
+            if path.is_file() and not published_file('.director/' + name, path.read_bytes()):
+                set_aside.append('.director/' + name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((PAYLOAD / name).read_bytes())
+            if name in creating:
+                self.swap['created']['.director/' + name] = path.read_bytes()
+            elif name in changing:
+                self.swap['changed']['.director/' + name] = path.read_bytes()
+        for name in removing:                                              # step 4
+            if published_file('.director/' + name, (self.home / name).read_bytes()):
+                (self.home / name).unlink()
+                self.swap['deleted'].append('.director/' + name)
+            else:
+                self.swap['left'].append('.director/' + name)              # project content: left and reported
+        lines = text.splitlines(keepends=True)                             # step 6
+        first = next(i for i, line in enumerate(lines) if line.startswith((STANDARD_MARKERS[0], self.CUSTOM[0])))
+        last = next(i for i, line in enumerate(lines) if line.startswith((STANDARD_MARKERS[1], self.CUSTOM[1])))
+        if not published_block(''.join(lines[first:last + 1]), (lines[first].rstrip('\n'), lines[last].rstrip('\n'))):
+            set_aside.append('AGENTS.md')
         incoming = installer.BLOCK.splitlines(keepends=True)
         incoming = [lines[first]] + incoming[1:-1] + [lines[last]]         # the project's own marker lines, if any
         text = ''.join(lines[:first] + incoming + lines[last + 1:])
-        text = text.replace('.director/receipts/update-3.3.json', '.director/receipts/update-3.4.json')   # step 3
+        # step 7, "From 3.17 or earlier": the check command loses its --receipt and keeps its other arguments; the
+        # Update check line (by meaning, keeping its label and the project's own helper path) names the fixed record.
+        # After this, no update changes a section line.
+        text = re.sub(r'(- Check command: `python3 \.director/startup_check\.py[^`]*?) --receipt \S+?(?=[ `])', r'\1', text)
+        text = re.sub(r'^- (' + SECTION_LABELS['Update check'] + r'): `([^`]+)`',
+                      lambda m: '- %s: `python3 %s --root .director check --receipt .director/install.json`'
+                                % (m.group(1), helper_of(m.group(2))), text, flags=re.M | re.I)
         agents.write_text(text)
-        receipt = {'format': 'director-flat-starter', 'starter_version': 3, 'starter_revision': manifest['starter_revision'],
-                   'previous_starter_revision': '3.3',
-                   'source': json.loads((self.home / 'install.json').read_bytes())['source'],
-                   'managed_files': {'.director/' + name: sha((self.home / name).read_bytes()) for name in manifest['payload']},
-                   'director_block_sha256': sha(''.join(incoming).encode()), 'backup': '.director/backups/20261113-block'}
-        (self.home / 'receipts/update-3.4.json').write_text(json.dumps(receipt, indent=2) + '\n')
+        self.swap['changed']['AGENTS.md'] = text.encode()
+        update_record(self.home, previous, ''.join(incoming).encode(), set_aside, backup=self.SWAP_BACKUP + '/',   # step 8
+                      read_before=self.project / read_before, held=held)
+        return set_aside
+
+    def restore(self):
+        """UPDATES.md swap step 9, after a failed check: delete each file the update created that still holds its bytes,
+        put back the previous install.json (or remove it when there was none), restore each changed file that still
+        holds the bytes the update wrote, and leave (and report) a file someone else changed since. Returns the left ones."""
+        backup, left = self.project / self.SWAP_BACKUP, []
+        for name, data in self.swap['created'].items():
+            path = self.project / name
+            if path.read_bytes() == data:
+                path.unlink()
+            else:
+                left.append(name)
+        if self.swap['had_record']:
+            shutil.copy2(backup / '.director/install.json', self.home / 'install.json')
+        else:
+            (self.home / 'install.json').unlink()
+        for name, data in self.swap['changed'].items():
+            path = self.project / name
+            if path.read_bytes() == data:
+                shutil.copy2(backup / name, path)
+            else:
+                left.append(name)
+        # Step 9: put back each file step 4 deleted whose path is still absent.
+        for name in self.swap['deleted']:
+            if not (self.project / name).exists():
+                shutil.copy2(backup / name, self.project / name)
+            else:
+                left.append(name)
+        return left
 
     def test_a_3_3_installation_updates_its_block_and_keeps_the_section_and_markers(self):
         for custom in (False, True):
@@ -1363,31 +2154,43 @@ class InstallAndUpdateTests(unittest.TestCase):
                 old_block, old_section = self.build_3_3(custom)
                 before = (self.project / 'AGENTS.md').read_text()
                 role = (self.home / 'roles/releaser.md').read_bytes()
-                self.update_block()
+                old_receipt = (self.home / 'receipts/update-3.3.json').read_bytes()
+                # Revision 3.18: the frozen 3.3 block, cards and guide and the shipped stubs are published bytes, so
+                # this swap sets nothing aside (with custom markers too: the block is hashed with the standard ones).
+                self.assertEqual(self.update_block(), [])
                 after = (self.project / 'AGENTS.md').read_text()
-                markers = self.CUSTOM if custom else ('<!-- director-starter:2 -->', '<!-- /director-starter:2 -->')
+                markers = self.CUSTOM if custom else STANDARD_MARKERS
                 new_block = after[after.index(markers[0]):after.index(markers[1]) + len(markers[1]) + 1]
                 self.assertEqual(new_block.splitlines()[1:-1], installer.BLOCK.splitlines()[1:-1])
                 # Custom markers stay in place of the block's own; the checker accepts exactly one marker pair.
                 self.assertEqual(after.count(markers[0]), 1)
                 if custom:
                     self.assertNotIn('director-starter:2', after)
-                # All other text, including the section, is unchanged apart from the --receipt paths.
-                self.assertEqual(after.replace(new_block, '\0'),
-                                 before.replace(old_block, '\0').replace('update-3.3.json', 'update-3.4.json'))
+                # All other text, including the section, is unchanged apart from the one-time pointer switch of the
+                # "From 3.17 or earlier" entry: the check command drops --receipt, the update check names the record.
+                switched = old_section.replace(' --receipt .director/receipts/update-3.3.json`\n- Update check', '`\n- Update check').replace(
+                    'update-3.3.json', 'install.json').replace('.director/receipts/install.json', '.director/install.json')
+                self.assertEqual(after.replace(new_block, '\0'), before.replace(old_block, '\0').replace(old_section, switched))
                 new_section = after[after.index('<!-- director-project -->'):]
-                self.assertTrue(new_section.startswith(old_section.replace('update-3.3.json', 'update-3.4.json')))
-                self.assertEqual(new_section.count('update-3.4.json'), 2)
+                self.assertTrue(new_section.startswith(switched))
+                self.assertIn('- Check command: `python3 .director/startup_check.py`\n', new_section)
+                self.assertIn('- Update check: `python3 .director/update_check.py --root .director check --receipt .director/install.json`',
+                              new_section)
+                self.assertNotIn('receipts/', new_section)
                 self.assertEqual((self.home / 'roles/releaser.md').read_bytes(), role)
-                # Step 4: the check command exactly as the section states it.
+                # Older receipts stay as they are; the previous record is in the backup.
+                self.assertEqual((self.home / 'receipts/update-3.3.json').read_bytes(), old_receipt)
+                self.assertTrue((self.project / self.SWAP_BACKUP / '.director/install.json').is_file())
+                # Step 9: the check command exactly as the section states it, reading the fixed record.
                 result = self.check_as_stated()
                 self.assertEqual(result['status'], 'evidence_matched')
                 self.assertEqual(result['director_block'], 'unchanged')
-                self.assertEqual(result['receipt'], '.director/receipts/update-3.4.json')
+                self.assertEqual(result['receipt'], '.director/install.json')
                 self.assertEqual(result['startup_hook']['marker'], markers[0][5:-4])
-                # The receipt's block hash is what the check hashes: the block as it stands, marker lines included.
-                receipt = json.loads((self.home / 'receipts/update-3.4.json').read_bytes())
-                self.assertEqual(receipt['director_block_sha256'], sha(new_block.encode()))
+                # The record's block hash is what the check hashes: the block as it stands, marker lines included.
+                record = json.loads((self.home / 'install.json').read_bytes())
+                self.assertEqual(record['director_block_sha256'], sha(new_block.encode()))
+                self.assertEqual((record['previous_revision'], record['set_aside']), ('3.3', []))
                 if custom:
                     # The literal reading of the published 3.3 move step ("around the same incoming text") nests a
                     # second marker pair inside the project's own; the check accepts exactly one pair and blocks.
@@ -1395,7 +2198,7 @@ class InstallAndUpdateTests(unittest.TestCase):
                     (self.project / 'AGENTS.md').write_text(nested)
                     self.assertIn('marked startup hook', self.check_as_stated(ok=False)['gap'])
                 # Keeping the 3.3 receipt blocks: its baselines name the replaced cards and block.
-                (self.project / 'AGENTS.md').write_text(after.replace('update-3.4.json', 'update-3.3.json'))
+                (self.project / 'AGENTS.md').write_text(after.replace('startup_check.py`', 'startup_check.py --receipt .director/receipts/update-3.3.json`'))
                 self.assertEqual(self.check_as_stated(ok=False)['status'], 'blocked')
 
     def test_project_marker_lines_take_the_block_over_8000_bytes_and_the_update_and_check_pass(self):
@@ -1472,9 +2275,12 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.build_3_2()
         owned = {name: data for name, data in self.tree().items()
                  if name.startswith(('.director/sources/', '.director/requests/', '.director/roles/'))
-                 or name in ('.director/config.json', '.director/update-policy.json', '.director/install.json')}
+                 or name in ('.director/config.json', '.director/update-policy.json')}
         self.assertTrue(any(name.startswith('.director/sources/') for name in owned))
+        old_record = (self.home / 'install.json').read_bytes()
         self.move_to_block()
+        # Revision 3.18: the install record is replaced whole; its previous copy is in the move's backup.
+        self.assertEqual((self.home / 'backups/20261111-move/.director/install.json').read_bytes(), old_record)
         after = self.tree()
         for name, data in owned.items():
             self.assertEqual(after[name], data, name)
@@ -1490,12 +2296,17 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertEqual(result['status'], 'evidence_matched')
         self.assertEqual(result['startup_hook']['target'], '.director/WORKER.md')
         self.assertEqual(result['director_block'], 'unchanged')
-        self.assertEqual(result['receipt'], '.director/receipts/update-3.3.json')
+        self.assertEqual(result['receipt'], '.director/install.json')
         self.assertEqual(result['update_check'], 'off')
         section = agents[agents.index('<!-- director-project -->'):agents.index('<!-- /director-project -->\n') + len('<!-- /director-project -->\n')]
         self.assertEqual(result['project_section'], {'path': 'AGENTS.md', 'bytes': len(section.encode())})
         self.assertEqual(self.run_json(self.home / 'requests.py', 'status')['total'], 1)
-        # The bare command still names the 3.2 receipt, which has no card baselines: a named gap, not a pass.
+        # Revision 3.18: the section names no receipt; the check and the update check read the fixed record.
+        self.assertIn('- Check command: `python3 .director/startup_check.py`\n', section)
+        self.assertIn('--receipt .director/install.json`', section)
+        self.assertNotIn('receipts/', section)
+        # Known-bad: the 3.2 receipt, which has no card baselines, is a named gap, not a pass.
+        shutil.copy2(self.home / 'backups/20261111-move/.director/install.json', self.home / 'install.json')
         self.assertIn('baseline', self.run_json(self.home / 'startup_check.py', ok=False)['gap'])
         # Backups stay local under the installed ignore rule.
         self.assertIn('backups/', (self.home / '.gitignore').read_text())
@@ -1535,7 +2346,10 @@ class InstallAndUpdateTests(unittest.TestCase):
                        'Delete `.director/START.md` and `.director/DIRECTOR.md`, and let OPERATIONS.md lose its staffing and privacy sections to the cards, only after any local addition to those files or sections is moved',
                        'name that index in the section instead of copying it; never keep two role tables',
                        "Each row's Limits (or the index entry) must carry every assignment-affecting guard",
-                       'The check reads its baselines from this receipt, so it is written before the check of step 7. If step 7 then fails, fix the cause or restore the backup, record what happened, and do not report the move finished.',
+                       # Revision 3.18: the move writes the install record at its fixed path, which the bare check reads.
+                       'write the install record `.director/install.json` (UPDATES, "The install record and published hashes")',
+                       "The check command reads that record by default: give it no `--receipt`, or `--receipt .director/install.json`, and give the section's `Update check` line the same record.",
+                       'The check reads its baselines from this record, so it is written before the check of step 7. If step 7 then fails, fix the cause or restore the backup, record what happened, and do not report the move finished.',
                        'This move is strong-tier work at high effort, with the required independent review; it is not a lighter-tier case.',
                        'Automatic update mode never starts it unattended',
                        # Revision 3.5: the project owns AGENTS.md; size never blocks the move or the check.
@@ -1544,12 +2358,15 @@ class InstallAndUpdateTests(unittest.TestCase):
                        'An edited block, an empty project section or one without a check command, and a START.md or DIRECTOR.md left beside the block with its earlier text each block the check.'):
             self.assertIn(phrase, move)
         # The installed guide keeps the general rules the move relied on, and names no earlier revision's route.
+        # Revision 3.18: the record is written by swap step 8, just before the check of step 9, which runs last; a file
+        # neither the payload nor the removed list names stays in place.
         for phrase in ("and not a migration entry that asks for the owner's go-ahead",
-                       'Write the update receipt under `.director/receipts/` only after every other check required for this update succeeds.',
-                       'So when the update changed the block or a file the check hashes (WORKER.md, OPERATIONS.md, startup_check.py or a card), write the receipt and point `--receipt` at it just before that command runs, and run it last;',
-                       'A managed file the incoming manifest does not list stays in place unless a pinned migration entry says to remove it',
+                       '8. **Write the record.** Replace `.director/install.json` with the install record',
+                       '9. **Check.** Run the check command exactly as the project section states it.',
+                       'A file under `.director/` that neither list names stays in place.',
                        'Read `pattern/starter/MIGRATIONS.md` from the same pinned incoming source before comparing or applying files.'):
             self.assertIn(phrase, updates)
+        self.assertLess(updates.index('8. **Write the record.**'), updates.index('9. **Check.**'))
         self.assertTrue((STARTER / 'agents/block.md').is_file() and (STARTER / 'agents/project-section.md').is_file())
         for stale in ('over-cap', 'stay within', 'must stay within 8,000', '24 KiB'):
             self.assertNotIn(stale, updates)
@@ -1559,22 +2376,32 @@ class InstallAndUpdateTests(unittest.TestCase):
         # Revision 3.16 ships no START.md or DIRECTOR.md. An installation from 3.3 through 3.15 deletes its stubs
         # under this entry; the check passes with them present or gone (test_startup_check).
         notes = flat(MIGRATIONS.read_text())
-        entry = notes[notes.index('## From before 3.16: remove START.md and DIRECTOR.md'):]
-        for phrase in ('Search project-owned text',
+        entry = notes[notes.index('## From before 3.16: remove START.md and DIRECTOR.md'):notes.index('## From 3.17 or earlier')]
+        for phrase in (# Revision 3.18: the search covers the whole project, as the rule at the top of the notes says.
+                       'Search the whole project for references to either file, as the rule at the top says: the project section, '
+                       'PROJECT, role files, overlays, saved briefs and templates, and also product code, scripts, tests and comments, '
+                       'such as a tool that detects an installation by `.director/START.md`.',
+                       'a tool keys on the marked AGENTS.md block, with `.director/install.json` as a secondary signal.',
                        "Remove a `--guard` argument that names either file from the project section's check command",
                        'After the payload is replaced, so that the incoming checker is in place',
-                       'back up and delete each of the two files that is still the installed stub, byte for byte',
-                       'A file with any other bytes holds project text: first move that text to a project-owned file the project section lists; never drop it',
+                       'back up and delete each of the two files that is still the installed stub, byte for byte; the swap\'s step 4 does this.',
+                       "The manifest's `removed` list names them",
+                       # Revision 3.18 review: a removed path with project bytes stays in place and is reported, not deleted.
+                       'A file with any other bytes holds project text: the swap leaves it in place and reports it; move that '
+                       'text to a project-owned file the project section lists, then delete the file; never drop it.',
                        'Automatic mode deletes a stub only when nothing project-owned still points at it',
-                       "Leave both files out of the new receipt's managed baselines.",
-                       'write that receipt and point `--receipt` at it before the check command runs',
                        'It passes with an unchanged stub still present or with both files gone, and blocks on a START.md or DIRECTOR.md beside the block with any other bytes'):
             self.assertIn(phrase, entry)
-        # The digests the entry names are those of the shipped stubs, and the order is repoint, delete, record, verify.
+        # The digests the entry names are those of the shipped stubs, and the order is repoint, delete, verify. The
+        # 3.17 "Record" step (leave the stubs out of the new receipt; point --receipt at it before the check) is now
+        # swap steps 8 and 9: the record has one managed entry per payload path, and the manifest lists neither stub.
         for name in ('START.md', 'DIRECTOR.md'):
             self.assertIn('`' + sha((STUBS / name).read_bytes()) + '` for ' + name, entry)
-        order = [entry.index(step) for step in ('**Repoint.**', '**Delete.**', '**Record.**', '**Verify.**')]
+            self.assertIn(name, json.loads((STARTER / 'manifest.json').read_text())['removed'])
+        order = [entry.index(step) for step in ('**Repoint.**', '**Delete.**', '**Verify.**')]
         self.assertEqual(order, sorted(order))
+        self.assertNotIn('**Record.**', entry)
+        self.assertIn('`managed_files` has one entry per payload path that is neither held nor a seed;', flat((PAYLOAD / 'UPDATES.md').read_text()))
 
     def test_migration_notes_stop_an_engine_layout_project(self):
         # A project on the engine layout is told of each starter revision by its own update check, and this
@@ -1659,15 +2486,21 @@ class UpdateDiscoveryRevision313Tests(unittest.TestCase):
         self.assertEqual(check.count(trigger), 1)
         self.assertLess(check.index('after any first-use step it lists.'), check.index(trigger))
         self.assertLess(check.index(trigger), check.index('If it reports evidence_matched'))
-        self.assertIn('| as Project Director, run a due or unknown daily update check (or once 24h pass), '
-                      'or discuss or plan a Director Pattern update anywhere | cards/update-check.md; before planning, all of UPDATES.md |',
-                      self.block)
+        # Revision 3.18: the 24-hour re-check is stated once, in the paragraph above; the row routes to the card and
+        # to UPDATES.md through the swap page's end line.
+        self.assertIn('| as Project Director, run a due or unknown daily update check, '
+                      'or discuss or plan a Director Pattern update anywhere | cards/update-check.md; before planning, '
+                      'UPDATES.md to `END swap page` |', self.block)
+        self.assertEqual(self.block.count('24 hours'), 1)
 
     def test_update_check_card_pins_first_turn_24h_and_project_section_receipt_lookup(self):
         for phrase in (
             "the startup check's `update_check` value is `due` or `unknown` (and on a later turn in a long session once `next_check_at` or 24 hours passes), run the check once before replying—**including on a greeting or discussion**—so the first reply of the day can include any update notice right away.",
-            "passing the `--receipt` path from the project section's `Update check` line, or when none is listed, the `--receipt` path from its `Check command` line (for example `.director/install.json` on a fresh starter install, or `.director/receipts/update-...` after an update); never guess a receipt by filename or date:",
-            'python3 .director/update_check.py --root .director check --receipt <receipt-from-project-section>',
+            # Revision 3.18: the section's Update check line is the command; the default reads the fixed record.
+            "Run it yourself or through a supported background route: the command on the project section's `Update check` line. "
+            "When the section has none, run the default below with the `--receipt` path from its `Check command` line, or "
+            '`.director/install.json` when that line names none; never guess a receipt by filename or date:',
+            'python3 .director/update_check.py --root .director check --receipt .director/install.json',
             'https://director.metal-sole.com/version.json',
             'automatic GitHub non-API fallback',
             'do not repeat it on later turns within that 24h window',
@@ -1685,7 +2518,8 @@ class UpdateDiscoveryRevision313Tests(unittest.TestCase):
             '`metadata_source` (`cloudflare`, `github-git`, or `github-raw`)',
         ):
             self.assertIn(phrase, self.updates, phrase)
-        self.assertIn("Pass the `--receipt` path from the project section's `Update check` line, or when none is listed, the `--receipt` path from its `Check command` line",
+        self.assertIn("Run the command on the project section's `Update check` line. When the section has none, run the default "
+                      "below with the `--receipt` path from its `Check command` line, or `.director/install.json` when that line names none.",
                       self.updates)
         self.assertIn('never select or guess a receipt by filename, timestamp, or directory order', self.updates)
         self.assertIn('runs a tiny metadata check on the first turn of an active session when due or unknown (including greetings and discussion) and once 24 hours pass in a long session',
@@ -1708,6 +2542,273 @@ class UpdateDiscoveryRevision313Tests(unittest.TestCase):
             content = flat(path.read_text(encoding='utf-8'))
             for phrase in stale:
                 self.assertNotIn(phrase, content, (path.relative_to(ROOT).as_posix(), phrase))
+
+
+# --- Revision 3.18 (December 5, 2026): an update is a swap ------------------------------------------------------
+# Each checker returns the rules a text is missing, so the same check runs on the current tree (no gaps) and on the
+# last 3.17 commit (known-bad: gaps), read with `git show`; the shared working tree is never stashed or rewritten.
+LAST_3_17 = 'ce73481d6a1dd92e14c74a3652de1238b212cd6f'
+SWAP_STEPS = ('Pin', 'Back up', 'Classify and replace', 'Delete removed files', 'Search for dependencies', 'Swap the block',
+              'Apply migrations', 'Write the record', 'Check', 'Review only when needed', 'Commit and report')
+WHOLE_PROJECT = ('product code, scripts, tests, fixtures, data files, docs, comments, role files, saved briefs and templates, '
+                 'not only Director files')
+
+
+def missing(text, phrases):
+    return [phrase for phrase in phrases if flat(text).count(phrase) != 1]
+
+
+def swap_page_gaps(raw):
+    """UPDATES.md opens with the swap, which names the whole-project search and when review is needed."""
+    headings = re.findall(r'^## (.+)$', raw, re.M)
+    text = flat(raw)
+    if headings[:1] == ['The swap']:
+        gaps = []
+        intro, swap = text[:text.index('## The swap')], text[text.index('## The swap'):text.index('## ' + headings[1])]
+    else:
+        # Known-bad text: say so, then check every rule against the whole guide, so each missing rule is named.
+        gaps = ['UPDATES.md does not open with "## The swap": ' + repr(headings[:1])]
+        intro = swap = text
+    gaps += missing(intro, ('The **engine** is the marked Director block in AGENTS.md and every file the manifest\'s `payload` '
+                           'lists under `.director/`, apart from seeds and held files (swap steps 2 and 3).',
+                           'Project values live on the section\'s lines and project rules in LOCAL.md, so no pattern file needs a local edit.'))
+    marks = ['%d. **%s.**' % (number, name) for number, name in enumerate(SWAP_STEPS, 1)]
+    positions = [swap.find(mark) for mark in marks]
+    if -1 in positions or positions != sorted(positions):
+        gaps.append('the eleven swap steps, in order: ' + repr(list(zip(marks, positions))))
+    # The swap page ends at its own end line, after "Stop here" and before the first reference section.
+    lines = raw.splitlines()
+    if lines.count('END swap page') != 1 or 'Stop here when every step went cleanly.' not in raw or not (
+            raw.index('Stop here when every step went cleanly.') < raw.index('\nEND swap page\n')
+            < raw.index('\n## ', raw.index('## The swap') + 1)):
+        gaps.append('the swap page ends at `END swap page` before any reference section')
+    return gaps + missing(swap, (
+        # step 1: the starting revision comes from the record the check reads, before a stale install.json
+        "installation's starting revision: the `starter_revision` in the record the check command reads, otherwise in "
+        '`.director/install.json`.',
+        # step 3: held files are the project's, held only by the section's own store, learning and update-check lines
+        "A **held** file is the project's: never installed, replaced or set aside, and listed under `held` in the record. "
+        'The bundled store files (`requests.py`, `request_store.py`, `API.md`, `RECORDS.md`, `TOOLING.md`) are held only when the '
+        '`Request store` line names another store, another writer for the store (a helper other than `.director/requests.py`), '
+        'or manuals in place of the bundled `API.md`, `RECORDS.md` and `TOOLING.md`.',
+        'Naming the bundled store, its helper, its config or its manuals, a project rule for using it, an extra manual, or a '
+        'read-only archive of an old tracker holds nothing.',
+        'With no `Request store` line, they are not held when `.director/config.json` declares the bundled store and this step '
+        'finds no other writer or tracker; otherwise hold them and report it.',
+        '`canonical_learning.py` is held when the `Learning command` line names another helper, and `update_check.py` when the '
+        '`Update check` line does.',
+        'Naming a payload path in a command does not hold it, and a file the check hashes (WORKER.md, OPERATIONS.md, '
+        '`startup_check.py` and the cards) is never held.',
+        # step 4: a removed path with project bytes stays in place
+        'Otherwise it holds project content: leave it in place and report it;',
+        # step 3: classification by published or recorded hash; anything else is set aside, then replaced
+        'equal to a hash `hashes.json` lists for that path under any revision, or to the hash `.director/install.json` records '
+        'for it: **upstream**. Replace it with the incoming bytes.',
+        '- anything else: **a local edit**. Set it aside:',
+        # step 5: the whole-project dependency search
+        'For every path step 4 deleted and every path a migration entry removes or renames, search the whole project for '
+        'references: ' + WHOLE_PROJECT + '. Fix each one where this project\'s authority allows, and report the rest with file and line.',
+        # step 10: conditional review
+        'If a file was set aside, anything was merged, a migration needed judgment, or the store or its schema changed, get '
+        'the independent review ("Who updates, and when to review"). Otherwise the update is finished on these checks.',
+        'Stop here when every step went cleanly. Read a section below only when a step sends you there, or for daily discovery.',
+    ))
+
+
+def migrations_gaps(raw):
+    """MIGRATIONS.md carries the removal/rename rule above every entry, and the entry for installations from 3.17."""
+    text = flat(raw)
+    top = text[:text.index('## ')]
+    gaps = missing(top, (
+        '**Every entry that removes or renames a file** needs a search of the whole project for that path, as the swap\'s '
+        'dependency step says: ' + WHOLE_PROJECT + '.',
+        'A tool that recognizes an installation by a file the pattern no longer ships keys on the marked AGENTS.md block '
+        'instead, which every installation has; `.director/install.json` is a secondary signal, present after a fresh '
+        'install or any update from 3.18 on (a generated project writes `.director/receipts/RECEIPT_setup.json` instead).',
+    ))
+    heading = '## From 3.17 or earlier: move local edits out, then replace'
+    if heading not in text:
+        return gaps + [heading]
+    entry = text[text.index(heading):]
+    if '\n## ' in raw[raw.index(heading) + 1:]:
+        gaps.append('the 3.17 entry is not the last entry')
+    if text.index('## From before 3.16') > text.index(heading):
+        gaps.append('the 3.17 entry is out of revision order')
+    gaps += missing(entry, (
+        '**Classify by published hashes alone.** In swap steps 3, 4 and 6, a file or block counts as upstream only when its '
+        'hash is one `hashes.json` lists for its path. Ignore the hashes in older receipts and in `.director/install.json`.',
+        'goes on the matching section line: `Check command`, `Update check`, `Learning command`, `Request store` or "Read before named work";',
+        '- a project rule added to a manual or card goes in `.director/LOCAL.md`, under a heading that names that file;',
+        'A file that carried an edit makes this a migration that needed judgment, so the update gets the independent review.',
+        '**Switch the pointers once,** in swap step 7. The record is now `.director/install.json`.',
+        'Leave older receipts, `UPSTREAM.json` and any other pointer file as they are: they are history, and neither check reads them now.',
+        'Search the whole project, as in swap step 5, for anything else that reads them for the installed source or revision, '
+        'such as scripts, tests and sync checks; repoint each to `.director/install.json`, which carries `source.sha` and '
+        '`starter_revision`, or report it.',
+        'Carry `review_policy`, `project_id` and `version_control` into the new record as UPDATES, "The install record and '
+        'published hashes", says.',
+        '**Automatic mode** applies this entry unattended only when every managed file that is neither held nor a seed, '
+        'and the block, match a published hash',
+        'Seeds and the files swap step 3 holds are not classified.',
+        '**Verify.** The check command passes reading `.director/install.json`',
+    ))
+    return gaps
+
+
+def update_reference_gaps(raw):
+    """Reference sections of UPDATES.md that the swap sends a reader to."""
+    text = flat(raw)
+    return missing(text, (
+        # Swap step 2: a seed (`.director/.gitignore`) is installed when missing and the project's from then on.
+        "Install each missing seed (the manifest's `seed` list, such as `.director/.gitignore`) first, so backups stay "
+        "local; a seed is the project's once installed, and the swap never replaces it.",
+        # "Store and schema changes": the project's own writer stays the only writer.
+        "One store never gets two writers; when the bundled writer differs from the project's own, the project's own stays "
+        'the only writer until its owner decides otherwise.',
+    ))
+
+
+def privacy_card_gaps(raw):
+    """The privacy card records the warning's actual delivery where every update carries it forward (revision 3.18)."""
+    return missing(raw, ("record actual delivery in `.director/install.json`'s `version_control` so later machines do not "
+                         'repeat it.',))
+
+
+def section_line(template, name):
+    match = re.search(r'^- ' + re.escape(name) + r': `([^`]+)`$', template, re.M)
+    return match.group(1) if match else None
+
+
+def manual_gaps(name, raw, template):
+    """Each manual takes a project value from the project section's line; the bundled path is only its default."""
+    text = flat(raw)
+    learning, update_check = section_line(template, 'Learning command'), section_line(template, 'Update check')
+    if name == 'agents/project-section.md':
+        gaps = missing(raw, ("Pattern files take this project's values from the lines below; change a value here, never in a pattern file.",
+                             'Project rules that add to a pattern file go in `.director/LOCAL.md`, under a heading naming that file;'))
+        if learning != 'python3 .director/canonical_learning.py':
+            gaps.append('Learning command line: %r' % learning)
+        if update_check != 'python3 .director/update_check.py --root .director check --receipt .director/install.json':
+            gaps.append('Update check line: %r' % update_check)
+        return gaps
+    if name == 'LEARNING.md':
+        route = text[text.index('## Exact action route'):]
+        gaps = missing(route, ("Run the project section's `Learning command` with the action below. The bundled default is `"
+                               + str(learning) + '`',
+                               'a project with its own tracker names its verified `--store`/`--helper` (or its own helper) on that line.'))
+        if not gaps and route.index('`Learning command`') > route.index('```sh'):
+            gaps.append('the section line comes after the hard-coded examples')
+        return gaps
+    if name == 'cards/knowledge.md':
+        gaps = missing(text, ("with the project section's `Learning command` (by default `" + str(learning) + '`)',
+                              "that command's `select --data-file -`"))
+        if text.count('canonical_learning.py') != 1:
+            gaps.append('canonical_learning.py named outside the default: %d times' % text.count('canonical_learning.py'))
+        return gaps
+    if name == 'cards/update-check.md':
+        gaps = missing(text, ("Run it yourself or through a supported background route: the command on the project section's `Update check` line.",
+                              'python3 .director/update_check.py --root .director check --receipt .director/install.json'))
+        if 'python3 .director/update_check.py --root .director check --receipt .director/install.json' != update_check:
+            gaps.append('the card default differs from the template line')
+        return gaps
+    if name == 'OPERATIONS.md':
+        gaps = missing(text, ("Then run the project section's check command; the bundled default is:",
+                              'The installer and every update write the install record at the one fixed path `.director/install.json`, '
+                              'which the check reads by default, so the check command names the same record across updates.'))
+        example = text[text.index('A mature project supplies its exact reviewed command'):]
+        example = example[:example.index('```', example.index('```') + 3)]
+        if '--receipt' in example:
+            gaps.append('the mature-project example still names a --receipt')
+        return gaps
+    if name == 'FIRST_USE.md':
+        return missing(text, ('Run the first-use command the project section lists, once, before the ordinary first-reply check; '
+                              'the bundled form is:',))
+    raise KeyError(name)
+
+
+MANUAL_FILES = {'agents/project-section.md': 'pattern/starter/agents/project-section.md',
+                'LEARNING.md': 'pattern/starter/payload/LEARNING.md',
+                'cards/knowledge.md': 'pattern/starter/payload/cards/knowledge.md',
+                'cards/update-check.md': 'pattern/starter/payload/cards/update-check.md',
+                'OPERATIONS.md': 'pattern/starter/payload/OPERATIONS.md',
+                'FIRST_USE.md': 'pattern/starter/payload/FIRST_USE.md'}
+
+
+class SwapUpdateRevision318Tests(unittest.TestCase):
+    """Revision 3.18 wording: an update swaps the block and payload whole for published bytes, sets local edits aside,
+    keeps project values on the section's lines and one install record at a fixed path. Static text only, with the 3.17
+    text as the known-bad case; the scripted swap is in InstallAndUpdateTests. None of this shows an agent following it."""
+
+    def current(self, relative):
+        return (ROOT / relative).read_text()
+
+    def last_317(self, relative):
+        result = subprocess.run(['git', '-C', str(ROOT), 'show', LAST_3_17 + ':' + relative], capture_output=True, text=True)
+        if result.returncode:
+            self.skipTest('the 3.17 commit is not in this clone: ' + result.stderr.strip())
+        return result.stdout
+
+    def test_updates_opens_with_the_swap_before_any_reference_section(self):
+        self.assertEqual(swap_page_gaps(self.current('pattern/starter/payload/UPDATES.md')), [])
+        # The sections a step sends the reader to all follow the swap.
+        headings = re.findall(r'^## (.+)$', self.current('pattern/starter/payload/UPDATES.md'), re.M)
+        for name in ('Set aside a locally edited file', 'Who updates, and when to review', 'Store and schema changes',
+                     'Startup files', 'The install record and published hashes'):
+            self.assertGreater(headings.index(name), 0, name)
+
+    def test_migrations_carry_the_removal_rule_and_the_3_17_entry(self):
+        self.assertEqual(migrations_gaps(self.current('pattern/starter/MIGRATIONS.md')), [])
+        # The carry-forward rule lives once, in UPDATES; the entry refers to it.
+        self.assertNotIn('from the receipt the check command read', flat(self.current('pattern/starter/MIGRATIONS.md')))
+
+    def test_seeds_stay_the_projects_and_the_store_keeps_one_writer(self):
+        self.assertEqual(update_reference_gaps(self.current('pattern/starter/payload/UPDATES.md')), [])
+
+    def test_manuals_take_project_values_from_the_section(self):
+        template = self.current(MANUAL_FILES['agents/project-section.md'])
+        for name, relative in MANUAL_FILES.items():
+            with self.subTest(file=name):
+                self.assertEqual(manual_gaps(name, self.current(relative), template), [])
+
+    def test_each_new_wording_check_fails_against_the_3_17_text(self):
+        # Known-bad: the published 3.17 text fails every check above, file by file.
+        self.assertTrue(swap_page_gaps(self.last_317('pattern/starter/payload/UPDATES.md')))
+        self.assertTrue(migrations_gaps(self.last_317('pattern/starter/MIGRATIONS.md')))
+        self.assertTrue(update_reference_gaps(self.last_317('pattern/starter/payload/UPDATES.md')))
+        self.assertTrue(privacy_card_gaps(self.last_317('pattern/starter/payload/cards/privacy.md')))
+        old_template = self.last_317(MANUAL_FILES['agents/project-section.md'])
+        for name, relative in MANUAL_FILES.items():
+            with self.subTest(file=name):
+                self.assertTrue(manual_gaps(name, self.last_317(relative), old_template))
+
+    def test_the_privacy_card_records_warning_delivery_in_the_install_record(self):
+        self.assertEqual(privacy_card_gaps(self.current('pattern/starter/payload/cards/privacy.md')), [])
+
+    def test_install_record_format_is_documented_once_and_matches_what_the_check_reads(self):
+        example = record_example()
+        self.assertEqual(sorted(example), sorted(['format', 'starter_version', 'starter_revision', 'previous_revision', 'source',
+                                                  'managed_files', 'director_block_sha256', 'held', 'set_aside', 'backup',
+                                                  'updated_at']))
+        self.assertEqual(sorted(example['source']), ['published', 'sha', 'url'])
+        # An update record carries no `managed` map: that is how rollback tells it from a fresh install's record.
+        self.assertNotIn('managed', example)
+        updates = flat((PAYLOAD / 'UPDATES.md').read_text())
+        for phrase in ('Carry `review_policy`, `project_id` and `version_control` (with any privacy-warning delivery it records) forward '
+                       'unchanged, each from the record the check command read before '
+                       'this update, otherwise from the existing `.director/install.json` (read it before step 8 replaces it; the '
+                       'backup holds it too); when neither has a field, leave it out and its default applies.',
+                       '`managed_files` has one entry per payload path that is neither held nor a seed; `held` lists the held '
+                       'paths (empty when none) for the report: the check skips a held file because `managed_files` leaves it '
+                       'out, and step 3 derives held files afresh from the section lines at every update, so a project that '
+                       'switches to the bundled store gets the bundled files at its next update.',
+                       '`set_aside` lists the paths step 3 or 6 set aside (empty when none).',
+                       "Its `revisions` object maps each `starter_revision` (and `unrecorded`, for the earliest commits) to "
+                       "`director_block`, a list of block hashes, and `files`, a map from each installed path (`.director/<name>`) "
+                       'in the current `payload` or `removed` list to a list of hashes.'):
+            self.assertEqual(updates.count(phrase), 1, phrase)
+        # Outside tools key on the marked block; the record is a secondary signal (pattern README and MIGRATIONS).
+        self.assertIn('Outside tools should key on that block. The install record `.director/install.json` is a secondary signal',
+                      flat((ROOT / 'pattern/README.md').read_text()))
 
 
 if __name__ == '__main__':

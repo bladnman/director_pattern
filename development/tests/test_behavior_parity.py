@@ -291,7 +291,13 @@ class InstalledBehaviorParity(unittest.TestCase):
         receipt = self.home / "install.json"
         value = json.loads(receipt.read_text())
         manifest = json.loads((STARTER / "manifest.json").read_text())
-        self.assertTrue({".director/" + p for p in manifest["payload"]}.issubset(value["managed_files"]))
+        # Revision 3.18: seeds are the project's once installed, so the fresh record's managed_files leaves them out;
+        # `managed` still lists every file the install created, for rollback.
+        seeds = set(manifest.get("seed", []))
+        self.assertEqual(seeds, {".gitignore"})
+        self.assertTrue({".director/" + p for p in manifest["payload"] if p not in seeds}.issubset(value["managed_files"]))
+        self.assertFalse({".director/" + p for p in seeds} & set(value["managed_files"]))
+        self.assertTrue({".director/" + p for p in manifest["payload"]}.issubset(value["managed"]))
         # Synthetic published provenance enables a deterministic metadata test;
         # the real candidate receipt is never modified or promoted to published.
         value["source"] = {"url": updater.SOURCE, "sha": "a" * 40, "published": True}

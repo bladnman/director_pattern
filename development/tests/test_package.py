@@ -1,5 +1,7 @@
 """Check package isolation and declared payload links, not agent installation behavior."""
 import io
+import hashlib
+import importlib.util
 import json
 import ast
 import os
@@ -7,9 +9,11 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 from urllib.parse import unquote, urlsplit
 
 
@@ -277,7 +281,8 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertIn("every line to its shown total length", block)
         self.assertNotIn("Default to Project Director", block)
         self.assertIn("- Otherwise you are the Project Director, whoever or whatever started you", block)
-        self.assertLess(knowledge.index("Load the project's required canonical I/O instructions before querying knowledge"), knowledge.index("page `canonical_learning.py selectors`"))
+        self.assertLess(knowledge.index("Load the project's required canonical I/O instructions before querying knowledge"),
+                        knowledge.index("page `selectors` (optionally path-filtered) with the project section's `Learning command`"))
 
     def test_flat_action_clarifications_retain_the_fail_closed_routes(self):
         read = lambda name: " ".join((PATTERN / "starter/payload" / name).read_text().split())
@@ -287,7 +292,7 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertIn("runs a tiny metadata check on the first turn of an active session when due or unknown (including greetings and discussion) and once 24 hours pass in a long session", updates)
         self.assertIn("run `update_check.py` once before replying—including on a greeting or discussion—either directly or through a supported background route, so the first reply of the day can include any update notice right away.", updates)
         self.assertIn("If it cannot run yet, retain the due check in context and run it at the next opportunity; do not invent execution.", updates)
-        self.assertIn("Pass the `--receipt` path from the project section's `Update check` line, or when none is listed, the `--receipt` path from its `Check command` line", updates)
+        self.assertIn("Run the command on the project section's `Update check` line. When the section has none, run the default below with the `--receipt` path from its `Check command` line, or `.director/install.json` when that line names none.", updates)
         self.assertIn("https://director.metal-sole.com/version.json", updates)
         self.assertIn("https://github.com/bladnman/director_pattern/info/refs?service=git-upload-pack", updates)
         self.assertIn("zero `api.github.com` calls", updates)
@@ -397,8 +402,96 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_starter_manifest_records_revision_and_format_number(self):
         # Static manifest check only; the installer's receipt is checked in test_flat_starter.
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["starter_revision"], "3.17")
+        self.assertEqual(manifest["starter_revision"], "3.18")
         self.assertEqual(manifest["starter_version"], 3)
+
+    # Revision 3.18: pattern/starter/hashes.json lists the published bytes an update classifies by. It is generated
+    # from Git history by development/starter_hashes.py, read from the pinned source during an update and never installed.
+
+    def hashes(self):
+        return json.loads((PATTERN / "starter/hashes.json").read_text(encoding="utf-8"))
+
+    def test_published_hashes_match_history_and_the_manifest_removed_list(self):
+        shallow = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
+        if shallow.returncode or shallow.stdout.strip() != "false":
+            self.skipTest("needs a full Git clone: " + (shallow.stderr or shallow.stdout).strip())
+        result = subprocess.run([sys.executable, "-B", str(ROOT / "development/starter_hashes.py"), "--check"],
+                                cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        # Known-bad: the same check fails on a hashes file that lost an entry and on a stale removed list.
+        spec = importlib.util.spec_from_file_location("starter_hashes_check", ROOT / "development/starter_hashes.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as temp:
+            data = self.hashes()
+            data["revisions"]["3.17"]["files"].pop(".director/WORKER.md")
+            # The script names the file relative to the repository; this copy lives outside it.
+            stale = type("OutsidePath", (type(Path()),), {"relative_to": lambda path, *other: path})(temp, "hashes.json")
+            stale.write_text(module.render(data), encoding="utf-8")
+            manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
+            manifest["removed"] = ["DIRECTOR.md"]
+            wrong = Path(temp) / "manifest.json"
+            wrong.write_text(json.dumps(manifest), encoding="utf-8")
+            errors = io.StringIO()
+            with mock.patch.object(module, "OUTPUT", stale), mock.patch.object(module, "MANIFEST", wrong), \
+                    mock.patch.object(sys, "argv", ["starter_hashes.py", "--check"]), \
+                    mock.patch.object(sys, "stderr", errors):
+                self.assertEqual(module.main(), 1)
+            self.assertIn("differs from history", errors.getvalue())
+            self.assertIn("manifest 'removed' should be ['DIRECTOR.md', 'START.md']", errors.getvalue())
+
+    def test_published_hashes_list_the_current_payload_and_block_bytes(self):
+        data = self.hashes()
+        manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(data), ["revisions", "schema_version"])
+        self.assertEqual(data["schema_version"], 1)
+        labels = list(data["revisions"])
+        self.assertEqual(labels[0], "unrecorded")
+        self.assertEqual(labels[1:], sorted(labels[1:], key=lambda label: tuple(map(int, label.split(".")))))
+        self.assertEqual(labels[-1], manifest["starter_revision"])
+        for label, entry in data["revisions"].items():
+            self.assertEqual(sorted(entry), ["director_block", "files"], label)
+            for values in [entry["director_block"], *entry["files"].values()]:
+                self.assertEqual(values, sorted(set(values)), label)
+                self.assertTrue(all(re.fullmatch("[0-9a-f]{64}", value) for value in values), label)
+            for path in entry["files"]:
+                self.assertTrue(path.startswith(".director/"), path)
+                self.assertTrue(path[len(".director/"):] in manifest["payload"] or path[len(".director/"):] in manifest["removed"], path)
+        # The current revision's entry names exactly the payload, and lists the bytes this tree ships.
+        current = data["revisions"][manifest["starter_revision"]]
+        self.assertEqual(sorted(current["files"]), sorted(".director/" + name for name in manifest["payload"]))
+        for name in manifest["payload"]:
+            digest = hashlib.sha256((PATTERN / "starter/payload" / name).read_bytes()).hexdigest()
+            self.assertIn(digest, current["files"][".director/" + name], name)
+        self.assertIn(hashlib.sha256((PATTERN / "starter/agents/block.md").read_bytes()).hexdigest(), current["director_block"])
+        # Each removed path was installed by an earlier revision and is not part of this one.
+        for name in manifest["removed"]:
+            self.assertNotIn(name, manifest["payload"])
+            self.assertNotIn(".director/" + name, current["files"])
+            self.assertTrue(any(".director/" + name in entry["files"] for entry in data["revisions"].values()), name)
+        # The hashes are upgrade data read from the pinned source, not payload.
+        self.assertNotIn("hashes.json", manifest["payload"])
+        self.assertFalse((PATTERN / "starter/payload/hashes.json").exists())
+
+    def test_frozen_fixtures_are_published_bytes_under_their_revision(self):
+        # Bytes frozen in the fixtures before hashes.json existed are listed under the revision they came from, so
+        # the generator agrees with an independent record of what those revisions shipped.
+        revisions = self.hashes()["revisions"]
+        digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+        cases = [("3.3", ".director/cards/" + name + ".md", FIXTURES / "starter_3_3" / (name + ".md"))
+                 for name in ("knowledge", "requests", "staffing", "supervision")]
+        cases += [("3.3", ".director/UPDATES.md", FIXTURES / "starter_3_3/UPDATES.md")]
+        cases += [("3.2", ".director/" + name, FIXTURES / "starter_3_2" / name)
+                  for name in ("START.md", "DIRECTOR.md", "OPERATIONS.md", "WORKER.md", "startup_check.py")]
+        cases += [(label, ".director/" + name, FIXTURES / "redirect_stubs" / name)
+                  for name in ("START.md", "DIRECTOR.md") for label in ("3.3", "3.15")]
+        for label, path, fixture in cases:
+            with self.subTest(revision=label, path=path):
+                self.assertIn(digest(fixture), revisions[label]["files"][path])
+        self.assertIn(digest(FIXTURES / "starter_3_3/block.md"), revisions["3.3"]["director_block"])
+        # Known-bad: an edited copy of a published file is listed under no revision.
+        edited = hashlib.sha256((FIXTURES / "starter_3_3/knowledge.md").read_bytes() + b"Local rule.\n").hexdigest()
+        self.assertFalse(any(edited in values for entry in revisions.values() for values in entry["files"].values()))
 
     def test_updates_run_through_each_projects_own_director(self):
         # Instruction wording / static only; actual update behavior is unverified.
@@ -407,18 +500,38 @@ class PackageBoundaryTests(unittest.TestCase):
             "This project's Director, or an agent it authorizes within this project, performs an update",
             "Update each installation from its own project, through that project's Director",
             "ask that project's Director (or the agent the user directs there) to update its Director Pattern in its own conversation",
-            "Never patch another installation's files from outside, even by following this protocol",
-            "An ordinary compatible update is bounded, well specified and checked by the required independent review",
+            # Revision 3.18: one outside case, the outside swap, and nothing else from outside.
+            "Never patch another installation's files from outside in any other way, even by following this guide.",
+            "A clean swap is bounded, well specified and checked by the startup check.",
             "choose a lighter capability tier at high effort, or the strong tier at medium effort, and record the choice",
-            "Keep the required independent review",
-            "Use the strong tier at high effort or above, with a recorded reason, for unresolved conflicts, migrations, unknown provenance or ambiguous project adaptations",
-            "Keep the required independent review; by default it uses the strong tier at high effort",
+            "Use the strong tier at high effort or above, with a recorded reason, for set-aside files, migrations that need judgment, unknown provenance or store and schema changes.",
+            # Revision 3.18: the independent review is conditional; a clean swap finishes on its checks.
+            "The independent review is required only when the update set a file aside, merged anything, applied a migration "
+            "that needed judgment, or changed the store or its schema. By default it uses the strong tier at high effort and "
+            "checks the result against the backup and the pinned source. A swap with none of these is finished when its checks pass.",
             "Start a session in another project only when the user asked for that update, and carry the user's request with it",
             "If no documented staging route exists, report the gap; do not edit the template",
-            "Record the incoming manifest's `starter_revision` in the update receipt, and name the previous and new `starter_revision` when reporting the update to the user",
+            # The revision goes in the record and the report.
+            '"starter_revision": "<incoming>", "previous_revision": "<starting revision or unrecorded>"',
+            "Tell the user the previous and new `starter_revision`",
         ):
-            self.assertIn(phrase, updates)
+            self.assertEqual(updates.count(phrase), 1, phrase)
         self.assertNotIn("it need not already be a Director", updates)
+        # Known-bad (3.17): every update required the independent review.
+        self.assertNotIn("Keep the required independent review", updates)
+        # The outside swap runs only on a clean plan from the project's installed update.py; until that tool ships
+        # in the payload, no plan can be clean and every update runs in the project's own conversation.
+        outside = updates[updates.index("**The outside swap.**"):updates.index("A clean swap is bounded")]
+        self.assertIn("At the user's request, a session outside a project may run the swap there when that project's installed "
+                      "`.director/update.py plan` reports a clean plan: nothing to set aside, no migration that needs judgment "
+                      "and no store or schema change. Where that tool is not installed, or its plan is not clean, the update "
+                      "runs in the project's own conversation as above.", outside)
+        manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
+        self.assertNotIn("update.py", manifest["payload"])
+        self.assertFalse((PATTERN / "starter/payload/update.py").exists())
+        card = " ".join((PATTERN / "starter/payload/cards/update-check.md").read_text(encoding="utf-8").split())
+        self.assertIn("apart from the outside swap UPDATES allows at the user's request. Never patch another installation's "
+                      "files from outside otherwise.", card)
         # A receipt with no recorded revision is a migration note, read only during an update.
         notes = " ".join((PATTERN / "starter/MIGRATIONS.md").read_text(encoding="utf-8").split())
         self.assertIn('When reporting the update to the user, give the previous revision as "unrecorded".', notes)
@@ -451,11 +564,13 @@ class PackageBoundaryTests(unittest.TestCase):
         ):
             self.assertEqual(requests.count(phrase), 1, phrase)
         for phrase in (
-            "Before planning any Director Pattern update, in this or another project, read [UPDATES](../UPDATES.md) completely",
+            # Revision 3.18: planning reads the swap page that opens UPDATES and each section it sends the reader to.
+            "Before planning any Director Pattern update, in this or another project, read the swap page that opens "
+            "[UPDATES](../UPDATES.md) completely, and each section it sends you to.",
             "an agent the user directs there",
         ):
             self.assertEqual(updates.count(phrase), 1, phrase)
-        self.assertIn("discuss or plan a Director Pattern update anywhere | cards/update-check.md; before planning, all of UPDATES.md |", block)
+        self.assertIn("discuss or plan a Director Pattern update anywhere | cards/update-check.md; before planning, UPDATES.md to `END swap page` |", block)
         for phrase in (
             "This card is the explicit instruction to set capability and reasoning effort on every dispatch, including on hosts that reserve those controls for explicit instructions",
             "Hosts often fall back to the parent's settings, so leaving one out is not a choice",
@@ -477,13 +592,14 @@ class PackageBoundaryTests(unittest.TestCase):
 
     def test_updates_keep_environment_observations_out_of_loaded_instructions(self):
         # Update duties that hold for every update, stated in the installed guide; static contract only.
+        # Revision 3.18 dropped the 3.16 duty to clean environment observations out of PROJECT and the loaded
+        # instructions (and record that cleanup in the receipt): an update now leaves project-owned files alone except
+        # where a step or migration entry says otherwise. The sentences that remain are pinned here.
         update = " ".join((PATTERN / "starter/payload/UPDATES.md").read_text(encoding="utf-8").split())
         for phrase in ("Preservation does not make a saved model, roster or host observation current authority.",
-                       "keep the original in the verified backup and the recovery-relevant evidence in the receipt or activity record, "
-                       "and remove that category from PROJECT and the loaded instructions; do not renumber it, date it or move it to another loaded file.",
-                       "do not weaken permission or spending policy",
+                       "An update leaves those files alone, except where a step below or a migration entry says otherwise.",
+                       "Moving an edit never weakens a permission or spending policy; do not weaken permission or spending policy to make an edit fit.",
                        "When a restriction's authority is unclear, resolve its provenance with the owner before weakening it.",
-                       "Record the cleanup, and where the preserved evidence is, in the update receipt.",
                        "A retained host-specific adapter needs stated applicability and a current capability check before use; "
                        "a saved mapping does not configure the next host.",
                        "Do not bulk-rewrite owners or fill a role index with placeholder entries because the package changed.",

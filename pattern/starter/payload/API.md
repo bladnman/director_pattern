@@ -1,7 +1,8 @@
 # Request store API
 
-Load this action guide before relevant state I/O, not at empty startup. One canonical
-store. The owner supplies decisions; helpers validate
+Load this action guide before relevant state I/O, not at empty startup. It describes
+the bundled store; a project whose section names other store files follows those
+instead. One canonical store. The owner supplies decisions; helpers validate
 structure, revisions and recorded evidence, not caller permissions, human identity,
 real execution or truth. Existing trackers keep their actual verified adapter.
 Never initialize another store or migrate one merely to use these commands.

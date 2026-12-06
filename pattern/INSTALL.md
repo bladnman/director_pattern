@@ -10,7 +10,9 @@ For a project with an **installed starter** (the Director block in its AGENTS.md
 and a starter receipt under `.director/`), update from that project's own
 conversation under its [update guide](starter/payload/UPDATES.md), with the pinned
 revision's [migration notes](starter/MIGRATIONS.md). An update is a reviewed
-operation, never a reinstall. Files under `.director/engine/tools/` do not change
+operation, never a reinstall: it swaps the managed files for the pinned published
+ones and leaves project-owned files alone. The receipt is normally the install
+record `.director/install.json`. Files under `.director/engine/tools/` do not change
 this: a project generated from a template keeps its request-store backend there.
 
 For a project on the **engine layout** (no Director block; its startup hook reads

@@ -269,7 +269,7 @@ def installed_source(root, receipt_path):
     receipt = _resolve_root_path(root, receipt_path, "Receipt")
     value = read_json(receipt)
     if value is None:
-        raise CheckError("Installed receipt is missing; review PROJECT's pointer")
+        raise CheckError("Installed receipt is missing; check the project section's Update check line and .director/install.json")
     source = value.get("source")
     if not isinstance(source, dict) or source.get("url", "").rstrip("/") != SOURCE:
         raise CheckError("Receipt needs source.url and source.sha for the canonical repository")
@@ -288,7 +288,7 @@ def installed_revision(root, receipt_path):
     receipt = _resolve_root_path(root, receipt_path, "Receipt")
     value = read_json(receipt)
     if value is None:
-        raise CheckError("Installed receipt is missing; review PROJECT's pointer")
+        raise CheckError("Installed receipt is missing; check the project section's Update check line and .director/install.json")
     rev = _extract_revision(value)
     if rev is not None:
         return rev

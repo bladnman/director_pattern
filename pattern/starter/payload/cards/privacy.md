@@ -12,8 +12,8 @@ existing ignore choices. Fresh config, source/request bundles and receipts are
 Git-eligible, not automatically committed or pushed. With a public remote or
 unknown visibility, tell the user once that sources retain exact messages and
 attachments and pushed history stays readable after deletion; record actual
-delivery in the installation receipt/current project context so later machines
-do not repeat it. The installer reports a due warning, not proof of user delivery.
+delivery in `.director/install.json`'s `version_control` so later machines do not
+repeat it. The installer reports a due warning, not proof of user delivery.
 A verified private remote needs no warning. Determine visibility with current
 authorized tools or keep unknown; never infer private from a URL. If no Git exists,
 report the review/rollback/cross-machine continuity limit; initialize only on user

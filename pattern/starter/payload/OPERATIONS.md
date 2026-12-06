@@ -18,13 +18,14 @@ Generic seeds and arbitrary missing/damaged setup evidence grant no initializati
 authority; existing configured projects retain their backend/identity and ordinary
 read-only route. A first-use failure gives its specific gap, not a fabricated receipt
 or repeated initialization. Successful setup earns no badge by itself.
-Then run the concrete local command (fresh starter installation):
+Then run the project section's check command; the bundled default is:
 
 ```sh
 python3 .director/startup_check.py
 ```
 
-It reads only the exact `.director/install.json` provenance, the installed
+It reads only the install record `.director/install.json` (or the receipt its
+`--receipt` names), the installed
 WORKER/OPERATIONS/card/checker baselines, current AGENTS and explicit selected
 project guards, a bounded config header and the local update-check cache. It imports
 no tracker, scans no requests/sources/history, makes no
@@ -41,14 +42,18 @@ Its output adds `next` (what to do and read next), `update_check` (`due`, `not_d
 against the receipt's `director_block_sha256`) and
 `project_section` (its size in bytes, for information; no size limit applies). A
 block that differs from its recorded baseline blocks the check, because the block is managed text, and so does a
-receipt with no recorded baseline: the installer, first use and a reviewed update each record it.
+receipt with no recorded baseline: the installer, first use and every update record it.
 
 A mature project supplies its exact reviewed command in the AGENTS.md project
 section, for example:
 
 ```sh
-python3 .director/startup_check.py --root .director --receipt .director/SOURCE.json --config .director/config.json --guard .director/PROJECT.md --guard .director/CAPABILITY_POLICY.md
+python3 .director/startup_check.py --root .director --config .director/config.json --guard .director/PROJECT.md --guard .director/CAPABILITY_POLICY.md
 ```
+
+The installer and every update write the install record at the one fixed path
+`.director/install.json`, which the check reads by default, so the check command
+names the same record across updates.
 
 Receipt `managed`, `managed_files` or `installed_files` baselines may be maps of
 project-relative paths to SHA256 (or `{sha256:...}`), or a managed_files list of

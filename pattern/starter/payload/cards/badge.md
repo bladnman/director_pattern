@@ -20,10 +20,10 @@ Give the check's actual `gap` and an ordinary answer in the same turn, without �
 
 - The command was refused or could not run (permission, missing runtime): say exactly that, give the user the 🖐️ action that would allow it, and rerun when possible.
 - `project section missing`, or a gap that names an unfinished update: this project's update is unfinished; finish it under [UPDATES.md](../UPDATES.md).
-- `Director block differs from its recorded baseline`: the managed block was edited. Restore it from the installed revision; project wording belongs in the project section. Only a reviewed update records a new block. `Director block has no recorded baseline`: the receipt lacks `director_block_sha256`; a reviewed update records it after comparing the block with the installed revision.
+- `Director block differs from its recorded baseline`: the managed block was edited. Restore it from the installed revision; project wording belongs in the project section. Only an update records a new block. `Director block has no recorded baseline`: the receipt lacks `director_block_sha256`; an update records it after comparing the block with the published hashes.
 - The project section has no check command: restore its `Check command` line.
 - The receipt is absent in a generated project that still awaits setup: that is first use, not a broken install; read [FIRST_USE.md](../FIRST_USE.md) and follow it before the check.
-- `startup baseline mismatch`: a managed file changed. Restore it or run a reviewed update. Never rewrite a receipt to silence drift, and never pick a receipt by recency.
+- `startup baseline mismatch`: a managed file changed. Restore it from the installed revision, or run an update, which sets a local edit aside. Never rewrite a receipt to silence drift, and never pick a receipt by recency.
 - Hook, receipt, source or backend gaps: read [OPERATIONS.md](../OPERATIONS.md) for the supported structures and the exact command options.
 
 A later badge or identity question reruns the currently possible check; do not merely explain that setup is incomplete.

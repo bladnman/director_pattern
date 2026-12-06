@@ -16,11 +16,20 @@ before the action the block's table names. The block's source is
 checks and the installer do not show that an agent follows the block after a
 compaction.
 
-The manifest's `starter_revision` (now 3.17) is a readable revision number bumped with
-each published payload change; `starter_version` stays the install-format number.
-An installed project updates through [UPDATES](payload/UPDATES.md); steps that
-depend on the revision it comes from are in the [migration notes](MIGRATIONS.md),
-read from the pinned incoming source during an update and never installed.
+The manifest's `starter_revision` (now 3.18) is a readable revision number bumped
+with each published payload change; `starter_version` stays the install-format
+number. An installed project updates through [UPDATES](payload/UPDATES.md): the block
+and every payload file are swapped whole for the pinned published bytes, checked
+against the published per-file hashes in [hashes.json](hashes.json); the manifest's
+`seed` list names payload files installed only when missing and the project's from
+then on, and its `removed` list names files an earlier revision installed. The
+bundled store files are held, never replaced, when the section's `Request store`
+line names another store, another writer for it or replacement manuals; so is a
+learning or update-check helper that the section replaces with its own. Project values live on the project
+section's lines and project rules in `.director/LOCAL.md`, so no pattern file needs
+a local edit. Steps that depend on the revision a project comes from are in the
+[migration notes](MIGRATIONS.md), read from the pinned incoming source during an
+update and never installed.
 
 A project that already has a tracker keeps it as canonical: integrate instructions
 and an adapter by review; do not run the fresh installer or add a second ledger.
@@ -151,8 +160,8 @@ preflight; the cards own staffing, requests, supervision, knowledge, update
 discovery, privacy and the badge.
 [UPDATES](payload/UPDATES.md) covers rolling 24-hour active-session metadata discovery
 including failures; notify(default), explicit automatic, and off choices; exact
-published pins, backups, baseline/current/incoming adaptation comparison, schema/
-privacy preservation, rollback and receipt. The deterministic helper only checks
+published pins, backups, the swap with set-aside of local edits, schema/privacy
+preservation, rollback and the install record. The deterministic helper only checks
 metadata/saves preferences; automatic application is actual scoped owner/worker work,
 not unattended code execution. Missing transport/capability stays visibly pending.
 A file check or CLI fixture is not fresh-host compliance, timely reporting, human

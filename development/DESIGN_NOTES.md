@@ -3135,3 +3135,243 @@ the pattern.
 | A retro role that sits in the project's template but not on its roster is used | Not covered by the rule; it reaches roster roles only. In the field case the role reached the roster only after the retro ran |
 | An installed project takes 3.17 through a reviewed update | Not run; installed copies keep their adopted text until then |
 | The public site at 3.17 | *December 5, 2026 addition:* deployed that day from `7e0599b`, with `site/` unchanged by 3.17, and checked locally and live (note above). Not checked: shipped browsers, a real phone, a screen reader. Open: the `/version.json` cache header on the custom domain differs from the documented one, cause unconfirmed |
+
+## Swap-out updates (starter 3.18) — December 5, 2026
+
+These notes cover starter revision 3.18, recorded under
+[R11](RATIONALE.md#r11--update-from-a-pinned-public-source-without-replacing-project-state)
+(December 5), with a cross-reference under
+[R16](RATIONALE.md#r16--separate-replaceable-engine-from-project-owned-integration).
+The [matrix](BEHAVIOR_PARITY.md#swap-out-updates--december-5-2026) holds the
+disposition against the 3.17 update route. Changed in `pattern/starter/`: UPDATES.md
+(rewritten around the swap), MIGRATIONS.md (the whole-project search rule, a widened
+"From before 3.16" entry and the new "From 3.17 or earlier" entry), the block's
+update row, the project-section template, `manifest.json` (`3.18`, the `removed`
+list and, after the review, the `seed` list), `install.py` (validation of the
+`removed` and `seed` lists, a seed left out of a fresh install's `managed_files` and
+out of the repeat-install drift check, and a rollback refusal for an update-written
+record), the new `hashes.json`, the knowledge, update-check and badge cards, the privacy card (after the third
+review round: warning delivery recorded in `.director/install.json`'s
+`version_control`),
+LEARNING, OPERATIONS, FIRST_USE, API, RECORDS, TOOLING, `update_check.py` (its
+missing-receipt message now names the section's `Update check` line and
+`.director/install.json`) and the starter README; outside it, `pattern/README.md`,
+`pattern/INSTALL.md` and the new generator `development/starter_hashes.py`.
+WORKER.md, the other cards, `startup_check.py` and `site/` are unchanged.
+
+### Field measurements that led to it
+
+From the maintainer's own December 5 rollout of 3.17 to nine installations, each
+updated in its own project's conversation, measured from their session records the
+same day: 3 to 11 minutes per update; the required strong-tier review about 40% of
+the time and 37% of the tokens; every review finding traced to a hand merge or a
+hand-written record; most installations still differing from 3.17 in one to nine
+managed files afterwards, all of them configuration edits. In one installation that
+came from 3.16 the upstream change was 38 lines in two cards and the applying commit
+1,261 lines. A separate outside tool that recognized installations by a removed stub
+stopped recognizing every installation on 3.16 or later. The estimate that a clean
+update takes about two minutes after an installed update tool exists is not measured.
+
+### Static and fixture checks
+
+Run on December 5 against the uncommitted working tree, by the rationale author, with
+the pattern author's and test author's 3.18 files in place, after the later additions
+recorded under R11 (the `END swap page` line, `review_policy` and `project_id`
+carried from the old install record, ignore rules, readers of old pointers, one store
+writer):
+
+- `python3 development/starter_hashes.py --check` exited 0: `hashes.json` and the
+  manifest's `removed` list match what the generator derives from Git history plus the
+  working tree. `hashes.json` lists 19 revision keys (3.1 to 3.18 and `unrecorded`)
+  and is 56,960 bytes (56,853 after the review round, once `state.py` left the
+  `removed` list; `--check` again exited 0); it is read from the pinned source during
+  an update and never installed.
+- `python3 -B -m unittest development.tests.test_package development.tests.test_block_route
+  development.tests.test_flat_starter` passed 119 tests at the last run (117 on an earlier
+  run, while the test author was still adding pins), including the 3.18 tests the
+  test author wrote. In `test_package.py` (`PackageBoundaryTests`):
+  `test_published_hashes_match_history_and_the_manifest_removed_list`,
+  `test_published_hashes_list_the_current_payload_and_block_bytes`,
+  `test_frozen_fixtures_are_published_bytes_under_their_revision`, and the rewritten
+  `test_updates_keep_environment_observations_out_of_loaded_instructions`, which now
+  pins only the sentences that remain. In `test_block_route.py`
+  (`InstallAndUpdateTests`): `test_the_swap_sets_local_edits_aside_and_still_passes_its_check`,
+  `test_the_swap_carries_review_policy_from_the_old_install_record_when_the_receipt_lacks_it`,
+  `test_the_check_and_update_check_read_an_update_written_install_record`,
+  `test_a_fresh_install_records_published_block_and_payload_hashes`,
+  `test_installer_rejects_an_unsafe_or_overlapping_removed_list` and
+  `test_rollback_refuses_an_update_written_record`, with the earlier
+  `test_a_3_3_installation_updates_its_block_and_keeps_the_section_and_markers` now
+  scripting a 3.3 installation through the swap, with standard and custom markers;
+  and the six wording pins of
+  `SwapUpdateRevision318Tests`, among them
+  `test_each_new_wording_check_fails_against_the_3_17_text`, which runs each new
+  wording check against the 3.17 text and requires it to fail. The fixture tests
+  script file operations on disposable installations; they run no agent.
+- A fixture test found one defect before this record: receipts written by earlier
+  updates lacked `review_policy`, so carrying it only from the record the check read
+  would have dropped a project's learning-review policy. UPDATES now falls back to
+  the existing install record, and the test above pins that.
+- `python3 -B -m unittest development.tests.test_behavior_parity
+  development.tests.test_authoring_budgets` passed 23 tests. Against the authoring
+  budgets: the block is 8,771 bytes (8,778 at 3.17), the project-section template
+  1,580 (1,152), the update-check card 3,522 (3,452), the badge card 5,367 (5,333)
+  and the knowledge card 4,724 (4,670); WORKER.md is unchanged at 3,975. All are
+  within their budgets.
+- Sizes before the review round: UPDATES.md 458 lines and 29,802 bytes (493 lines
+  and 34,558 at 3.17), its swap page through `END swap page` 101 lines and 6,940
+  bytes; MIGRATIONS.md 17,342 bytes (12,917). After the review
+  fixes and D1 and D2 (superseded by the second round's sizes below): UPDATES.md 491 lines and 32,252 bytes, the swap page 125 lines
+  and 8,847 bytes; MIGRATIONS.md 17,910 bytes; the block unchanged at 8,771;
+  `hashes.json` 56,853 bytes, `--check` exit 0.
+- Every relative link and anchor in `development/RATIONALE.md`, this file and
+  `BEHAVIOR_PARITY.md` that points into `pattern/` or between these files resolves
+  against the working tree; links to the 3.17 sections UPDATES removed ("Compare
+  before replacing", "Select the smallest sufficient verification") survive only as
+  links pinned to commit `d6bf26c`, where the engine guide that held them still has
+  them. The check found five older links whose anchors earlier revisions had removed
+  (OPERATIONS' "Staffing and maintained roles", four times, and INSTALL's "Repeat,
+  upgrade, remove"); they now point at the last commits that held those sections,
+  `f6a95d8` and `741769b`, as the December 4 links point at `d6bf26c`.
+
+The full `development/tests` suite and the site's tests were not run for this first
+record; the final run is below.
+
+### After the independent review
+
+On December 5 an independent review of the draft returned "accept with fixes". The
+pattern author applied them in the working tree, recorded under R11 (December 5,
+"After independent review") and in the
+[matrix](BEHAVIOR_PARITY.md#swap-out-updates--december-5-2026): held files for a
+project's own store, learning helper or update-check helper; `.director/.gitignore`
+as a seed, superseding the same-day rule that moved ignore rules to the root ignore
+file; the marked block as the primary install marker; the starting revision's source;
+a restore path that undoes only the update's own changes; START.md-route
+installations kept off the swap; five restored obligations from the 3.17 guide;
+fetching with history; removed files with project bytes left in place; `state.py`
+out of the `removed` list.
+
+Two of these came from failures shown on scratch copies, as the review reported them
+and not re-run here: the draft swap put the bundled writer beside a project's own
+canonical store and replaced its store manuals, and moving anchored ignore rules
+unchanged into the root ignore file let `git check-ignore` report private store paths
+as trackable.
+
+Two more defects were found by the test author's new fixture tests after the round
+and fixed in the working tree:
+
+- **D1.** The round-4 held rule also held any payload path a section command named
+  with unpublished bytes. Every check command names `startup_check.py`, so an edited
+  checker would have been held, left without a baseline, and then blocked the check.
+  Now only the store files, `canonical_learning.py` and `update_check.py` can be held,
+  under their lines, and a file the check hashes is never held.
+- **D2.** A failed check did not put back files the update had deleted. A 3.3-era
+  installation's own checker blocks without its two stubs, so its failed update could
+  not be undone. Step 9 now also puts back each deleted file whose path is still
+  absent.
+
+The new fixture tests, all in `test_block_route.py` (`InstallAndUpdateTests` unless
+noted): `test_the_swap_holds_the_store_files_and_learning_helper_the_section_names_elsewhere`,
+`test_the_swap_holds_update_check_when_the_update_check_line_names_another_helper`,
+`test_an_edited_check_file_is_set_aside_and_replaced_never_held`,
+`test_the_seed_ignore_file_is_installed_when_missing_and_never_replaced`,
+`test_the_swap_starts_from_the_receipt_the_check_reads_with_or_without_an_install_record`,
+`test_a_failed_check_restores_only_what_the_update_wrote`,
+`test_a_failed_check_puts_back_the_old_checker_and_the_deleted_stub_of_a_3_3_install`,
+`test_a_removed_path_with_project_bytes_stays_in_place_and_is_reported`, and the
+wording pin `test_seeds_stay_the_projects_and_the_store_keeps_one_writer`
+(`SwapUpdateRevision318Tests`, replacing the earlier
+`test_set_aside_ignore_rules_and_the_single_store_writer`). Earlier pins that described
+the pre-review text or behavior were rewritten by the test author.
+
+**Final run, December 5, by the rationale author:** `python3 -m unittest discover -s
+development/tests` passed **333 tests**; `node --test tests/*.test.mjs` in `site/`
+passed **18**; `test_behavior_parity` and `test_authoring_budgets` passed 23; the
+hash check exited 0; the link check found no broken link. These are fixture and
+wording checks only. No agent has run a 3.18 update, no fresh host trial has run, and
+a re-review of the review fixes was then pending; it is recorded next.
+
+### Second review round
+
+A re-review of those fixes returned "accept with fixes" again: one blocking finding
+and two to fix. The pattern author applied them in the working tree and the test
+author added cases; recorded under R11 (December 5, "Second review round") and in
+the [matrix](BEHAVIOR_PARITY.md#swap-out-updates--december-5-2026).
+
+- **B1′ (blocking).** The held trigger is reversed: the bundled store files are held
+  unless the `Request store` line names the bundled store, alone or with
+  `.director/requests.py`; another store, another writer for the same store, or other
+  manuals hold them. Most real lines name the same native store with a project
+  writer, so the round-4 trigger ("names another store") held nothing for them and
+  gave that store two writers, as the reviewer showed on a scratch copy (not re-run
+  here). Fixture case: `test_the_request_store_line_holds_the_store_files_unless_it_names_only_the_bundled_store`.
+- **F2.** The one-time 3.17 switch sets the `Update check` line's `--receipt` to
+  `.director/install.json` even when the line names the project's own helper, which
+  keeps its path. Left on the old receipt, that helper would show "update available"
+  permanently. A fixture test had pinned the opposite and was rewritten: `test_the_swap_holds_update_check_when_the_update_check_line_names_another_helper`;
+  also `test_the_swap_reads_section_lines_by_meaning_not_exact_label`.
+- **F3.** `version_control` (the privacy due-warning and its recorded delivery) is
+  carried forward like `review_policy` and `project_id`, and the 3.17 entry reports
+  when the project ignores `receipts/` while `.director/install.json` is Git-eligible,
+  changing no rule. Fixture case for the carry: `test_version_control_survives_the_swap`; the ignore-rule report is
+  not pinned by a test.
+- **Smaller corrections.** Step 9 deletes `install.json` when the update created it;
+  `held` is for the report (the check skips a held file because `managed_files`
+  leaves it out, and step 3 derives held files afresh at every update); section lines
+  are read by meaning, not exact label.
+
+**Run after the second round, by the rationale author:** `python3 -m unittest discover
+-s development/tests` passed **336 tests**; the site's 18 passed; `test_behavior_parity`
+and `test_authoring_budgets` passed 23; `development/starter_hashes.py --check` exited 0
+(`hashes.json` unchanged at 56,853 bytes); the link check found no broken link. Sizes:
+UPDATES.md 500 lines and 32,988 bytes, the swap page through `END swap page` 130 lines
+and 9,223 bytes, MIGRATIONS.md 18,471 bytes, the block unchanged at 8,771. The scoped
+Director's own final run is the count of record. These are fixture and wording checks
+only: no agent has run a 3.18 update and no fresh host trial has run.
+
+### Third review round
+
+A third review returned "accept with fixes"; the pattern author applied them, recorded
+under R11 (December 5, "Third review round") and in the
+[matrix](BEHAVIOR_PARITY.md#swap-out-updates--december-5-2026):
+
+- **R3-1.** The bundled store files are held only when the `Request store` line names
+  another store, another writer (a helper other than `.director/requests.py`) or
+  manuals in place of the bundled ones; naming the bundled store, its helper, config
+  or manuals, a project rule, an extra manual or an archived old tracker holds
+  nothing. The second round's strict rule would have held the store files in every
+  real installation, those running the bundled writer included. B1′ stays recorded as
+  reversed. The trigger is a judgment reading of a prose line; the later update tool
+  needs a firmer signal (open for stage 2).
+- **R3-2.** With no `Request store` line, the store files are not held when
+  `.director/config.json` declares the bundled store and no other writer or tracker is
+  found; otherwise they are held and reported. Read literally, the second round's rule
+  would have held everything in such an installation.
+- **Privacy card.** Warning delivery is recorded in `.director/install.json`'s
+  `version_control` (it said the installation receipt or current project context);
+  the card is payload, so `hashes.json` covers it.
+
+Fixture cases: `test_the_request_store_line_holds_the_store_files_unless_it_names_only_the_bundled_store`, whose line shapes now follow R3-1, with cases (g) and (h) for
+no line. **Run after the third round:** final counts pending the scoped Director's
+run.
+
+### Not verified
+
+| Scenario | Status |
+|---|---|
+| An installation updates to 3.18 and its check reports `evidence_matched` and `director_block: unchanged` from the new install record | Not run on a real installation; scripted on a disposable fixture only |
+| The one-time move ("From 3.17 or earlier") on an installation with edited manuals, a project-owned helper and a native tracker: each edit lands on a section line, in LOCAL.md or with its helper, and nothing is lost | Not run; its wording is pinned |
+| A whole-project dependency search finds a script, a test and an outside tool that name a removed path, or that read an old receipt or pointer file | Not run; not mechanically testable from here |
+| A clean swap finishes without a review, and a set-aside file brings one | Not run by an agent; wording pinned |
+| An updater reports project text that paraphrases a superseded rule, with file and line, and neither keeps nor rewrites it | Not run; not mechanically testable |
+| Guard drift after an update: the check reports a `--guard` file as `not_recorded` on the new record, where an older receipt let it report `changed` | Implemented, not separately decided; judged acceptable by the independent reviewer and the scoped Director; awaiting the maintainer's ratification (R11, December 5) |
+| A project with its own store keeps one writer and its manuals, held and listed in `held`; an edited checker is never held | Scripted on fixtures (tests above), including the second round's line shapes for the same native store with a project writer; not run by an agent on a real native-tracker installation |
+| A project's own update-check helper keeps its path and reads `.director/install.json` after the one-time switch | Scripted on fixtures; not run by an agent |
+| `version_control` survives the update, and a project that ignores `receipts/` is told its new record is Git-eligible | Scripted on fixtures; not run on a real repository |
+| An existing `.director/.gitignore` survives the swap and private store paths stay ignored | Seed survival scripted; `git check-ignore` on a real repository after an update not run |
+| A failed check restores only the update's own changes, puts back deleted files and leaves another author's intervening edit | Scripted on fixtures; not run by an agent |
+| A removed path with project bytes stays in place and is reported | Scripted on a fixture; the report to the user not run by an agent |
+| An outside swap on a clean `update.py plan` | Not possible: `update.py` is decided (stage 2) and not implemented |
+| Fresh host trials of 3.18 in the maintainer's installation | Not run |
+| Independent review of 3.18 | Done December 5: "accept with fixes", fixes applied in the working tree with D1 and D2; the re-review returned "accept with fixes" (B1′, F2, F3), applied; acceptance rests with the scoped Director and the maintainer |
+| The time a clean update takes after stages 1 and 2 | Estimated at about two minutes; not measured |
