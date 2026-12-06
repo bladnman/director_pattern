@@ -23,6 +23,18 @@ change is not permission to migrate a canonical store.
 
 ## The swap
 
+**With the update tool.** When `.director/update.py` is installed, it does the file
+work of these steps and treats the incoming revision as data. After step 1, run
+`python3 .director/update.py plan --source <staging> --pin <SHA>` and read the
+result: each file set aside, each held file with the section line that held it
+(overrule a wrong reading with `--hold` or `--no-hold`), each applicable migration
+and whether it needs judgment, and every dependency hit. Fix each hit where this
+project's authority allows and report the rest, and do by hand each migration step
+that needs judgment. Rerun `plan` after your fixes, then run `apply` with the same
+arguments and the new `plan_sha256`: it does steps 2 to 4, 6, 8 and 9, restoring on a
+failed check, and refuses a plan that changed since you read it. Steps 1, 10 and 11, the fixes of step
+5 and the judgment of step 7 stay yours ("The update tool").
+
 Do these steps in order. Paths are project-relative; "the pinned source" is the
 staging copy from step 1.
 
@@ -131,6 +143,72 @@ you there, or for daily discovery.
 
 END swap page
 
+## The update tool
+
+`.director/update.py` is the installed copy that runs; it reads the staged source's
+manifest, `hashes.json`, MIGRATIONS headings, block and payload as data and never runs
+a file from it. In the staging checkout it runs only read-only git queries (the pinned
+tree and the pin's ancestry). It never edits the project section, LOCAL.md, other
+project-owned files, the store or Git.
+
+```sh
+python3 .director/update.py plan --source <staging> --pin <full SHA> [--text]
+python3 .director/update.py apply --source <staging> --pin <full SHA> --plan-sha256 <hash> [--allow-...]
+```
+
+Give `apply` the arguments of the plan you read; it recomputes the plan and refuses
+one that changed. `source.published` is true only when `--pin` is given, the staged
+checkout is at that commit, every file the tool reads has the pinned commit's bytes,
+and the pin lies on its remote-tracking `main` where one exists. Three overrides are judgment, recorded under
+`overrides`, and keep a plan from being clean: `--hold PATH` and `--no-hold PATH` overrule
+step 3's reading for a bundled store file, `canonical_learning.py` or `update_check.py`,
+and `--previous-record PATH` names the record the check command read before this update,
+once a judgment step has changed that command's line; do such a step, and any other
+judgment step that falls before step 9, before `apply`. `--max-hits N` lists more dependency hits, and
+`--project ROOT` names the project when the tool runs from elsewhere.
+
+The plan is JSON (`--text` prints a summary): `starting_revision` and where it came
+from, `incoming_revision`, `source` (`sha`, `published`), `files` (each `path` with an
+`action`: `current`, `upstream-replace`, `missing-install`,
+`local-edit-set-aside-replace`, `held`, `seed-present` or `seed-install`), `held` (each
+holdable path with the section `line`, the `reading` and whether it is `certain`),
+`set_aside`, `removed` (`delete` for published bytes, otherwise `left-in-place`),
+`block` (`status`: `current`, `published`, `record-matched` or `edited-set-aside`),
+`migrations` (each applicable entry, `mechanical` or not), `store`, `dependencies`
+(`total`, and each hit's file, line and text; `record_hits` counts lines in receipts,
+requests and sources, which stay as written; binary files and nested repositories are
+listed as not searched; the project is walked only when a path was removed or renamed,
+so `dependency-search-incomplete` can arise only then), `overrides`, `already_current`,
+`clean`, `reasons`, `notes` and `plan_sha256`.
+
+A plan is clean when `reasons` is empty. Each reason's `code` says what `apply` needs:
+`set-aside` and `left-in-place` take `--allow-set-aside` (move a left file's content and
+delete it first when the check blocks on it); `migration-judgment`, `migration-undeclared`,
+`override-used`, `startup-files` and `older-incoming` take `--allow-judgment`, given after
+doing those steps by hand; `dependency-hits` and `dependency-search-incomplete` take
+`--allow-dependency-hits`, given after fixing or reporting each hit;
+`source-unpublished` takes `--allow-unpublished`; `store-change`,
+`held-reading-uncertain` and `check-record` stop `apply` until the plan changes (an
+override then makes it `override-used`); `start-route` and `tool-outdated` (an incoming
+manifest key this tool does not know) stop it, and the update runs by hand. This
+project's Director may apply with these flags, and step 10's review follows; the
+outside swap passes none.
+
+Exit codes: 0, a clean plan, or applied with the check passing (or already current);
+1, a plan that is not clean; 2, an input error, nothing changed; 3, `apply` refused,
+nothing changed; 4, the check failed and the update was restored; 5, it failed and the
+restore left files someone else changed (`restore.left`); 6, `apply` stopped on an
+error or interruption and the update was restored; 7, the restore itself failed:
+restore by hand from the backup's `UPDATE-BACKUP.json`, which lists the saved, created
+and deleted paths. The `apply` result names the
+`backup`, the files `created`, `changed` and `deleted`, `held`, `set_aside`,
+`left_in_place`, the `check` result and `review_required`.
+
+The incoming manifest's `migrations` list declares each MIGRATIONS entry by its exact
+`heading`, with `before` (it applies from any lower or unrecorded revision) and
+`mechanical: true` only when the swap alone carries it out. The tool treats any other
+entry, or one with a key it does not know, as needing judgment.
+
 ## Set aside a locally edited file
 
 A managed file that matches no published hash and not its install-record hash holds
@@ -170,9 +248,13 @@ report the gap; do not edit the template.
 
 **The outside swap.** At the user's request, a session outside a project may run the
 swap there when that project's installed `.director/update.py plan` reports a clean
-plan: nothing to set aside, no migration that needs judgment and no store or schema
-change. Where that tool is not installed, or its plan is not clean, the update runs
-in the project's own conversation as above. Never patch another installation's files
+plan: nothing to set aside, no migration that needs judgment, no store or schema
+change and no dependency hit. It runs that project's installed tool, `plan` and then
+`apply` with the plan's `plan_sha256`, and passes no `--hold`, `--no-hold`,
+`--previous-record` or `--allow-` flag. It does not commit: it leaves the result for
+the project's Director to review and commit, and tells the user so. Where that tool is
+not installed, or its plan is not clean, the update runs in the project's own
+conversation as above. Never patch another installation's files
 from outside in any other way, even by following this guide.
 
 A clean swap is bounded, well specified and checked by the startup check. It is a

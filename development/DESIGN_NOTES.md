@@ -3136,6 +3136,61 @@ the pattern.
 | An installed project takes 3.17 through a reviewed update | Not run; installed copies keep their adopted text until then |
 | The public site at 3.17 | *December 5, 2026 addition:* deployed that day from `7e0599b`, with `site/` unchanged by 3.17, and checked locally and live (note above). Not checked: shipped browsers, a real phone, a screen reader. Open: the `/version.json` cache header on the custom domain differs from the documented one, cause unconfirmed |
 
+## The installed update tool (starter 3.19) — December 5, 2026
+
+These notes cover stage 2 of the swap-out design, drafted as starter revision 3.19 on
+top of committed 3.18 and recorded under
+[R11](RATIONALE.md#r11--update-from-a-pinned-public-source-without-replacing-project-state)
+(December 5, stage 2); the [matrix](BEHAVIOR_PARITY.md#the-installed-update-tool--december-5-2026)
+holds the dispositions. Changed in `pattern/starter/`: the new payload file
+`update.py` (1,114 lines and 62,211 bytes after the final rework; 1,106 and 61,348
+after the first rework; 1,013 and 54,905 in the draft), `manifest.json` (`3.19`, `update.py` in
+`payload`, and the new `migrations` list declaring each MIGRATIONS entry), UPDATES.md
+("With the update tool" at the top of the swap, the new "The update tool" section,
+and the outside swap made live), MIGRATIONS.md (an opening note on the `migrations`
+declarations), the starter README and the regenerated `hashes.json`. The block, the
+cards, WORKER.md, the checkers and `site/` are unchanged.
+
+### Static checks
+
+Run on December 5 against the uncommitted working tree by the rationale author:
+`development/starter_hashes.py --check` exited 0 (`hashes.json` 59,694 bytes);
+UPDATES.md is 584 lines and 38,809 bytes after the final rework (582 and 38,573 after
+the first rework; 570 and 37,564 in the draft; 500 and 32,988 at 3.18), its swap page through `END swap page` 144 lines
+and 10,260 bytes (130 and 9,223 at 3.18); MIGRATIONS.md is
+18,685 bytes. `python3 -B -m unittest development.tests.test_update_tool` passed its
+15 fixture tests at first, 37 after the review rework and 43 after the final rework (`UpdateToolTests`, new, by
+the test author), which run the installed tool on disposable installations; the full-suite count is pending the scoped
+Director's run.
+
+### Measured run
+
+On a disposable fixture installation at 3.19, updating to a fake next revision from a
+pinned source staged in advance (no network fetch), one agent on a lighter capability
+tier at high effort read AGENTS.md and the swap page, ran `plan`, read the result, ran
+`apply` with the plan's `plan_sha256`, ran the check and committed: **23.5 seconds
+wall time, 8 tool calls, about 93,000 tokens**, mostly instruction reads. The plan was
+clean, nothing was set aside, and the check reported `evidence_matched` with
+`director_block: unchanged`; the scoped Director verified the result afterwards.
+
+Limits: a fixture with no local edits; no full Director startup or request capture;
+no fetch; one run. The 3.17 rollout's 3 to 11 minutes per installation came from real
+installations in full sessions with hand merges and the required review, so the
+figures differ in conditions as well as route.
+
+### Not verified
+
+| Scenario | Status |
+|---|---|
+| A real installation at 3.19 updated by the tool to a later revision, inside its project (a 3.18 installation has no installed `update.py`) | Not run |
+| An outside session running a clean `plan` and `apply` on another project | Not run |
+| A plan with dependency hits fixed or reported, then applied with `--allow-dependency-hits` | Not run by an agent |
+| A crashed `apply` recovered by hand from its backup | Not run; no `restore` command (open) |
+| The held store reading on real `Request store` lines from several installations | Not run on real lines |
+| The design choices awaiting the maintainer (stricter "clean", record hits not gating, the held reading's cross-check, `--pin` on the caller's word, the hand swap for another hook file) | Judged within the decision's intent by the scoped Director; not ruled on by the maintainer |
+| Independent review of 3.19 | Done December 5: "accept with fixes"; fixes applied and re-verified by the same reviewer; final rework (R1 to R5) applied after. Final acceptance pending the Project Director and the maintainer's push gate |
+| Time on a real installation, a weaker tier, or with a fetch | Not measured; one fixture run only |
+
 ## Swap-out updates (starter 3.18) — December 5, 2026
 
 These notes cover starter revision 3.18, recorded under
@@ -3371,7 +3426,7 @@ run.
 | An existing `.director/.gitignore` survives the swap and private store paths stay ignored | Seed survival scripted; `git check-ignore` on a real repository after an update not run |
 | A failed check restores only the update's own changes, puts back deleted files and leaves another author's intervening edit | Scripted on fixtures; not run by an agent |
 | A removed path with project bytes stays in place and is reported | Scripted on a fixture; the report to the user not run by an agent |
-| An outside swap on a clean `update.py plan` | Not possible: `update.py` is decided (stage 2) and not implemented |
+| An outside swap on a clean `update.py plan` | Not possible: `update.py` is decided (stage 2) and not implemented *(later: 3.19)* |
 | Fresh host trials of 3.18 in the maintainer's installation | Not run |
 | Independent review of 3.18 | Done December 5: "accept with fixes", fixes applied in the working tree with D1 and D2; the re-review returned "accept with fixes" (B1′, F2, F3), applied; acceptance rests with the scoped Director and the maintainer |
 | The time a clean update takes after stages 1 and 2 | Estimated at about two minutes; not measured |

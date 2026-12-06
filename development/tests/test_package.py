@@ -402,7 +402,7 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_starter_manifest_records_revision_and_format_number(self):
         # Static manifest check only; the installer's receipt is checked in test_flat_starter.
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["starter_revision"], "3.18")
+        self.assertEqual(manifest["starter_revision"], "3.19")
         self.assertEqual(manifest["starter_version"], 3)
 
     # Revision 3.18: pattern/starter/hashes.json lists the published bytes an update classifies by. It is generated
@@ -519,16 +519,20 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertNotIn("it need not already be a Director", updates)
         # Known-bad (3.17): every update required the independent review.
         self.assertNotIn("Keep the required independent review", updates)
-        # The outside swap runs only on a clean plan from the project's installed update.py; until that tool ships
-        # in the payload, no plan can be clean and every update runs in the project's own conversation.
-        outside = updates[updates.index("**The outside swap.**"):updates.index("A clean swap is bounded")]
+        # Revision 3.19: the outside swap is live. It runs only on a clean plan from the project's installed
+        # update.py (now in the payload), applies it with no --allow- flag, and otherwise the update runs in the
+        # project's own conversation. The fixture runs of the tool are in test_update_tool.py.
+        outside = " ".join(updates[updates.index("**The outside swap.**"):updates.index("A clean swap is bounded")].split())
         self.assertIn("At the user's request, a session outside a project may run the swap there when that project's installed "
-                      "`.director/update.py plan` reports a clean plan: nothing to set aside, no migration that needs judgment "
-                      "and no store or schema change. Where that tool is not installed, or its plan is not clean, the update "
+                      "`.director/update.py plan` reports a clean plan: nothing to set aside, no migration that needs judgment, "
+                      "no store or schema change and no dependency hit. It runs that project's installed tool, `plan` and then "
+                      "`apply` with the plan's `plan_sha256`, and passes no `--hold`, `--no-hold`, `--previous-record` or "
+                      "`--allow-` flag. It does not commit: it leaves the result for the project's Director to review and "
+                      "commit, and tells the user so. Where that tool is not installed, or its plan is not clean, the update "
                       "runs in the project's own conversation as above.", outside)
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertNotIn("update.py", manifest["payload"])
-        self.assertFalse((PATTERN / "starter/payload/update.py").exists())
+        self.assertIn("update.py", manifest["payload"])
+        self.assertTrue((PATTERN / "starter/payload/update.py").is_file())
         card = " ".join((PATTERN / "starter/payload/cards/update-check.md").read_text(encoding="utf-8").split())
         self.assertIn("apart from the outside swap UPDATES allows at the user's request. Never patch another installation's "
                       "files from outside otherwise.", card)

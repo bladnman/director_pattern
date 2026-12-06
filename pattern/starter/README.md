@@ -16,7 +16,7 @@ before the action the block's table names. The block's source is
 checks and the installer do not show that an agent follows the block after a
 compaction.
 
-The manifest's `starter_revision` (now 3.18) is a readable revision number bumped
+The manifest's `starter_revision` (now 3.19) is a readable revision number bumped
 with each published payload change; `starter_version` stays the install-format
 number. An installed project updates through [UPDATES](payload/UPDATES.md): the block
 and every payload file are swapped whole for the pinned published bytes, checked
@@ -27,7 +27,8 @@ bundled store files are held, never replaced, when the section's `Request store`
 line names another store, another writer for it or replacement manuals; so is a
 learning or update-check helper that the section replaces with its own. Project values live on the project
 section's lines and project rules in `.director/LOCAL.md`, so no pattern file needs
-a local edit. Steps that depend on the revision a project comes from are in the
+a local edit. The installed `.director/update.py` plans and applies that swap, reading
+the incoming revision as data. Steps that depend on the revision a project comes from are in the
 [migration notes](MIGRATIONS.md), read from the pinned incoming source during an
 update and never installed.
 
@@ -63,7 +64,7 @@ for a different project. UUID event IDs support distinct cross-machine operation
 
 The manifest includes the worker foundation, the seven action cards, deferred
 operational/record/learning guides, the request-store backend and its CLI,
-canonical-note learning and daily discovery. Code on disk is not startup model context. `plan`
+canonical-note learning, daily discovery and the update tool. Code on disk is not startup model context. `plan`
 reports exact per-file and total bytes, the standing block and project-section bytes
 and each card's bytes, for information; no size limit applies to a project's
 AGENTS.md, block or section. Existing privacy choices are preserved. Fresh

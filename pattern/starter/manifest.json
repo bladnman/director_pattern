@@ -1,7 +1,7 @@
 {
   "format": "director-flat-starter",
   "starter_version": 3,
-  "starter_revision": "3.18",
+  "starter_revision": "3.19",
   "state_schema": 2,
   "state_format": "director-request-bundles",
   "payload": [
@@ -16,6 +16,7 @@
     "request_store.py",
     "canonical_learning.py",
     "update_check.py",
+    "update.py",
     ".gitignore",
     "startup_check.py",
     "context_check.py",
@@ -35,5 +36,47 @@
   "removed": [
     "DIRECTOR.md",
     "START.md"
+  ],
+  "migrations": [
+    {
+      "heading": "From the engine layout (the startup hook reads `.director/PATTERN.md`)",
+      "layout": "engine",
+      "mechanical": false
+    },
+    {
+      "heading": "From before 3.1, or when the receipt records no `starter_revision`",
+      "before": "3.1",
+      "mechanical": true
+    },
+    {
+      "heading": "From before 3.3: move to the AGENTS.md block",
+      "before": "3.3",
+      "mechanical": false
+    },
+    {
+      "heading": "From before 3.10: fresh host trials listed as pending",
+      "before": "3.10",
+      "mechanical": true
+    },
+    {
+      "heading": "From before 3.12, or when this issue remains outstanding",
+      "before": "3.12",
+      "mechanical": false
+    },
+    {
+      "heading": "From before 3.16: remove START.md and DIRECTOR.md",
+      "before": "3.16",
+      "mechanical": false,
+      "removes": [
+        "START.md",
+        "DIRECTOR.md"
+      ]
+    },
+    {
+      "heading": "From 3.17 or earlier: move local edits out, then replace",
+      "before": "3.18",
+      "mechanical": false,
+      "published_hashes_only": true
+    }
   ]
 }

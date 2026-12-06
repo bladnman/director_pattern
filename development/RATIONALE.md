@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.18).** The pattern is the
+**The current design (starter revision 3.19).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -37,7 +37,9 @@ delegated work is out, the Director reports when something changes, not on a clo
 An installation is updated from its own project against one pinned public commit,
 swapping the block and payload files whole for published bytes: a locally edited one
 is set aside and reported, project values live on the section's lines and in
-`.director/LOCAL.md`, and the daily check compares `starter_revision`
+`.director/LOCAL.md`, and the daily check compares `starter_revision`. From 3.19 an
+installed `.director/update.py` plans and applies that swap, reading the incoming
+revision as data
 ([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state),
 [R16](#r16--separate-replaceable-engine-from-project-owned-integration)).
 
@@ -2884,6 +2886,217 @@ correction establishes universal host compliance.
 
 ## R11 — Update from a pinned public source without replacing project state
 
+**December 5 — an installed update tool plans and applies the swap (stage 2,
+starter revision 3.19; drafted in the working tree, not committed or published):**
+The 3.18 entry below records stage 2 as decided and not implemented: an installed
+`update.py plan|apply` that does the swap's file work and treats the incoming files
+as data, which is what makes the outside swap available. The maintainer decided it
+on December 5, 2026; this entry records the draft.
+
+*Implemented in the working tree.* [`.director/update.py`](../pattern/starter/payload/update.py)
+is a payload file, so it is engine: swapped whole by each update and never held.
+`plan --source <staging> --pin <SHA>` reads the staged source's manifest,
+`hashes.json`, MIGRATIONS headings, block and payload and reports, without changing
+anything, what the swap would do: each file's action (current, replaced, installed,
+set aside and replaced, held, seed), each held file with the section line that held
+it and whether the reading is certain, removed paths (deleted, or left in place for
+project bytes), the block's status, each applicable migration and whether it is
+mechanical, the store comparison, dependency hits, the reasons the plan is not
+clean, and the plan's SHA-256. `apply` takes the same arguments and that
+`plan_sha256`, recomputes the plan and refuses one that changed since it was read;
+it then does swap steps 2 to 4, 6, 8 and 9, restoring on a failed check. Steps 1,
+10 and 11, the fixes of step 5 and the judgment of step 7 stay with the updater
+([UPDATES, "The swap" and "The update tool"](../pattern/starter/payload/UPDATES.md#the-update-tool)).
+It never edits the project section, LOCAL.md, other project-owned files, the store
+or Git.
+
+- **The incoming revision is data until it is installed.** The tool never imports
+  or runs a file from the staged source; the copy of `update.py` already installed in
+  the project runs, and the incoming `update.py` first runs at the next update. The
+  other incoming code does run in the same `apply`: step 9 runs the project's check
+  command, which runs the newly installed incoming `startup_check.py`. That is why
+  the standing rule "never run incoming downloaded helper code as an unattended
+  installer" (UPDATES, "Who updates, and when to review") rests on provenance as
+  well: the source counts as published only for a pinned, clean staged checkout
+  whose pin is on the remote's main (rework below), so the checker that runs is
+  published code.
+  *(Corrected after review, December 5: the draft said every incoming copy first
+  runs at the next update.)*
+- **Every dependency hit is listed.** For each removed or renamed path the plan
+  searches the whole project and counts every line that names it, listing each with
+  file, line and text (200 by default, with a note and `--max-hits` for more). This
+  is the maintainer's correction to the design. A hit makes the plan not clean;
+  lines in recorded evidence (receipts, requests, sources, the install record) are
+  counted apart and do not, since recorded evidence stays as written.
+- **A reviewed plan, applied exactly.** `apply` requires the reviewed plan's SHA-256,
+  so what is applied is what was read.
+- **The outside swap is live on a clean plan.** At the user's request a session
+  outside a project may run that project's installed tool, `plan` and then `apply`
+  with the plan's hash and no `--allow-` flag, when the plan is clean (UPDATES, "Who
+  updates, and when to review"). This turns the 3.18 exception from inert to
+  available for installations at 3.19 or later.
+- **Migration entries declare whether they are mechanical.** The manifest's new
+  `migrations` list names each MIGRATIONS entry by its exact heading, with `before`
+  (or `layout`) and `mechanical: true` only when the swap alone carries it out; the
+  tool treats any other entry, or an unknown key, as needing judgment. Every start
+  at 3.17 or earlier meets the "From 3.17 or earlier" entry, which needs judgment,
+  so no start at 3.17 or earlier is clean. A 3.18 installation has no installed
+  `update.py`, so the first update the tool can run is from 3.19 to the next
+  revision. *(Corrected after review, December 5: the draft said 3.18 or later.)*
+
+*Design choices awaiting the maintainer's acceptance.* The scoped Director judged
+each within the decision's intent (an outside swap only where no judgment is
+needed); the maintainer has not ruled on them:
+
+- **"Clean" is stricter than the three decided conditions** (nothing set aside, no
+  migration needing judgment, no store or schema change). The plan is also not clean
+  for a removed file left in place, an uncertain held-file reading, a source not
+  shown to be published, a check command that reads another record, a block outside
+  AGENTS.md or Director text in CLAUDE.md, an installation on the START.md route, or
+  an incoming revision older than the installed one. Inside the project, the
+  Director may accept some of these with `--allow-` flags after doing that work;
+  the outside swap passes none.
+- **Dependency hits in recorded evidence are counted, not gating** (above).
+- **The held store reading.** The tool reads the `Request store` line by meaning
+  (another writer, replacement manuals, or a negated bundled store hold the files;
+  a line naming the bundled store does not) and cross-checks it against other writer
+  files and trackers found in the project. An uncertain reading (a line that names
+  no bundled store, writer or manual, or one naming the bundled store while another
+  writer exists) makes the plan not clean, and `apply` refuses until `--hold` or
+  `--no-hold` settles it. This partly closes the "firmer signal" the 3.18 entry left
+  open for stage 2: the reading is still a prose reading, but an uncertain one now
+  stops instead of guessing. *(Reworked after review: an override now makes the plan
+  `override-used`; see below.)*
+- **`--pin` records `published` on the caller's word.** With `--pin`, the record's
+  `source.published` is true because the caller says swap step 1 resolved that SHA
+  on published main; the tool confirms only that the staged checkout is at it. This
+  matches the installer's transport receipt. Without `--pin`, it is published only
+  when the staged HEAD equals the canonical `origin/main`. *(Superseded after review
+  by the publication rule below.)*
+- **A section only in another hook file needs the hand swap.** The tool needs the
+  `director-project` section in AGENTS.md; a block in another hook file is a
+  `startup-files` reason, and an installation laid out that way updates by hand
+  under "Startup files".
+- **Open: no `restore` command.** `apply` restores on a failed check, but a run that
+  crashes mid-apply leaves the backup and the restore to the updater by hand.
+  *(Narrowed after review, below; still open.)*
+
+*Rework after independent review, decided and applied by the pattern author on
+December 5 (uncommitted).* A review of the draft tool found these; each is in the
+working tree:
+
+- **Published needs a pin, a clean checkout and the pin on the remote's main.**
+  `source.published` is true only when `--pin` is given, the staged checkout is at
+  that commit with every file the tool reads unchanged from it, and the pin is an
+  ancestor of the checkout's remote-tracking `main` where one exists. *Failure
+  prevented:* an edited or unpublished staging tree recorded as published, whose
+  checker step 9 would then run. *Disposition:* replaces "`published` on the
+  caller's word" above. *Limit:* a checkout with no remote-tracking `main` is judged
+  on the pin and the clean tree alone, and the tool now runs read-only `git` commands
+  in the staged checkout (never in the project).
+- **Overrides are judgment.** `--hold`, `--no-hold` and `--previous-record` are
+  recorded under `overrides` and make the plan `override-used`, never clean, so
+  `apply` takes them only with `--allow-judgment`; the outside swap, which passes no
+  `--allow-` flag, uses none. *Failure prevented:* an override settling an
+  uncertain reading, or naming another record, inside a plan that still reported
+  clean.
+- **`start-route` cannot be overridden.** An installation whose block still routes
+  to `.director/START.md` stops `apply` with no flag to pass; its update is the
+  reviewed move by hand. *Failure prevented:* `--allow-judgment` swapping a
+  START.md-route installation that 3.18 keeps off the swap.
+- **An unknown manifest key means `tool-outdated`.** An incoming manifest with a key
+  the installed tool does not know stops `apply`, and the update runs by hand under
+  the swap page. *Failure prevented:* an older tool applying a revision whose
+  manifest carries a rule it cannot follow.
+- **Binaries are excluded and large text is searched.** The dependency search skips
+  files with a NUL byte in their first 8 KB, listing them as not searched, and reads
+  text files line by line up to 512 MB; a text file past that makes the search
+  incomplete. *Failure prevented:* the draft's 2 MB cap skipped large text files,
+  such as logs or data, that name a removed path.
+- **Nested checkouts are excluded.** The search skips nested repositories and lists
+  them in a note; they belong to other projects. *Cost:* a reference inside a nested
+  checkout of this project's own code is not found by the tool.
+- **Exit codes for a stopped apply and a failed restore.** Exit 6: `apply` stopped on
+  an error or interruption and the update was restored. Exit 7: the restore itself
+  failed; restore by hand from the backup's `UPDATE-BACKUP.json`, which lists the
+  saved, created and deleted paths. *Still open:* there is no `restore` command, so
+  after exit 7 or a killed process the restore is by hand.
+- **Writer evidence (re-verification).** Another writer is looked for by a full walk
+  of `.director/`, independent of the project scan; the payload's own helpers and the
+  helpers the section's lines name are not counted as writers, and
+  `.director/archive/**` is excluded, so an archived tracker is not a writer.
+  *Failure prevented:* a project's own adapter or an archived old tracker making the
+  store reading uncertain, or a cut-short project scan hiding a real writer.
+- **`--text` lists every listed hit, then "N more".** The summary prints each hit the
+  plan lists and a count of the rest, with `--max-hits` to list them.
+- **The outside swap does not commit.** It leaves the result for the project's
+  Director to review and commit, and tells the user so (UPDATES, "Who updates, and
+  when to review"). *Failure prevented:* an outside session writing to another
+  project's Git history.
+
+*Final rework after re-verification, decided and applied by the pattern author on
+December 5 (uncommitted):*
+
+- **R1: publication compares blobs, not status.** Every file the tool reads is
+  compared by blob with the pin's tree; `git status` is no longer consulted, and
+  inherited `GIT_*` environment variables are dropped for the tool's `git` calls.
+  *Failure prevented:* a staged file edited under `assume-unchanged`, which `git
+  status` does not show, passing as published, and an inherited `GIT_DIR` (inside a
+  hook, say) pointing the checks at another tree. *Oracles (scripted):*
+  `test_r1_a_hidden_edit_to_a_listed_file_is_not_published`,
+  `test_r1_an_inherited_git_dir_does_not_redirect_the_staged_checks`.
+- **R3: the project scan runs only when there are removal terms.** Truncation of the
+  walk makes the search incomplete, and so gates the plan, only when a removed or
+  renamed path is being searched for. This supersedes the earlier rule, pinned in
+  the first rework's tests, that a truncated scan kept the plan from being clean
+  even with no terms. *Oracles (scripted):*
+  `test_s3_with_no_removal_terms_the_project_is_not_walked_and_the_plan_stays_clean`,
+  `test_s3_with_removal_terms_a_truncated_walk_keeps_the_plan_from_being_clean`.
+- **R4: a malformed migration entry or an unexpected error exits 2 with JSON.** No
+  input error ends in a traceback without a machine-readable result. *Oracle
+  (scripted):* `test_r4_a_malformed_migration_declaration_is_an_input_error`.
+- **R5, a known limit: an unpublished source's record still names the pin.** After
+  `--allow-unpublished`, the record's `source.sha` is the pin although the installed
+  bytes are not that commit's; `published: false` is the only flag. Accepted as
+  recorded, not fixed.
+
+*Measured.* On a disposable fixture installation at 3.19, updating to a fake next
+revision from a pinned source staged in advance (no network fetch), one agent on a
+lighter capability tier at high effort read AGENTS.md and the swap page, ran `plan`,
+read it, ran `apply` with the plan's hash, ran the check and committed: 23.5 seconds
+wall time, 8 tool calls and about 93,000 tokens, mostly instruction reads. The plan
+was clean, nothing was set aside, and the check reported `evidence_matched` with
+`director_block: unchanged`; the scoped Director verified the result afterwards.
+*Limits:* a fixture with no local edits, no full Director startup or request
+capture, no fetch, and one run. The 3.17 rollout's 3 to 11 minutes per installation
+was measured under different conditions (real installations, full sessions, hand
+merges, the required review), so the two figures are not a like-for-like comparison;
+the 3.18 estimate of about two minutes for a clean update remains unmeasured on a
+real installation.
+
+*Regression cases and oracles.* Fifteen fixture tests at first (37 after the review
+rework, 43 after the final rework) in `test_update_tool.py`
+(`UpdateToolTests`), written by a separate test author, run the installed tool on
+disposable installations: the source read as data and never run (`test_the_staged_source_is_read_as_data_and_never_run`);
+a clean plan applied, checked and then already current, and a set-aside file
+gated by `--allow-set-aside` (`test_a_clean_plan_applies_checks_and_is_then_already_current`, `test_an_edited_card_is_set_aside_only_with_allow_set_aside_and_needs_review`); a changed plan refused (`test_apply_refuses_a_plan_that_differs_from_the_one_read`);
+every reference to a removed path listed (`test_a_removed_published_file_is_deleted_and_every_reference_is_listed`); a judgment or undeclared
+migration keeping the plan unclean (`test_an_undeclared_or_judgment_migration_keeps_the_plan_from_being_clean`); the held reading, its refusal when
+uncertain, its agreement with the 3.18 fixture rule and the no-line case (`test_an_uncertain_store_reading_is_refused_until_hold_or_no_hold`, `test_the_tool_reads_the_store_line_as_the_fixture_rule_does`, `test_with_no_store_line_config_and_other_writers_decide`, `test_held_helpers_and_store_files_stay_untouched_and_out_of_managed_files`);
+restore after a failed check (`test_a_failing_check_restores_the_project_byte_for_byte`, `test_a_failed_check_leaves_and_reports_a_file_someone_else_changed`); and `test_a_removed_file_with_project_bytes_is_left_in_place`, `test_a_custom_marker_pair_is_kept_and_everything_outside_the_block_stays`, `test_apply_runs_no_git_in_the_project_and_leaves_the_section_local_rules_and_owner_text`. After the review: publication (`test_b1_a_clean_pinned_checkout_on_published_main_is_published`, `test_b1_a_dirty_or_untracked_staging_tree_is_not_published_even_when_pinned`, `test_b1_an_unrelated_untracked_file_leaves_the_pin_published`, `test_b1_an_unlisted_untracked_payload_file_is_neither_installed_nor_unpublishing`, `test_b1_m7_no_pin_means_not_published`, `test_b1_a_pin_that_is_not_an_ancestor_of_remote_main_is_not_published`); overrides
+(`test_s4_hold_no_hold_and_previous_record_are_reported_as_overrides`); the START.md route (`test_s8_the_start_route_is_not_cleared_by_allow_judgment`); an unknown manifest key (`test_s9_an_unknown_manifest_key_means_the_tool_is_outdated`); the
+search scope (`test_s2_a_large_binary_is_excluded_and_a_large_text_file_is_searched`, `test_s6_a_nested_git_checkout_is_excluded_from_the_search`, `test_s3_with_no_removal_terms_the_project_is_not_walked_and_the_plan_stays_clean`, `test_s3_with_removal_terms_a_truncated_walk_keeps_the_plan_from_being_clean`); a stopped run and a failed restore (`test_s7_an_unexpected_exception_mid_replace_restores_with_its_own_exit_code`, `test_s7_a_restore_that_itself_fails_exits_7_and_names_the_backup_manifest`); and hits in
+recorded evidence not gating (`test_m5_hits_in_recorded_evidence_do_not_gate_the_plan`). Not scripted: the `startup-files` reason, the
+outside session itself, and a killed process.
+
+*Status.* Decided by the maintainer on December 5, 2026; drafted in the working tree
+as starter revision 3.19 on top of committed 3.18; not committed or published. An
+independent review returned "accept with fixes"; the fixes are recorded above, and
+the same reviewer re-verified them, with the final rework (R1 to R5) applied after.
+Final acceptance is pending the Project Director and the maintainer's push gate, and
+the design choices above await the maintainer. Verified by
+fixture checks and one measured fixture run only; no installation has run the tool.
+
 **December 5 — an update swaps the engine whole and sets a local edit aside instead
 of merging it (starter revision 3.18; supersedes in part the October 17 accepted
 decision, the November 2 baselines, items 1 and 2 of November 7, the later October
@@ -3286,7 +3499,8 @@ returned "accept with fixes"; the pattern author applied them:
   because no engine file carries an adaptation and the plan says so mechanically;
   anything else still runs in the project's own conversation, and every other
   outside patch is still forbidden. No published revision installs `update.py`, so
-  the exception cannot yet fire.
+  the exception cannot yet fire. *(Later on December 5: starter 3.19, drafted,
+  installs it; see the stage 2 entry above.)*
 - **November 7, item 2: an ordinary update fits a lighter tier, checked by a
   required strong-tier independent review.** *Failure prevented:* a wrong merge or
   adaptation call reaching the project unchecked. *Disposition: the review narrows
@@ -3355,7 +3569,9 @@ also needs a firmer signal for held store files than a reading of the `Request
 store` line (R3-1 above). **Open: not
 decided.** Stage 3, a physical engine folder and an uninstall command. The time a
 clean update will take after stage 2 (about two minutes was estimated) is not
-measured. Stage 0 has run on no installation.
+measured. Stage 0 has run on no installation. *(Later on December 5: stage 2 is
+drafted as starter 3.19, and one fixture run was measured; see the stage 2 entry
+above.)*
 
 **Tradeoff.** A set-aside edit's behavior is gone from the moment of the swap until
 someone moves it; the project runs on published text meanwhile. That is accepted

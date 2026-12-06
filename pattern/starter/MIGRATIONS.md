@@ -8,7 +8,9 @@ applicability. This file is the one home for steps that depend on the revision a
 installation comes from. It is read only during an update and is never installed.
 Keep entries while supported upgrades need them. Follow
 [UPDATES](payload/UPDATES.md) for same-pin retries, backups, the swap, review,
-rollback and the install record.
+rollback and the install record. The manifest's `migrations` list declares each entry
+below by its exact heading, with `mechanical: true` only when the swap alone carries it
+out; `.director/update.py` treats every other entry as needing judgment.
 
 **Every entry that removes or renames a file** needs a search of the whole project
 for that path, as the swap's dependency step says: product code, scripts, tests,
