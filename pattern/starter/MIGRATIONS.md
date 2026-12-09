@@ -243,10 +243,15 @@ update is the swap alone.
   update gets the independent review.
 - **Switch the pointers once,** in swap step 7. The record is now
   `.director/install.json`. The section's `Check command` and `Update check` lines
-  read it. An installation at 3.17 or earlier has no installed `.director/update.py`,
-  so its swap runs by hand, and step 7 switches both lines after the starting
-  revision is read. When the tool runs the swap, its `apply` makes this switch: leave
-  both lines as they are before `plan`. The plan lists each `--receipt`
+  read it. An installation at 3.17 or earlier has no installed `.director/update.py`.
+  Its Director may run the swap with the installed `.director/update.py` of another
+  installation already at the pinned incoming revision, after checking that its bytes
+  match the pinned source's `pattern/starter/payload/update.py`, passing `--project`
+  with this project's root; never run the tool from the staged or fetched source.
+  Moving local edits out stays this project's judgment step. Without such a copy the
+  swap runs by hand, and step 7 switches both lines after the starting revision is
+  read. When the tool runs the swap, its `apply` makes this switch: leave both lines
+  as they are before `plan`. The plan lists each `--receipt`
   it will switch under `section_changes` and reads the starting revision and the
   carried fields from the old record; `apply` replaces that path with
   `.director/install.json`, keeping every other byte of the line, and runs the check

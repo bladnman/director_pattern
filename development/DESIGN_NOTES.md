@@ -3465,6 +3465,12 @@ discovery to keep alerting about an already-installed version.
   pre-3.18 non-trigger, `update.py` `check-record` blocking, and wording/hash checks)
   and full-suite verification are in progress separately; no live upgraded installation
   has run 3.20 yet.
+- **Status added later on December 9:** published as commit `3fb76a9`, with its
+  dedicated tests (`test_update_check.py` and the `update.py` tests); the pending
+  items above are closed by that commit. The maintainer's own installation was updated
+  to 3.20 (`3fb76a9`) and ran it, with its `Update check` line on the default record
+  (`python3 .director/update_check.py check`, no `--receipt`). Still not observed
+  live: the stale-pointer guard firing on a real installation.
 
 ## The update tool switches a stale receipt pointer (starter 3.21) — December 9, 2026
 
@@ -3535,3 +3541,25 @@ judgment. Each of ten real installations at 3.17 hit this.
   an open decision for the maintainer. 3.19 and 3.20 installations run their older tool's rule. A generated
   project whose check command names its setup receipt gets the switch, but its plan
   needs judgment, since that receipt records no `starter_revision`.
+
+**Added later on December 9 (the notes above stay as written):**
+
+- **Published:** commit `835a200`, after two independent reviews, with the full suite
+  at 391 tests passing.
+- **Design choices accepted as published:** a switch-only plan can be clean; two lines
+  of the same meaning still stop with `check-record`.
+- **Known limit, decision closed:** the maintainer decided that an installation at
+  3.17 or earlier may be updated by running an installed, reviewed copy of the pinned
+  incoming revision's `update.py` from outside the project with `--project`: the
+  installed `.director/update.py` of another installation already at that revision,
+  its bytes checked against the pinned `pattern/starter/payload/update.py`. Fetched or
+  staged code is never run this way, and moving local edits out stays each project's
+  Director's judgment step. The rule is written into MIGRATIONS, "From 3.17 or
+  earlier", as a later commit of 3.21 (no payload change, no revision bump); not yet
+  committed when this note was written.
+- **Runs so far** (where the notes above say no real installation has run 3.21): the
+  maintainer's own installation was updated from 3.20 to 3.21 (a clean swap with no
+  section change; the startup check reported `evidence_matched`). No installation has
+  yet had its section switched by `apply` outside fixtures and scratch copies;
+  read-only plans on several real 3.17 installations showed the switch, the 3.17
+  entry's judgment and set-aside files, and no `check-record`.

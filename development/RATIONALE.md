@@ -3004,7 +3004,8 @@ hand, and step 7 switches both lines after the starting revision is read. The on
 route for such an installation, a copy of the pinned incoming `update.py` run from
 outside the project with `--project`, is not authorized; whether to authorize it is
 an open decision for the maintainer. So none of the ten 3.17 installations gets the
-switch from a tool of its own on this update.
+switch from a tool of its own on this update. *(Decided later on December 9; see
+the note below.)*
 
 *Status.* Decided by the maintainer on December 9, 2026; implemented in the working
 tree; fixture-verified (full suite of 391 tests passing, measured by the test author
@@ -3012,6 +3013,31 @@ and by the scoped Director's reviewer); not committed or published when written;
 installation has run it. Independently reviewed twice, fixes applied in this entry.
 See the [parity matrix](BEHAVIOR_PARITY.md#the-update-tool-switches-a-stale-receipt-pointer--december-9-2026)
 and [validation notes](DESIGN_NOTES.md#the-update-tool-switches-a-stale-receipt-pointer-starter-321--december-9-2026).
+
+*Added later on December 9 (the text above stays as written):*
+
+- **Published.** Revision 3.21 was published as commit `835a200`, after two
+  independent reviews, with the full suite at 391 tests passing. Where the status
+  above says no installation has run it: the maintainer's own installation was updated
+  from 3.20 to 3.21 (a clean swap with no section change; the startup check reported
+  `evidence_matched`). No installation has yet had its section switched by `apply`
+  outside fixtures and scratch copies; read-only plans on several real 3.17
+  installations showed the switch, the 3.17 entry's judgment and set-aside files, and
+  no `check-record`.
+- **Design choices accepted.** Both choices that awaited the maintainer were accepted
+  as published: a plan whose only section change is the switch can be clean, and a
+  section with two lines of the same meaning still stops with `check-record`.
+- **The open route is decided.** The maintainer decided that an installation at 3.17
+  or earlier may be updated by running an installed, reviewed copy of the pinned
+  incoming revision's `update.py` from outside the project with `--project`: the
+  installed `.director/update.py` of another installation already at that revision,
+  its bytes checked against the pinned `pattern/starter/payload/update.py`. Fetched or
+  staged code is never run this way, and moving local edits out stays each project's
+  Director's judgment step. This closes the known limit's open decision. Such an
+  update is still never clean, since the "From 3.17 or earlier" entry needs judgment.
+  The rule is written into [MIGRATIONS](../pattern/starter/MIGRATIONS.md), "From 3.17
+  or earlier", as a later commit of revision 3.21; no payload file changes, so the
+  revision is not bumped. That commit was not yet made when this note was written.
 
 **December 9 — default update discovery to `.director/install.json` and fail closed on
 stale receipt pointers (starter revision 3.20; drafted in the working tree, not
@@ -3074,6 +3100,15 @@ an update-written `install.json` at a different SHA now errors in `update_check.
 blocks in `update.py` until it switches to `.director/install.json` or omits `--receipt`.
 See the [parity matrix](BEHAVIOR_PARITY.md#single-record-update-discovery-and-stale-pointer-guard--december-9-2026)
 and [validation notes](DESIGN_NOTES.md#single-record-update-discovery-and-stale-pointer-guard-starter-320--december-9-2026).
+
+*Status added later on December 9 (the text above stays as written):* revision 3.20
+was published as commit `3fb76a9`, with its dedicated tests
+(`development/tests/test_update_check.py` and the `update.py` tests). The maintainer's
+own installation was updated to 3.20 (`3fb76a9`) and ran it, with its `Update check`
+line on the default record (`python3 .director/update_check.py check`, no
+`--receipt`). Its stale-pointer guard has not yet been seen firing on a real
+installation. Its blocking `check-record` for a switchable stale pointer was
+superseded in part by 3.21, above.
 
 **December 5 — an installed update tool plans and applies the swap (stage 2,
 starter revision 3.19; drafted in the working tree, not committed or published):**

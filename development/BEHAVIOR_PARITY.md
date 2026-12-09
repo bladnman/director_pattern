@@ -35,6 +35,28 @@ holds the check boundary.
    incoming tool from outside the project is open for the maintainer. No
    installation has run 3.21.
 
+*Added later on December 9 (the list above stays as written):*
+
+- **Item 1, closed.** Published as commit `835a200` after two independent reviews,
+  with the full suite at 391 tests passing.
+- **Item 2, closed.** Both design choices were accepted as published: a switch-only
+  plan can be clean, and two lines of the same meaning still stop with `check-record`.
+- **Item 3, the route decided.** The maintainer decided that an installation at 3.17
+  or earlier may be updated by running an installed, reviewed copy of the pinned
+  incoming revision's `update.py` from outside the project with `--project`: the
+  installed `.director/update.py` of another installation already at that revision,
+  its bytes checked against the pinned `pattern/starter/payload/update.py`. Fetched or
+  staged code is never run this way, and moving local edits out stays each project's
+  Director's judgment step. It goes into MIGRATIONS, "From 3.17 or earlier", as a
+  later commit of 3.21 (no payload change, no revision bump); not yet committed when
+  this note was written.
+- **Item 3, runs so far.** Where the text above says no installation has run 3.21: the
+  maintainer's own installation was updated from 3.20 to 3.21 (a clean swap with no
+  section change; the startup check reported `evidence_matched`). No installation has
+  yet had its section switched by `apply` outside fixtures and scratch copies;
+  read-only plans on several real 3.17 installations showed the switch, the 3.17
+  entry's judgment and set-aside files, and no `check-record`.
+
 ## Single-record update discovery and stale-pointer guard — December 9, 2026
 
 Starter revision 3.20 defaults `update_check.py` to its own `.director` root and
@@ -64,6 +86,14 @@ holds the check boundary.
 2. Dedicated 3.20 unit/fixture tests and full-suite verification are pending the
    parallel test author's run and Project Director acceptance.
 3. Not verified on a live upgraded installation.
+
+*Status added later on December 9 (the list above stays as written):* items 1 and 2
+are closed. Revision 3.20 was published as commit `3fb76a9` with its dedicated tests
+(`test_update_check.py` and the `update.py` tests). Item 3 is partly closed: the
+maintainer's own installation was updated to 3.20 (`3fb76a9`) and ran it, with its
+`Update check` line on the default record (`python3 .director/update_check.py check`,
+no `--receipt`). Still not observed live: the stale-pointer guard firing on a real
+installation.
 
 ## The installed update tool — December 5, 2026
 
