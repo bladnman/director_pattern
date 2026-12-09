@@ -1066,8 +1066,8 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.20)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.20')
+        self.assertIn("The manifest's `starter_revision` (now 3.21)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.21')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1301,7 +1301,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.20')
+        self.assertEqual(receipt['starter_revision'], '3.21')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])

@@ -3465,3 +3465,73 @@ discovery to keep alerting about an already-installed version.
   pre-3.18 non-trigger, `update.py` `check-record` blocking, and wording/hash checks)
   and full-suite verification are in progress separately; no live upgraded installation
   has run 3.20 yet.
+
+## The update tool switches a stale receipt pointer (starter 3.21) — December 9, 2026
+
+These notes cover starter revision 3.21, drafted in the working tree on top of
+published 3.20 and recorded under
+[R11](RATIONALE.md#r11--update-from-a-pinned-public-source-without-replacing-project-state)
+(December 9, 3.21); the
+[matrix](BEHAVIOR_PARITY.md#the-update-tool-switches-a-stale-receipt-pointer--december-9-2026)
+holds the dispositions. Changed in `pattern/starter/`: `payload/update.py` (`plan`
+lists a switch of a single stale `--receipt` path on the section's `Check command` or
+`Update check` line under `section_changes`, reads the starting revision and carried
+fields from the old record, and reports the switched `check_command`; `apply` writes
+the switch with the block, in the same apply step and backup, and runs the check with
+the switched command; an ambiguous line keeps `check-record`), `payload/UPDATES.md`
+("The swap" tool paragraph, "The update tool", the reason list and the result
+fields), `MIGRATIONS.md` ("From 3.17 or earlier", "Switch the pointers once"),
+`manifest.json` (`3.21`), `README.md`, and regenerated `hashes.json`.
+
+### Regression case that led to it
+
+An installation at 3.17 or earlier names an older receipt in its `Check command` line,
+and often in its `Update check` line, and has no `.director/install.json`. Under 3.20
+the plan stopped with `check-record`, which no flag clears. Switching the lines by hand
+before `apply` broke the startup check (the new record did not exist yet) and lost the
+starting revision, so the plan then needed `--previous-record`, which makes it
+judgment. Each of ten real installations at 3.17 hit this.
+
+### Checks and claim boundary
+
+- **Status:** Decided by the maintainer (December 9); implemented in the working tree;
+  not committed or published when written. Independently reviewed twice, fixes
+  applied (an added test, the failure breakdown below, wording).
+- **Fixture tests (test author):** `UpdateToolOldReceiptTests` in
+  `development/tests/test_update_tool.py`, seven tests: the plan lists the switch in
+  place of `check-record`; `apply` switches only the paths, writes
+  `.director/install.json` and the check passes; a failed check restores the section
+  and removes the new record; a project helper path, the `--receipt=PATH` form and a
+  variant label stay byte for byte; an ambiguous line (two `--receipt` values, or the
+  path twice) still blocks; two lines of the same meaning (two `Check command` lines,
+  or an `Update check` and an `Update-check command` line) still block, added after
+  review and failing with the line-count guard removed; a section already on
+  `.director/install.json` lists nothing. The 3.20 test that asserted a stale `Update
+  check` pointer blocks was rewritten to assert the switch, with a clean plan applied
+  without `--allow-` flags.
+- **Against 3.20:** the eight new and rewritten tests give 3 failures and 10 errors on
+  the 3.20 `update.py`, subtests counted. The plan-switch, apply-switch,
+  failed-check-restore, helper-path and flag-form tests and the rewritten 3.20 test
+  fail because 3.20 does not switch; the ambiguity and already-switched tests error
+  only because `section_changes` does not exist in 3.20, and guard against the switch
+  reaching too far. All pass on 3.21.
+- **Full suite:** 391 tests OK, measured by the test author and by the scoped
+  Director's reviewer.
+- **Rationale author's run:** after the documentation edits, `test_behavior_parity.py`
+  ran 18 tests OK and `test_package.py` 24 tests OK; neither exercises the new tool
+  behavior.
+- **Not scripted:** an outside session making the switch.
+- **Not checked by `apply`:** it runs only the startup check, so a switched `Update
+  check` line is not run. A check command that runs a checker other than the bundled
+  one is switched with a plan note; the restore on a failed check is the safety. A
+  continuation line that starts with `-` is read as a new list item, so a wrapped
+  command split there is misread (older than this change).
+- **Not run:** any real installation updating to 3.21; fresh host trials.
+- **Known limit:** the switch reaches an installation's own update only once its
+  installed `update.py` is 3.21 or later. Installations before 3.19 have none and
+  switch by hand within the swap, step 7 switching both lines after the starting
+  revision is read (MIGRATIONS). A copy of the pinned incoming `update.py`, run from
+  outside the project with `--project`, is not authorized; whether to authorize it is
+  an open decision for the maintainer. 3.19 and 3.20 installations run their older tool's rule. A generated
+  project whose check command names its setup receipt gets the switch, but its plan
+  needs judgment, since that receipt records no `starter_revision`.

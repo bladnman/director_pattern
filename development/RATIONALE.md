@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.20).** The pattern is the
+**The current design (starter revision 3.21).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -39,8 +39,11 @@ swapping the block and payload files whole for published bytes: a locally edited
 is set aside and reported, project values live on the section's lines and in
 `.director/LOCAL.md`, and the daily check compares `starter_revision`. From 3.19 an
 installed `.director/update.py` plans and applies that swap, reading the incoming
-revision as data, and from 3.20 `.director/update_check.py` defaults to
-`.director/install.json` and fails closed on stale receipt pointers
+revision as data; from 3.20 `.director/update_check.py` defaults to
+`.director/install.json` and fails closed on stale receipt pointers; and from 3.21
+the tool switches a stale `--receipt` path on the section's check and update-check
+lines to `.director/install.json` itself, listed in the plan, leaving every other
+byte of the section as it was
 ([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state),
 [R16](#r16--separate-replaceable-engine-from-project-owned-integration)).
 
@@ -2886,6 +2889,129 @@ separate from the fresh affected retry; neither successful startup nor this narr
 correction establishes universal host compliance.
 
 ## R11 — Update from a pinned public source without replacing project state
+
+**December 9 — the update tool switches a stale `--receipt` on the section's two
+command lines itself (starter revision 3.21; supersedes in part the December 5 (3.19)
+entry's "it never edits the project section" and the 3.20 entry's blocking
+`check-record` for a line that can be switched; drafted in the working tree on top of
+published 3.20, not committed or published):** An installation at 3.17 or earlier
+names an older, project-specific receipt in the project section's `Check command` line,
+and often in its `Update check` line, and usually has no `.director/install.json`.
+Under 3.20 the tool's `plan` stopped such an installation with `check-record`, which no
+flag clears, and asked the owner to switch the pointers first. Done by hand before
+`apply`, that switch breaks the startup check (the record it now names does not exist
+yet) and hides the starting revision, so the plan then needs `--previous-record`, an
+override that makes it a judgment plan. Each of ten real installations at 3.17 hit
+this. The maintainer decided on December 9, 2026 that the updater makes the
+switch itself.
+
+*Implemented in the working tree (not committed or published).*
+
+- **The switch, listed and bound to the plan.** Where the `Check command` or `Update
+  check` line passes `--receipt` with a path other than `.director/install.json`,
+  [`update.py`](../pattern/starter/payload/update.py) `plan` lists the switch under
+  `section_changes` (`line`, and the full line `from` and `to`), which `plan_sha256`
+  covers. It reads `starting_revision` and the carried fields (`review_policy`,
+  `project_id`, `version_control`) from the old record (`previous_record`), and
+  `check_command` is the switched command. `apply` writes the switch with the block,
+  in the same apply step and backup, runs step 9's check with the switched command and restores on a failed check; its result names
+  `section_changed`.
+- **Only the path changes.** The label, the flag form (`--receipt PATH` or
+  `--receipt=PATH`), a project's own helper path and every other argument stay byte
+  for byte, as does every other byte of AGENTS.md.
+- **An ambiguous line still stops.** Two lines of the same meaning, more than one
+  `--receipt`, or a path not written exactly once in the line keeps the blocking
+  `check-record`, and the line is switched by hand.
+- **Guidance.** [UPDATES](../pattern/starter/payload/UPDATES.md#the-update-tool)
+  ("The swap" tool paragraph, "The update tool", the reason list and the result
+  fields) and [MIGRATIONS](../pattern/starter/MIGRATIONS.md) ("From 3.17 or earlier",
+  "Switch the pointers once": leave both lines for the tool; switch by hand only on
+  `check-record`, or when the update runs without the tool, after the starting
+  revision is read). Manifest at 3.21, `hashes.json` regenerated. The 3.20 guard in
+  `update_check.py` is unchanged.
+
+*Design-intent disposition, against the previous path.* Since 3.19 the documented
+promise was that the tool never edits the project section (UPDATES, "The update
+tool"; the December 5 entry below), and the pointer switch was the owner's hand step
+(MIGRATIONS, "Switch the pointers once", swap step 7).
+
+- *Purpose and failure prevented:* the section holds the project's own integration
+  (its check command, guards, helper paths, roster and store lines). Keeping it under
+  the owner's hand stops a tool from reinterpreting project values, such as rewriting
+  a helper path, dropping a guard or acting on a line it read wrongly.
+- *What is preserved:* the tool makes one fully specified substitution, a single
+  `--receipt` path to `.director/install.json`. It is listed in the plan before
+  `apply`, bound by the plan's hash, backed up, and verified by the check, with a
+  restore on failure. Every other byte of the section stays, and an ambiguous case
+  still stops. LOCAL.md, other project-owned files, the store and Git stay untouched.
+- *Tradeoff:* the tool now writes one kind of project-owned text. A project that
+  pointed a line at another record on purpose gets that line switched, shown in the
+  plan, instead of being stopped; under 3.20 it was stopped.
+- *Active route:* UPDATES, "The update tool" and the swap's tool paragraph; MIGRATIONS,
+  "From 3.17 or earlier", "Switch the pointers once"; `update.py` `plan` (the section
+  switch) and `apply` (step 6, written with the block).
+- *Regression oracle:* the seven tests of `UpdateToolOldReceiptTests` in
+  `development/tests/test_update_tool.py`:
+  `test_a_317_section_on_an_old_receipt_plans_the_pointer_switch_instead_of_check_record`,
+  `test_b_apply_switches_only_the_receipt_paths_writes_install_json_and_the_check_passes`,
+  `test_b_a_failed_check_restores_the_section_and_removes_the_new_record`,
+  `test_c_a_project_helper_path_flag_form_and_label_are_kept_byte_for_byte`,
+  `test_d_an_ambiguous_receipt_line_still_blocks_with_check_record_and_apply_refuses`,
+  `test_d_two_lines_of_the_same_meaning_each_on_a_stale_receipt_still_block` (added
+  after review: two `Check command` lines, or an `Update check` and an `Update-check
+  command` line; it fails with the line-count guard removed),
+  `test_e_a_section_already_on_install_json_lists_no_section_changes`. The 3.20 test
+  that asserted a stale `Update check` pointer blocks was rewritten as
+  `test_a_stale_update_check_receipt_pointer_is_switched_on_the_section_line_not_blocked`.
+  On the 3.20 `update.py` these eight tests give 3 failures and 10 errors, subtests
+  counted. The plan-switch, apply-switch, failed-check-restore, helper-path and
+  flag-form tests, and the rewritten 3.20 test, fail because 3.20 does not switch.
+  The ambiguity tests (`test_d_…`) and the already-switched test (`test_e_…`) error
+  only because `section_changes` does not exist in 3.20; they guard against the
+  switch reaching too far, not against 3.20. On 3.21 all pass; the full suite passes
+  391 tests.
+- *Independent review:* done twice; the reviews asked for the fixes made in this
+  entry (the added test, the failure breakdown above, the known limit's wording, and
+  the points below). Acceptance rests with the scoped Director and the maintainer.
+
+*Design choices awaiting the maintainer's acceptance.* The scoped Director judged each
+within the maintainer's direction; the maintainer has not ruled on them:
+
+- **A plan whose only section change is such a switch can be clean,** so the outside
+  swap, which passes no `--allow-` flag, may make that switch. Judged within the
+  direction because the switch is mechanical, listed and checked. Oracle: the
+  rewritten 3.20 test above (a clean plan, applied with no `--allow-` flag). UPDATES
+  ("Who updates, and when to review") now tells the outside session to report each
+  switched line with its result. A start at 3.17 or earlier is never clean anyway,
+  since its migration entry needs judgment.
+- **Generated projects get the switch too.** A generated project whose `Check
+  command` names its setup receipt has that path switched the same way; the setup
+  receipt records no `starter_revision`, so the starting revision is unrecorded and
+  every migration entry applies, and the plan needs judgment rather than being clean.
+- **A section with two lines of the same meaning stays `check-record`.** The tool does
+  not pick one.
+
+*Known limit.* The tool that runs is the copy already installed, so the switch reaches
+an installation's own update only once its installed `update.py` is 3.21 or later. An
+installation before 3.19 has no installed `update.py`; its own update runs the swap by
+hand, where step 7's switch is part of the swap, after the starting revision is read,
+not a step before it. A 3.19 or 3.20 installation updating to 3.21 runs its older
+tool, which keeps that revision's rule (under 3.20, `check-record` for a stale `Update
+check` line, whose hand switch breaks nothing there because the check command already
+reads `.director/install.json`). The MIGRATIONS entry now says plainly that an
+installation at 3.17 or earlier has no installed `update.py`, so its swap runs by
+hand, and step 7 switches both lines after the starting revision is read. The one tool
+route for such an installation, a copy of the pinned incoming `update.py` run from
+outside the project with `--project`, is not authorized; whether to authorize it is
+an open decision for the maintainer. So none of the ten 3.17 installations gets the
+switch from a tool of its own on this update.
+
+*Status.* Decided by the maintainer on December 9, 2026; implemented in the working
+tree; fixture-verified (full suite of 391 tests passing, measured by the test author
+and by the scoped Director's reviewer); not committed or published when written; no
+installation has run it. Independently reviewed twice, fixes applied in this entry.
+See the [parity matrix](BEHAVIOR_PARITY.md#the-update-tool-switches-a-stale-receipt-pointer--december-9-2026)
+and [validation notes](DESIGN_NOTES.md#the-update-tool-switches-a-stale-receipt-pointer-starter-321--december-9-2026).
 
 **December 9 — default update discovery to `.director/install.json` and fail closed on
 stale receipt pointers (starter revision 3.20; drafted in the working tree, not

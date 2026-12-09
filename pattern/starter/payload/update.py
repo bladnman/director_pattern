@@ -3,8 +3,11 @@
 
 The incoming revision is data. This installed copy reads the staged source's manifest,
 hashes, migration notes, block and payload bytes, and never imports or runs a file from
-it. It never edits the project section, LOCAL.md, other project-owned files, the request
-store or Git. Python 3.10+, standard library, macOS/Linux.
+it. It never edits LOCAL.md, other project-owned files, the request store or Git, nor
+the project section except for one change listed in the plan's `section_changes`: a
+`--receipt` path on the section's Check command or Update check line becomes
+.director/install.json, every other byte of the line kept. Python 3.10+, standard
+library, macOS/Linux.
 
     python3 .director/update.py plan  --source STAGED [--pin SHA] [--text]
     python3 .director/update.py apply --source STAGED [--pin SHA] --plan-sha256 HASH [--allow-...]
@@ -43,6 +46,8 @@ SKIP_DIRS = {'.git', '.hg', '.svn', 'node_modules', 'bower_components', 'vendor'
              '.tox', '.mypy_cache', '.pytest_cache', '.ruff_cache', '.cache', '.next', '.nuxt', '.gradle', 'Pods',
              'DerivedData', '.build'}
 RECORD_AREAS = ('.director/receipts/', '.director/requests/', '.director/sources/', '.director/install.json')
+RECORD = '.director/install.json'
+SECTION_KEYS = {'check': 'Check command', 'update_check': 'Update check'}
 MIGRATION_KEYS = {'heading', 'before', 'layout', 'mechanical', 'published_hashes_only', 'removes'}
 MAX_FILE = 4_000_000
 MAX_SCAN_FILE = 512_000_000   # a text file past this is not searched, and the search is incomplete
@@ -312,13 +317,28 @@ def section_lines(section):
             continue
         i = hits[0]
         label, value = re.match(r'\s*[-*]\s+(' + pattern + r')\s*:\s*(.*)$', lines[i], re.I).groups()
+        span = 1
         for following in lines[i + 1:]:
             if following.startswith(('  ', '\t')) and not re.match(r'\s*[-*|]', following):
                 value += ' ' + following.strip()
+                span += 1
             else:
                 break
-        found[key] = {'label': label, 'value': value.strip(), 'count': len(hits)}
+        found[key] = {'label': label, 'value': value.strip(), 'count': len(hits), 'index': i, 'span': span}
     return found
+
+
+def receipt_switch(line, physical):
+    """The section line's text and its command with the one --receipt path replaced by .director/install.json, every
+    other byte kept; None when the switch is not unambiguous (two lines of this meaning, no single --receipt value, or
+    a value whose text does not occur exactly once in the line)."""
+    if line['count'] != 1:
+        return None
+    command = command_of(line['value'])
+    values = options_of(command)[1].get('--receipt') or []
+    if len(values) != 1 or not values[0] or physical.count(values[0]) != 1 or command.count(values[0]) != 1:
+        return None
+    return physical.replace(values[0], RECORD, 1), command.replace(values[0], RECORD, 1)
 
 
 def command_of(value):
@@ -558,16 +578,46 @@ def build_plan(args):
     need('check' in lines, 'the project section has no Check command line')
     check_command = command_of(lines['check']['value'])
     options = options_of(check_command)[1]
+    physical = agents_text.splitlines(keepends=True)
+    section_changes, section_edits = [], []
+
+    def switch_receipt(key):
+        """The one section change this tool makes: a --receipt path on the Check command or Update check line becomes
+        .director/install.json. Returns the switched command, or None when the line cannot be switched unambiguously."""
+        line = lines[key]
+        number = section_pair[0] + line['index']
+        chunk = physical[number:number + line['span']]
+        text = ''.join(chunk[:-1]) + chunk[-1].splitlines()[0]
+        switched = receipt_switch(line, text)
+        if switched is None:
+            return None
+        start = sum(len(part) for part in physical[:number])
+        section_changes.append({'line': key, 'from': text, 'to': switched[0]})
+        section_edits.append((start, start + len(text), switched[0]))
+        return switched[1]
+
     if script_of(check_command) != '.director/startup_check.py':
         notes.append('the check command runs ' + script_of(check_command) + ', not the bundled checker; its arguments '
                      'were read as the bundled checker\'s')
     root_option = relative_path(project, (options.get('--root') or ['.director'])[0]).rstrip('/')
     need(root_option == '.director', 'the check command names an installation root other than .director')
     hook_source = relative_path(project, (options.get('--hook-source') or ['AGENTS.md'])[0])
-    receipt = relative_path(project, (options.get('--receipt') or ['.director/install.json'])[0])
-    if receipt != '.director/install.json':
-        reason('check-record', 'the check command reads %s, not .director/install.json: do the pointer switch of the '
-                               'migration entry that moves to the install record first' % receipt)
+    receipt = relative_path(project, (options.get('--receipt') or [RECORD])[0])
+    check_after = check_command
+    if receipt != RECORD:
+        check_after = switch_receipt('check')
+        if check_after is None:
+            check_after = check_command
+            reason('check-record', 'the check command reads %s, not %s, and its line cannot be switched unambiguously '
+                                   '(one Check command line with one --receipt value, written once): switch it by hand '
+                                   'under the migration entry that moves to the install record' % (receipt, RECORD))
+    stale_update_check = None
+    if 'update_check' in lines:
+        pointed = (options_of(command_of(lines['update_check']['value']))[1].get('--receipt') or [None])[0]
+        if pointed is not None:
+            pointed_rel = relative_path(project, pointed)
+            if pointed_rel != RECORD and switch_receipt('update_check') is None:
+                stale_update_check = pointed_rel
     hook = inside(project, hook_source)
     hook_text = agents_text if hook_source == 'AGENTS.md' else read(hook).decode('utf-8')
     if hook_source != 'AGENTS.md':
@@ -748,6 +798,14 @@ def build_plan(args):
         block_status = 'edited-set-aside'
         set_aside.append(hook_source)
     new_hook = hook_text[:start] + incoming_block + hook_text[end:]
+    # AGENTS.md as apply writes it: the block (when it lives there) and the planned section switches, nothing else.
+    edits = sorted(section_edits + ([(start, end, incoming_block)] if hook_source == 'AGENTS.md' else []))
+    need(all(one[1] <= two[0] for one, two in zip(edits, edits[1:])), 'a section line to switch overlaps the block')
+    new_agents = agents_text
+    for edit_start, edit_end, text in reversed(edits):
+        new_agents = new_agents[:edit_start] + text + new_agents[edit_end:]
+    if hook_source == 'AGENTS.md':
+        new_hook = new_agents
     block = {'file': hook_source, 'marker': marker, 'route': route, 'status': block_status,
              'file_sha256': sha(hook_text.encode()), 'sha256_before': as_stands,
              'sha256_after': sha(('\n'.join(incoming_block.splitlines()) + '\n').encode()),
@@ -797,13 +855,10 @@ def build_plan(args):
         reason('source-unpublished', 'no source SHA: pass --pin with the SHA swap step 1 resolved')
     elif not source['published']:
         reason('source-unpublished', source['basis'])
-    if 'update_check' in lines:
-        pointed = (options_of(command_of(lines['update_check']['value']))[1].get('--receipt') or [None])[0]
-        if pointed is not None:
-            pointed_rel = relative_path(project, pointed)
-            if pointed_rel != '.director/install.json':
-                reason('check-record', 'the Update check line reads %s, not .director/install.json: switch it to '
-                                       '.director/install.json or omit --receipt first' % pointed_rel)
+    if stale_update_check:
+        reason('check-record', 'the Update check line reads %s, not %s, and cannot be switched unambiguously (one '
+                               'Update check line with one --receipt value, written once): switch it to %s or omit '
+                               '--receipt first' % (stale_update_check, RECORD, RECORD))
     carried = {}
     for key in ('review_policy', 'project_id', 'version_control'):
         for relative, record in ((previous_rel, previous_record), ('.director/install.json', install_record)):
@@ -811,8 +866,8 @@ def build_plan(args):
                 carried[key] = relative
                 break
     changes = [e for e in entries if e['action'] not in ('held', 'seed-present', 'current')]
-    already = (not changes and not removed and block_status == 'current' and install_record is not None
-               and install_record.get('starter_revision') == incoming
+    already = (not changes and not removed and block_status == 'current' and not section_changes
+               and install_record is not None and install_record.get('starter_revision') == incoming
                and (install_record.get('source') or {}).get('sha') == source['sha'])
     tool = Path(__file__).absolute()
     plan = {
@@ -823,7 +878,7 @@ def build_plan(args):
         'overrides': overrides_used,
         'source': {'sha': source['sha'], 'head': source['head'], 'published': source['published'], 'basis': source['basis']},
         'starting_revision': starting, 'starting_revision_from': starting_from, 'incoming_revision': incoming,
-        'check_command': check_command, 'previous_record': previous_rel,
+        'check_command': check_after, 'section_changes': section_changes, 'previous_record': previous_rel,
         'install_record_sha256': sha(read(record_path)) if record_path.is_file() else None,
         'files': entries, 'held': [dict(path='.director/' + n, **d) for n, d in sorted(decisions.items())],
         'set_aside': set_aside, 'removed': removed, 'block': block, 'migrations': applicable, 'store': store,
@@ -832,6 +887,7 @@ def build_plan(args):
     }
     plan['plan_sha256'] = sha(canonical_json(plan).encode())
     return plan, source, {'project': project, 'home': home, 'hook': hook, 'hook_text': hook_text, 'new_hook': new_hook,
+                          'agents': agents, 'agents_sha256': sha(agents_text.encode()), 'new_agents': new_agents,
                           'previous_record': previous_record, 'install_record': install_record}
 
 
@@ -855,6 +911,9 @@ def summary(plan):
         out.append('Removed %s: %s' % (r['path'], r['action']))
     b = plan['block']
     out.append('Block in %s (%s): %s' % (b['file'], b['marker'], b['status']))
+    for change in plan['section_changes']:
+        old = (options_of(command_of(change['from']))[1].get('--receipt') or ['?'])[0]
+        out.append('Section: %s --receipt %s -> %s' % (SECTION_KEYS[change['line']], old, RECORD))
     for m in plan['migrations']:
         out.append('Migration "%s": %s' % (m['heading'], 'mechanical' if m['mechanical'] else 'needs judgment'))
     deps = plan['dependencies']
@@ -966,7 +1025,7 @@ def apply(args):
         changing = [e['path'] for e in plan['files'] if e['action'] in ('upstream-replace', 'local-edit-set-aside-replace')]
         deleting = [r['path'] for r in plan['removed'] if r['action'] == 'delete']
         saved = {}
-        for relative in [hook_rel, record_rel] + changing + deleting:
+        for relative in [hook_rel, 'AGENTS.md', record_rel] + changing + deleting:
             path = inside(project, relative)
             if relative in saved or not path.is_file():
                 continue
@@ -1002,12 +1061,19 @@ def apply(args):
                 unchanged(r['path'], r['sha256'])
                 (project / r['path']).unlink()
                 done['deleted'].append(r['path'])
-        # Step 6: the block, byte for byte; every other byte of the file stays.
+        # Step 6: the block, byte for byte, and the planned receipt switch on the section's lines; every other byte
+        # of the file stays.
+        writes = {}
         if plan['block']['status'] != 'current':
             unchanged(hook_rel, plan['block']['file_sha256'])
-            data = state['new_hook'].encode()
-            atomic_write(state['hook'], data, state['hook'].stat().st_mode & 0o777)
-            done['changed'].append((hook_rel, sha(data)))
+            writes[hook_rel] = (state['hook'], state['new_hook'])
+        if plan['section_changes']:
+            unchanged('AGENTS.md', state['agents_sha256'])
+            writes['AGENTS.md'] = (state['agents'], state['new_agents'])
+        for relative, (path, text) in writes.items():
+            data = text.encode()
+            atomic_write(path, data, path.stat().st_mode & 0o777)
+            done['changed'].append((relative, sha(data)))
         # Step 8: the install record.
         if plan['install_record_sha256']:
             unchanged(record_rel, plan['install_record_sha256'])
@@ -1029,7 +1095,7 @@ def apply(args):
         data = (json.dumps(record, indent=1, ensure_ascii=False) + '\n').encode()
         atomic_write(home / 'install.json', data, 0o644)
         (done['changed'] if plan['install_record_sha256'] else done['created']).append((record_rel, sha(data)))
-        # Step 9: the check, exactly as the section states it.
+        # Step 9: the check, exactly as the section now states it.
         ok, check = run_check(project, plan['check_command'])
         stopped = None
     except BaseException as error:   # Interruption included: undo this update's own writes before leaving.
@@ -1037,6 +1103,7 @@ def apply(args):
         check = {'status': 'not run', 'gap': 'apply stopped: %s: %s' % (type(error).__name__, str(error)[:300])}
     report.update(backup=backup.relative_to(project).as_posix() + '/' if backup.exists() else None,
                   created=[p for p, _ in done['created']], changed=[p for p, _ in done['changed']], deleted=done['deleted'],
+                  section_changed=plan['section_changes'] if any(p == 'AGENTS.md' for p, _ in done['changed']) else [],
                   held=sorted(d['path'] for d in plan['held'] if d['held']), set_aside=plan['set_aside'],
                   left_in_place=[r['path'] for r in plan['removed'] if r['action'] == 'left-in-place'],
                   migrations=plan['migrations'], dependency_hits=plan['dependencies']['total'], check=check)
@@ -1068,6 +1135,8 @@ def apply_summary(report):
     for key in ('held', 'set_aside', 'left_in_place', 'created', 'changed', 'deleted'):
         if report.get(key):
             out.append('%s: %s' % (key, ', '.join(report[key])))
+    for change in report.get('section_changed', []):
+        out.append('Section %s: %s' % (SECTION_KEYS[change['line']], change['to'].strip()[:200]))
     for r in report.get('reasons', []):
         out.append('Refused [%s]: %s' % (r['code'], r['detail']))
     if 'check' in report:

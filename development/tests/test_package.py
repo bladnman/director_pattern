@@ -403,7 +403,7 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_starter_manifest_records_revision_and_format_number(self):
         # Static manifest check only; the installer's receipt is checked in test_flat_starter.
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["starter_revision"], "3.20")
+        self.assertEqual(manifest["starter_revision"], "3.21")
         self.assertEqual(manifest["starter_version"], 3)
 
     # Revision 3.18: pattern/starter/hashes.json lists the published bytes an update classifies by. It is generated
@@ -531,6 +531,11 @@ class PackageBoundaryTests(unittest.TestCase):
                       "`--allow-` flag. It does not commit: it leaves the result for the project's Director to review and "
                       "commit, and tells the user so. Where that tool is not installed, or its plan is not clean, the update "
                       "runs in the project's own conversation as above.", outside)
+        # Revision 3.21: a clean plan can switch the section's --receipt paths, and the outside session reports each
+        # switched line.
+        self.assertEqual(updates.count("A clean plan can include `section_changes` (the receipt switch \"The update tool\" "
+                                       "describes); the outside session reports each switched line with the result it "
+                                       "leaves for the project's Director."), 1)
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
         self.assertIn("update.py", manifest["payload"])
         self.assertTrue((PATTERN / "starter/payload/update.py").is_file())

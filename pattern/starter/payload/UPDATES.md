@@ -28,12 +28,14 @@ work of these steps and treats the incoming revision as data. After step 1, run
 `python3 .director/update.py plan --source <staging> --pin <SHA>` and read the
 result: each file set aside, each held file with the section line that held it
 (overrule a wrong reading with `--hold` or `--no-hold`), each applicable migration
-and whether it needs judgment, and every dependency hit. Fix each hit where this
-project's authority allows and report the rest, and do by hand each migration step
-that needs judgment. Rerun `plan` after your fixes, then run `apply` with the same
-arguments and the new `plan_sha256`: it does steps 2 to 4, 6, 8 and 9, restoring on a
-failed check, and refuses a plan that changed since you read it. Steps 1, 10 and 11, the fixes of step
-5 and the judgment of step 7 stay yours ("The update tool").
+and whether it needs judgment, every dependency hit, and each section line whose
+`--receipt` it will switch to `.director/install.json` (`section_changes`; leave those
+lines for `apply`). Fix each hit where this project's authority allows and report the
+rest, and do by hand each migration step that needs judgment. Rerun `plan` after your
+fixes, then run `apply` with the same arguments and the new `plan_sha256`: it does
+steps 2 to 4, 6, 8 and 9 and the listed section switches, restoring on a failed check,
+and refuses a plan that changed since you read it. Steps 1, 10 and 11, the fixes of
+step 5 and the judgment of step 7 stay yours ("The update tool").
 
 Do these steps in order. Paths are project-relative; "the pinned source" is the
 staging copy from step 1.
@@ -148,8 +150,13 @@ END swap page
 `.director/update.py` is the installed copy that runs; it reads the staged source's
 manifest, `hashes.json`, MIGRATIONS headings, block and payload as data and never runs
 a file from it. In the staging checkout it runs only read-only git queries (the pinned
-tree and the pin's ancestry). It never edits the project section, LOCAL.md, other
-project-owned files, the store or Git.
+tree and the pin's ancestry). It never edits LOCAL.md, other project-owned files, the
+store or Git. In the project section it makes one change, and only as the plan lists
+it under `section_changes`: where the `Check command` or `Update check` line passes
+`--receipt` with a path other than `.director/install.json`, it replaces that path with
+`.director/install.json` and keeps every other byte of the line, the label, the helper
+path and the other arguments included. `apply` writes that switch with the block, in
+the same backup, and runs the check with the switched command.
 
 ```sh
 python3 .director/update.py plan --source <staging> --pin <full SHA> [--text]
@@ -174,6 +181,9 @@ from, `incoming_revision`, `source` (`sha`, `published`), `files` (each `path` w
 holdable path with the section `line`, the `reading` and whether it is `certain`),
 `set_aside`, `removed` (`delete` for published bytes, otherwise `left-in-place`),
 `block` (`status`: `current`, `published`, `record-matched` or `edited-set-aside`),
+`section_changes` (each `line`, `check` or `update_check`, with its full text `from`
+and `to`), `check_command` (the command step 9 runs, after any switch),
+`previous_record` (the record the check read before this update),
 `migrations` (each applicable entry, `mechanical` or not), `store`, `dependencies`
 (`total`, and each hit's file, line and text; `record_hits` counts lines in receipts,
 requests and sources, which stay as written; binary files and nested repositories are
@@ -188,8 +198,10 @@ delete it first when the check blocks on it); `migration-judgment`, `migration-u
 doing those steps by hand; `dependency-hits` and `dependency-search-incomplete` take
 `--allow-dependency-hits`, given after fixing or reporting each hit;
 `source-unpublished` takes `--allow-unpublished`; `store-change`,
-`held-reading-uncertain` and `check-record` stop `apply` until the plan changes (an
-override then makes it `override-used`); `start-route` and `tool-outdated` (an incoming
+`held-reading-uncertain` and `check-record` (a stale `--receipt` the tool cannot switch
+unambiguously: two lines of that meaning, more than one `--receipt`, or a path not
+written exactly once in the line) stop `apply` until the plan changes (an override then
+makes it `override-used`); `start-route` and `tool-outdated` (an incoming
 manifest key this tool does not know) stop it, and the update runs by hand. This
 project's Director may apply with these flags, and step 10's review follows; the
 outside swap passes none.
@@ -201,8 +213,9 @@ restore left files someone else changed (`restore.left`); 6, `apply` stopped on 
 error or interruption and the update was restored; 7, the restore itself failed:
 restore by hand from the backup's `UPDATE-BACKUP.json`, which lists the saved, created
 and deleted paths. The `apply` result names the
-`backup`, the files `created`, `changed` and `deleted`, `held`, `set_aside`,
-`left_in_place`, the `check` result and `review_required`.
+`backup`, the files `created`, `changed` and `deleted`, `section_changed` (the
+`section_changes` it wrote), `held`, `set_aside`, `left_in_place`, the `check` result
+and `review_required`.
 
 The incoming manifest's `migrations` list declares each MIGRATIONS entry by its exact
 `heading`, with `before` (it applies from any lower or unrecorded revision) and
@@ -254,7 +267,9 @@ change and no dependency hit. It runs that project's installed tool, `plan` and 
 `--previous-record` or `--allow-` flag. It does not commit: it leaves the result for
 the project's Director to review and commit, and tells the user so. Where that tool is
 not installed, or its plan is not clean, the update runs in the project's own
-conversation as above. Never patch another installation's files
+conversation as above. A clean plan can include `section_changes` (the receipt switch
+"The update tool" describes); the outside session reports each switched line with the
+result it leaves for the project's Director. Never patch another installation's files
 from outside in any other way, even by following this guide.
 
 A clean swap is bounded, well specified and checked by the startup check. It is a

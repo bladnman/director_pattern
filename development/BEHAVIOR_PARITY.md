@@ -1,5 +1,40 @@
 # Preserving the design obligations in the flat foundation
 
+## The update tool switches a stale receipt pointer — December 9, 2026
+
+Starter revision 3.21 lets `update.py` switch a stale `--receipt` path on the project
+section's `Check command` and `Update check` lines to `.director/install.json` itself,
+listed in the plan under `section_changes`, written with the block in `apply` and
+checked by step 9. Under 3.20 the plan stopped with `check-record`, and the hand switch
+before `apply` broke the startup check and lost the starting revision
+([R11](RATIONALE.md#r11--update-from-a-pinned-public-source-without-replacing-project-state),
+December 9, 3.21). **Decided by the maintainer and implemented in the working tree;
+fixture-verified (full suite 391 tests); not committed or published. Independently
+reviewed twice, fixes applied. Design
+choices marked "awaiting the maintainer" were judged within the maintainer's direction
+by the scoped Director and are not yet accepted.**
+[Validation](DESIGN_NOTES.md#the-update-tool-switches-a-stale-receipt-pointer-starter-321--december-9-2026)
+holds the check boundary.
+
+| Obligation, and the failure it prevented | Disposition in 3.21 and where it lives | Oracle and claim boundary |
+|---|---|---|
+| **The tool never edits the project section** (3.19; UPDATES, "The update tool"). Prevented: a tool reinterpreting project-owned integration, such as a helper path, a guard list or a line it read wrongly. | **Narrowed to one listed substitution.** The tool changes only a single `--receipt` path on the `Check command` or `Update check` line, to `.director/install.json`, and only as the plan lists it under `section_changes` (full line `from` and `to`, covered by `plan_sha256`). The label, flag form, helper path, other arguments and every other byte of AGENTS.md stay. `apply` writes it with the block, in the same apply step and backup, runs the check with the switched command and restores on failure. LOCAL.md, other project-owned files, the store and Git stay untouched (UPDATES, "The update tool"; `update.py` `plan` and `apply` step 6). | Scripted (`test_update_tool.py`, `UpdateToolOldReceiptTests`): `test_b_apply_switches_only_the_receipt_paths_writes_install_json_and_the_check_passes`, `test_c_a_project_helper_path_flag_form_and_label_are_kept_byte_for_byte`, `test_b_a_failed_check_restores_the_section_and_removes_the_new_record`, `test_e_a_section_already_on_install_json_lists_no_section_changes`. Not run on a real installation. |
+| **The pointer switch happens once, in swap step 7, with the starting revision read from the old record** (3.18; MIGRATIONS, "From 3.17 or earlier", "Switch the pointers once"). Prevented: a hand switch before `apply` breaking the check and forcing `--previous-record`, an override that makes the plan judgment. | **Mechanized for the tool route; ordering stated for the hand route.** The plan reads `starting_revision` and the carried fields from the old record (`previous_record`) while both lines are left as they are; MIGRATIONS says to leave them for the tool and to switch by hand only on `check-record`, or without the tool after the starting revision is read. | Scripted: `test_a_317_section_on_an_old_receipt_plans_the_pointer_switch_instead_of_check_record` (starting revision and carried fields from the old receipt). Hand route: wording only. |
+| **Block a swap whose pointer reads another record** (3.19 and 3.20 `check-record`). Prevented: a swap completing while a section line still reads a stale receipt. | **Kept for an ambiguous line; replaced by the switch otherwise.** Two lines of the same meaning, more than one `--receipt`, or a path not written exactly once in the line still makes a blocking `check-record`. *Awaiting the maintainer:* a section with two lines of the same meaning stays `check-record`; the tool does not pick one. | Scripted: `test_d_an_ambiguous_receipt_line_still_blocks_with_check_record_and_apply_refuses` (two `--receipt` values on either line; the path twice); `test_d_two_lines_of_the_same_meaning_each_on_a_stale_receipt_still_block` (two `Check command` lines; an `Update check` and an `Update-check command` line; added after review). On 3.20 these error only because `section_changes` does not exist there; they guard against over-reach. |
+| **An outside swap only where no judgment is needed** (3.18; 3.19 clean plan). Prevented: a judgment call made from outside the project. | **Widened by one mechanical change.** *Awaiting the maintainer:* a plan whose only section change is such a switch can be clean, so the outside swap, with no `--allow-` flag, may make it; UPDATES tells the outside session to report each switched line. A generated project whose check command names its setup receipt also gets the switch, but that receipt records no `starter_revision`, so its plan needs judgment. A start at 3.17 or earlier is never clean, since its migration entry needs judgment. | Scripted: `test_a_stale_update_check_receipt_pointer_is_switched_on_the_section_line_not_blocked` (rewritten from the 3.20 test that asserted a block). Not run: an outside session. |
+| **The incoming revision is data; the installed tool runs** (3.19). | **Preserved, with a known limit.** The switch reaches an installation's own update only once its installed `update.py` is 3.21 or later. Before 3.19 there is no installed tool, and the update runs the swap by hand, where step 7's switch is part of the swap. A 3.19 or 3.20 installation runs its older tool's rule. MIGRATIONS says an installation at 3.17 or earlier has no installed `update.py`, so its swap runs by hand, and step 7 switches both lines after the starting revision is read. A copy of the pinned incoming `update.py`, run from outside the project with `--project`, is not authorized; whether to authorize it is an open decision for the maintainer. | Not scripted; a statement about which copy runs. |
+
+**Acceptance-blocking and open for 3.21.**
+
+1. Not committed or published. Independently reviewed twice, fixes applied;
+   acceptance pending the scoped Director and the maintainer.
+2. The two design choices marked "awaiting the maintainer" need the maintainer's
+   ruling.
+3. The ten 3.17 installations that hit the block get no switch from a tool of their
+   own on this update (known limit above); whether to authorize running the pinned
+   incoming tool from outside the project is open for the maintainer. No
+   installation has run 3.21.
+
 ## Single-record update discovery and stale-pointer guard — December 9, 2026
 
 Starter revision 3.20 defaults `update_check.py` to its own `.director` root and

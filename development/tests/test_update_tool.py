@@ -32,7 +32,7 @@ spec = importlib.util.spec_from_file_location('update_tool_module', PAYLOAD / 'u
 update_tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(update_tool)
 
-NEXT = '3.21'                                                              # the fake next revision
+NEXT = '3.22'                                                              # the fake next revision
 AUTO = object()                                                            # the staged checkout's own HEAD
 TEMPLATE_STORE = '- Request store: the bundled store, with the card and manuals named above.'
 STORE_FILES = ('requests.py', 'request_store.py', 'API.md', 'RECORDS.md', 'TOOLING.md')
@@ -490,37 +490,39 @@ class UpdateToolTests(unittest.TestCase):
         code, report = self.run_tool('apply', source, '--allow-judgment', plan=plan)
         self.assertEqual((code, report['review_required'], report['review_reasons']), (0, True, ['migration-judgment']))
 
-    def test_stale_update_check_receipt_pointer_gates_plan_and_refuses_apply(self):
+    def test_a_stale_update_check_receipt_pointer_is_switched_on_the_section_line_not_blocked(self):
+        # Revision 3.21 (supersedes the 3.20 behaviour, where any such pointer was a blocking check-record): an
+        # Update check line whose one --receipt names another record plans a switch to .director/install.json under
+        # section_changes, and apply rewrites only that path. An ambiguous line still blocks (UpdateToolOldReceiptTests).
         source = self.stage()
         default_line = '- Update check: `python3 .director/update_check.py check`'
-        # 1. Default Update check line (omits --receipt) plans clean.
+        # 1. Default Update check line (omits --receipt) plans clean, with nothing to switch.
         plan = self.plan(source)
-        self.assertTrue(plan['clean'])
-        # 2. Explicit --receipt .director/install.json also plans clean.
+        self.assertEqual((plan['clean'], plan['section_changes']), (True, []))
+        # 2. Explicit --receipt .director/install.json also plans clean, with nothing to switch.
         explicit_install = '- Update check: `python3 .director/update_check.py --root .director check --receipt .director/install.json`'
         self.set_section_line(default_line, explicit_install)
         plan = self.plan(source)
-        self.assertTrue(plan['clean'])
-        # 3. Any stale --receipt pointer gates plan with check-record and apply refuses without mutating the project.
+        self.assertEqual((plan['clean'], plan['section_changes']), (True, []))
+        # 3. A stale --receipt pointer is planned as a switch of that path alone, with no check-record.
         current_line = explicit_install
         for stale in ('.director/receipts/director-3.15.json', '.director/UPSTREAM.json'):
             with self.subTest(stale=stale):
                 stale_line = f'- Update check: `python3 .director/update_check.py --root .director check --receipt {stale}`'
                 self.set_section_line(current_line, stale_line)
                 current_line = stale_line
-                plan = self.plan(source, code=1)
-                self.assertFalse(plan['clean'])
-                self.assertEqual([r['code'] for r in plan['reasons']], ['check-record'])
-                self.assertIn(stale, plan['reasons'][0]['detail'])
-                self.assertIn('.director/install.json', plan['reasons'][0]['detail'])
-                tree = self.tree(skip=())
-                code, report = self.run_tool(
-                    'apply', source, '--allow-judgment', '--allow-set-aside', '--allow-dependency-hits',
-                    '--allow-unpublished', plan=plan,
-                )
-                self.assertEqual((code, report['status']), (3, 'refused'), report)
-                self.assertIn('check-record', [r['code'] for r in report['reasons']])
-                self.assertEqual(self.tree(skip=()), tree)
+                plan = self.plan(source)
+                self.assertEqual([r['code'] for r in plan['reasons']], [])
+                self.assertEqual(plan['section_changes'], [{'line': 'update_check', 'from': stale_line,
+                                                            'to': stale_line.replace(stale, '.director/install.json')}])
+                self.assertEqual(plan['previous_record'], '.director/install.json')   # the Check command's record
+        # 4. Apply switches it, and every other byte of the section stays.
+        section = self.section()
+        code, report = self.run_tool('apply', source, plan=plan)
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report['section_changed'], plan['section_changes'])
+        self.assertEqual(self.section(), section.replace(current_line, explicit_install))
+        self.assertEqual(self.check()['status'], 'evidence_matched')
 
     # --- the source is data; apply runs no Git and edits no project-owned text ---------------
 
@@ -1025,9 +1027,257 @@ class UpdateToolReviewTests(UpdateToolTests):
                 self.assertEqual(self.tree(skip=()), tree)
 
 
-# UpdateToolReviewTests shares the fixtures; the tests of UpdateToolTests run once, there.
+OLD_RECEIPT = '.director/receipts/starter-3.17-7e0599b-20261205.technical.json'
+INSTALL = '.director/install.json'
+BARE_CHECK = '- Check command: `python3 .director/startup_check.py`'
+BARE_UPDATE_CHECK = '- Update check: `python3 .director/update_check.py check`'
+FROM_317 = 'From 3.17 or earlier: move local edits out, then replace'
+
+
+class UpdateToolOldReceiptTests(UpdateToolTests):
+    """Revision 3.21: an installation from 3.17 or earlier whose section's Check command and Update check read an old
+    receipt under `.director/receipts/`, with no `.director/install.json`. When the `--receipt` path can be rewritten
+    unambiguously (one `--receipt` value, its path once in the line), the plan lists the pointer switch under
+    `section_changes` instead of a blocking `check-record`, and apply rewrites only that path in the project section.
+    Known-bad (3.20): each such line is a blocking, non-overridable `check-record`, and apply refuses."""
+
+    def make_317(self, check_line, update_line, owner=True):
+        """Make the fresh fixture installation look like a 3.17 one: its record moved to an old-named receipt that says
+        3.17, no install.json, and the section's two lines pointed at the receipt. Returns the AGENTS.md text."""
+        record = self.record()
+        record['starter_revision'] = '3.17'
+        receipt = self.project / OLD_RECEIPT
+        receipt.parent.mkdir(parents=True, exist_ok=True)
+        receipt.write_text(json.dumps(record, indent=2) + '\n')
+        (self.home / 'install.json').unlink()
+        self.set_section_line(BARE_CHECK, check_line)
+        self.set_section_line(BARE_UPDATE_CHECK, update_line)
+        agents = self.project / 'AGENTS.md'
+        if owner:
+            agents.write_text('# Harbor\n\nOwner text before.\n\n' + agents.read_text() + '\nOwner text after.\n')
+        return agents.read_text()
+
+    def switched(self, line, old=OLD_RECEIPT):
+        self.assertEqual(line.count(old), 1, line)
+        return line.replace(old, INSTALL)
+
+    def changes(self, plan):
+        return sorted(plan['section_changes'], key=lambda change: change['line'])
+
+    def expected_agents(self, before, source, replacements):
+        """AGENTS.md as apply should leave it: the block swapped for the incoming one, each planned line replaced, and
+        every other byte as it was."""
+        block = (STARTER / 'agents/block.md').read_text()
+        self.assertEqual(before.count(block), 1)
+        after = before.replace(block, (source / 'pattern/starter/agents/block.md').read_text())
+        for old, new in replacements:
+            self.assertEqual(after.count(old), 1, old)
+            after = after.replace(old, new)
+        return after
+
+    # --- (a) and (b): the 3.17 shape plans the switch and applies it ---------------------------
+
+    def test_a_317_section_on_an_old_receipt_plans_the_pointer_switch_instead_of_check_record(self):
+        check_line = '- Check command: `python3 .director/startup_check.py --root .director --receipt %s`' % OLD_RECEIPT
+        update_line = '- Update check: `python3 .director/update_check.py --root .director check --receipt %s`' % OLD_RECEIPT
+        self.make_317(check_line, update_line)
+        self.assertEqual(self.check()['status'], 'evidence_matched')          # a working 3.17-shaped installation
+        source = self.stage()
+        plan = self.plan(source, code=1)
+        self.assertNotIn('check-record', [r['code'] for r in plan['reasons']])
+        self.assertEqual([r['code'] for r in plan['reasons']], ['migration-judgment'])
+        self.assertEqual([m['heading'] for m in plan['migrations']], [FROM_317])
+        self.assertEqual(self.changes(plan), [
+            {'line': 'check', 'from': check_line, 'to': self.switched(check_line)},
+            {'line': 'update_check', 'from': update_line, 'to': self.switched(update_line)}])
+        # The starting revision and the carried fields still come from the old receipt the check read.
+        self.assertEqual((plan['previous_record'], plan['starting_revision'], plan['starting_revision_from']),
+                         (OLD_RECEIPT, '3.17', OLD_RECEIPT))
+        self.assertEqual(plan['install_record_sha256'], None)
+        self.assertEqual(set(plan['carried'].values()), {OLD_RECEIPT})
+
+    def test_b_apply_switches_only_the_receipt_paths_writes_install_json_and_the_check_passes(self):
+        check_line = ('- Check command: `python3 .director/startup_check.py --root .director --receipt %s '
+                      '--config .director/config.json`' % OLD_RECEIPT)
+        update_line = '- Update check: `python3 .director/update_check.py --root .director check --receipt %s`' % OLD_RECEIPT
+        before = self.make_317(check_line, update_line)
+        receipt_bytes = (self.project / OLD_RECEIPT).read_bytes()
+        old_receipt = json.loads(receipt_bytes)
+        source = self.stage()
+        plan = self.plan(source, code=1)
+        # The 3.17 entry needs judgment, so apply needs --allow-judgment and changes nothing without it.
+        tree = self.tree(skip=())
+        code, report = self.run_tool('apply', source, plan=plan)
+        self.assertEqual((code, [r['code'] for r in report['reasons']]), (3, ['migration-judgment']))
+        self.assertEqual(self.tree(skip=()), tree)
+        code, report = self.run_tool('apply', source, '--allow-judgment', plan=plan)
+        self.assertEqual(code, 0, report)
+        self.assertEqual((report['status'], report['review_required'], report['review_reasons']),
+                         ('applied', True, ['migration-judgment']))
+        self.assertEqual((report['check']['status'], report['check']['director_block'], report['check']['receipt']),
+                         ('evidence_matched', 'unchanged', INSTALL))
+        self.assertEqual(sorted(report['section_changed'], key=lambda change: change['line']), self.changes(plan))
+        # AGENTS.md: the block is the incoming one, the two paths are switched, and every other byte stays, the rest of
+        # the section, its labels and flags, and the owner's text included.
+        after = (self.project / 'AGENTS.md').read_text()
+        self.assertEqual(after, self.expected_agents(before, source, [(check_line, self.switched(check_line)),
+                                                                      (update_line, self.switched(update_line))]))
+        self.assertIn('AGENTS.md', report['changed'])
+        self.assertEqual((self.project / report['backup'] / 'AGENTS.md').read_text(), before)
+        # The new install record names the previous revision and carries its fields from the old receipt; the old
+        # receipt is history and stays byte for byte.
+        record = self.record()
+        self.assertEqual((record['starter_revision'], record['previous_revision']), (NEXT, '3.17'))
+        for key in ('review_policy', 'version_control'):
+            self.assertEqual(record[key], old_receipt[key], key)
+        self.assertEqual((self.project / OLD_RECEIPT).read_bytes(), receipt_bytes)
+        self.assertIn(INSTALL, report['created'])
+        # The check exactly as the section now states it.
+        result = self.check()
+        self.assertEqual((result['status'], result['director_block'], result['receipt']), ('evidence_matched', 'unchanged', INSTALL))
+        # The next plan reads the new record: nothing left to switch.
+        again = self.plan(source)
+        self.assertEqual((again['section_changes'], again['previous_record'], again['already_current']), ([], INSTALL, True))
+
+    def test_b_a_failed_check_restores_the_section_and_removes_the_new_record(self):
+        check_line = '- Check command: `python3 .director/startup_check.py --receipt %s`' % OLD_RECEIPT
+        update_line = '- Update check: `python3 .director/update_check.py check --receipt %s`' % OLD_RECEIPT
+        before = self.make_317(check_line, update_line)
+        source = self.stage(self.broken_checker())
+        plan = self.plan(source, code=1)
+        self.assertEqual(len(plan['section_changes']), 2)
+        tree = self.tree()
+        code, report = self.run_tool('apply', source, '--allow-judgment', plan=plan)
+        self.assertEqual((code, report['status'], report['restore']['left']), (4, 'restored', []), report)
+        self.assertEqual((self.project / 'AGENTS.md').read_text(), before)
+        self.assertFalse((self.home / 'install.json').exists())
+        self.assertEqual(self.tree(), tree)
+
+    # --- (c): a project helper, the `--receipt=PATH` form and a variant label are kept ---------
+
+    def test_c_a_project_helper_path_flag_form_and_label_are_kept_byte_for_byte(self):
+        update_receipt = '.director/receipts/update-3.17-7e0599b-20261205.technical.json'
+        check_line = '- Check command: `python3 .director/startup_check.py --root .director --receipt=%s`' % OLD_RECEIPT
+        update_line = ('- Update-check command: `python3 .director/tools/update_check.py --root .director check '
+                       '--receipt %s`' % update_receipt)
+        before = self.make_317(check_line, update_line)
+        shutil.copyfile(self.project / OLD_RECEIPT, self.project / update_receipt)
+        (self.home / 'tools').mkdir()
+        (self.home / 'tools/update_check.py').write_bytes((self.home / 'update_check.py').read_bytes())
+        source = self.stage()
+        plan = self.plan(source, code=1)
+        self.assertEqual([r['code'] for r in plan['reasons']], ['migration-judgment'])
+        new_check = '- Check command: `python3 .director/startup_check.py --root .director --receipt=.director/install.json`'
+        new_update = ('- Update-check command: `python3 .director/tools/update_check.py --root .director check '
+                      '--receipt .director/install.json`')
+        self.assertEqual(self.changes(plan), [{'line': 'check', 'from': check_line, 'to': new_check},
+                                              {'line': 'update_check', 'from': update_line, 'to': new_update}])
+        self.assertEqual(self.switched(update_line, update_receipt), new_update)
+        self.assertEqual(plan['previous_record'], OLD_RECEIPT)           # the check's record, not the update check's
+        code, report = self.run_tool('apply', source, '--allow-judgment', plan=plan)
+        self.assertEqual(code, 0, report)
+        self.assertEqual((self.project / 'AGENTS.md').read_text(),
+                         self.expected_agents(before, source, [(check_line, new_check), (update_line, new_update)]))
+        self.assertEqual(self.check()['status'], 'evidence_matched')
+
+    # --- (d): an ambiguous line keeps the blocking check-record ---------------------------------
+
+    def test_d_an_ambiguous_receipt_line_still_blocks_with_check_record_and_apply_refuses(self):
+        other = '.director/receipts/update-3.16.json'
+        good_check = '- Check command: `python3 .director/startup_check.py --receipt %s`' % OLD_RECEIPT
+        good_update = '- Update check: `python3 .director/update_check.py check --receipt %s`' % OLD_RECEIPT
+        cases = {
+            'check: two --receipt values':
+                ('- Check command: `python3 .director/startup_check.py --receipt %s --receipt %s`' % (OLD_RECEIPT, other),
+                 good_update),
+            'update check: two --receipt values':
+                (good_check, '- Update check: `python3 .director/update_check.py check --receipt %s --receipt=%s`'
+                 % (OLD_RECEIPT, other)),
+            'update check: the path twice in the line':
+                (good_check, '- Update check: `python3 .director/update_check.py check --receipt %s --baseline %s`'
+                 % (OLD_RECEIPT, OLD_RECEIPT)),
+        }
+        self.make_317(good_check, good_update, owner=False)
+        source = self.stage()
+        current = (good_check, good_update)
+        for case, lines in cases.items():
+            with self.subTest(case=case):
+                for old, new in zip(current, lines):
+                    if old != new:
+                        self.set_section_line(old, new)
+                current = lines
+                ambiguous = [line for line in lines if line not in (good_check, good_update)]
+                plan = self.plan(source, code=1)
+                self.assertIn('check-record', [r['code'] for r in plan['reasons']])
+                self.assertEqual([c for c in plan['section_changes'] if c['from'] in ambiguous], [])
+                tree = self.tree(skip=())
+                code, report = self.run_tool('apply', source, '--allow-judgment', '--allow-set-aside',
+                                             '--allow-dependency-hits', '--allow-unpublished', plan=plan)
+                self.assertEqual((code, report['status']), (3, 'refused'), report)
+                self.assertIn('check-record', [r['code'] for r in report['reasons']])
+                self.assertEqual(self.tree(skip=()), tree)
+
+    def test_d_two_lines_of_the_same_meaning_each_on_a_stale_receipt_still_block(self):
+        # Which of two Check command (or Update check) lines is the project's is not the tool's to guess: neither is
+        # switched, the plan keeps check-record, and apply refuses with the project unchanged.
+        good_check = '- Check command: `python3 .director/startup_check.py --receipt %s`' % OLD_RECEIPT
+        good_update = '- Update check: `python3 .director/update_check.py check --receipt %s`' % OLD_RECEIPT
+        before = self.make_317(good_check, good_update, owner=False)
+        second = {
+            'check': (good_check, '- Check command: `python3 .director/startup_check.py --receipt '
+                                  '.director/receipts/update-3.16.json`'),
+            'update_check': (good_update, '- Update-check command: `python3 .director/tools/update_check.py check '
+                                          '--receipt %s`' % OLD_RECEIPT),
+        }
+        source = self.stage()
+        agents = self.project / 'AGENTS.md'
+        for meaning, (first, extra) in second.items():
+            with self.subTest(meaning=meaning):
+                self.assertEqual(before.count(first), 1)
+                agents.write_text(before.replace(first, first + '\n' + extra))
+                plan = self.plan(source, code=1)
+                self.assertIn('check-record', [r['code'] for r in plan['reasons']])
+                self.assertEqual([c for c in plan['section_changes'] if c['line'] == meaning], [])
+                tree = self.tree(skip=())
+                code, report = self.run_tool('apply', source, '--allow-judgment', '--allow-set-aside',
+                                             '--allow-dependency-hits', '--allow-unpublished', plan=plan)
+                self.assertEqual((code, report['status']), (3, 'refused'), report)
+                self.assertIn('check-record', [r['code'] for r in report['reasons']])
+                self.assertEqual(self.tree(skip=()), tree)
+
+    # --- (e): a section already on .director/install.json has nothing to switch ---------------
+
+    def test_e_a_section_already_on_install_json_lists_no_section_changes(self):
+        source = self.stage()
+        cases = {
+            'bare lines': (BARE_CHECK, BARE_UPDATE_CHECK),
+            'explicit --receipt': ('- Check command: `python3 .director/startup_check.py --receipt .director/install.json`',
+                                   '- Update check: `python3 .director/update_check.py --root .director check '
+                                   '--receipt .director/install.json`'),
+            'explicit --receipt=': ('- Check command: `python3 .director/startup_check.py --receipt=.director/install.json`',
+                                    '- Update check: `python3 .director/update_check.py check --receipt=.director/install.json`'),
+        }
+        current = (BARE_CHECK, BARE_UPDATE_CHECK)
+        for case, lines in cases.items():
+            with self.subTest(case=case):
+                for old, new in zip(current, lines):
+                    if old != new:
+                        self.set_section_line(old, new)
+                current = lines
+                section = self.section()
+                plan = self.plan(source)
+                self.assertTrue(plan['clean'], plan['reasons'])
+                self.assertEqual(plan['section_changes'], [])
+        code, report = self.run_tool('apply', source, plan=plan)
+        self.assertEqual(code, 0, report)
+        self.assertEqual(self.section(), section)
+        self.assertEqual(report.get('section_changed') or [], [])
+
+
+# The subclasses share the fixtures; the tests of UpdateToolTests run once, in UpdateToolTests.
 for _name in [name for name in vars(UpdateToolTests) if name.startswith('test')]:
     setattr(UpdateToolReviewTests, _name, None)
+    setattr(UpdateToolOldReceiptTests, _name, None)
 
 
 if __name__ == '__main__':

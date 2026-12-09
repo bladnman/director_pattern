@@ -242,14 +242,24 @@ update is the swap alone.
   A file that carried an edit makes this a migration that needed judgment, so the
   update gets the independent review.
 - **Switch the pointers once,** in swap step 7. The record is now
-  `.director/install.json`. Give the section's check command no `--receipt`, or
-  `--receipt .director/install.json`, and keep its other arguments. Set the section's
-  `Update check` line to `python3 .director/update_check.py check` (or keep
-  `--receipt .director/install.json`, with the project's own helper path if the line
-  named one). Carry `review_policy`, `project_id` and `version_control` into the new
-  record as UPDATES, "The install record and published hashes", says. Leave older
-  receipts, `UPSTREAM.json` and any other pointer file as they are: they are history,
-  and neither check reads them now. Search the whole project, as in swap step 5, for
+  `.director/install.json`. The section's `Check command` and `Update check` lines
+  read it. An installation at 3.17 or earlier has no installed `.director/update.py`,
+  so its swap runs by hand, and step 7 switches both lines after the starting
+  revision is read. When the tool runs the swap, its `apply` makes this switch: leave
+  both lines as they are before `plan`. The plan lists each `--receipt`
+  it will switch under `section_changes` and reads the starting revision and the
+  carried fields from the old record; `apply` replaces that path with
+  `.director/install.json`, keeping every other byte of the line, and runs the check
+  with it; switch a line by hand only when the plan reports `check-record` for it
+  (then rerun `plan`, with `--previous-record` naming the old record when the line
+  was the `Check command`). A hand switch gives the check command `--receipt
+  .director/install.json` (or no `--receipt`) and keeps its other arguments, and gives
+  the `Update check` line `--receipt .director/install.json` (or no `--receipt`),
+  keeping the project's own helper path if the line names one. Carry
+  `review_policy`, `project_id` and `version_control` into the new record as UPDATES,
+  "The install record and published hashes", says. Leave older receipts,
+  `UPSTREAM.json` and any other pointer file as they are: they are history, and
+  neither check reads them now. Search the whole project, as in swap step 5, for
   anything else that reads them for the installed source or revision, such as
   scripts, tests and sync checks; repoint each to `.director/install.json`, which
   carries `source.sha` and `starter_revision`, or report it.
