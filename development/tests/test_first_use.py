@@ -69,6 +69,27 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+BLOCK_MARKERS = {'<!-- director-starter:2 -->': '<!-- /director-starter:2 -->'}
+SECTION_MARKERS = ('<!-- director-project -->', '<!-- /director-project -->')
+
+
+def span(text, opening, closing):
+    """SHA-256 of a marked span, its opening marker line through its closing marker line and newline (FIRST_USE.md,
+    PROVENANCE's managed_blocks), computed here independently of first_use.hook_bindings."""
+    lines = text.splitlines()
+    first, last = lines.index(opening), lines.index(closing)
+    return sha(('\n'.join(lines[first:last + 1]) + '\n').encode())
+
+
+def bindings(text):
+    """The managed_blocks entry a template records for its AGENTS.md: the Director block, and on the block route the
+    director-project section. The rest of the file is project text."""
+    bound = {'director_block_sha256': span(text, *next(iter(BLOCK_MARKERS.items())))}
+    if SECTION_MARKERS[0] in text.splitlines():
+        bound['project_section_sha256'] = span(text, *SECTION_MARKERS)
+    return bound
+
+
 class FirstUseTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -99,7 +120,7 @@ class FirstUseTests(unittest.TestCase):
                 result[name] = ('directory',)
         return result
 
-    def seed(self, profile='code', generated=True, git=False, earlier_route=False):
+    def seed(self, profile='code', generated=True, git=False, earlier_route=False, hook=None):
         self.serial += 1
         project = self.base / ('project-' + str(self.serial))
         project.mkdir()
@@ -115,7 +136,7 @@ class FirstUseTests(unittest.TestCase):
         for name in ['PROJECT.md', 'TEMPLATE.md']:
             self.write(project, '.director/' + name,
                        'Synthetic project-owned authority; preserve its existing tracker.\n')
-        self.write(project, 'AGENTS.md', OLD_HOOK if earlier_route else HOOK)
+        self.write(project, 'AGENTS.md', hook or (OLD_HOOK if earlier_route else HOOK))
         self.write(project, '.director/.gitignore',
                    'INSTANCE.json\n.first-use.json\n.first-use.lock\n.requests.lock\n'
                    'receipts/\nPROJECT.local.md\n')
@@ -138,8 +159,9 @@ class FirstUseTests(unittest.TestCase):
         else:
             self.write(project, '.director/tools/requests.py', NATIVE_ENTRYPOINT)
             self.write(project, '.director/engine/tools/requests.py', (PAYLOAD / 'request_store.py').read_bytes())
+        # The hook file is bound by its Director block and project section (managed_blocks), never whole.
         managed = {str(p.relative_to(project)): sha(p.read_bytes())
-                   for p in project.rglob('*') if p.is_file() and p.name != 'notes.txt'}
+                   for p in project.rglob('*') if p.is_file() and p.name not in ('notes.txt', 'AGENTS.md')}
         provenance = {
             'schema_version': 1, 'kind': 'generic-template-transport-provenance',
             'template': profile, 'not_configured_project_state': True,
@@ -149,6 +171,7 @@ class FirstUseTests(unittest.TestCase):
                        'sha': '1' * 40, 'pattern_tree_sha': '2' * 40,
                        'published': True, 'local_delta': True},
             'managed_files': managed,
+            'managed_blocks': {'AGENTS.md': bindings((project / 'AGENTS.md').read_text())},
             'first_use': {'schema': 1, 'instance_path': INSTANCE, 'receipt': RECEIPT,
                           'backend': backend, 'hook_source': 'AGENTS.md',
                           'guards': guards, 'optional_guards': optional}}
@@ -220,19 +243,23 @@ class FirstUseTests(unittest.TestCase):
         self.assertEqual(result['startup_hook']['target'], '.director/START.md')
         self.assertIn('route_note', result)
         self.assertNotIn('director_block_sha256', self.read(earlier, RECEIPT))
-        # The block route without its project-owned section, or missing a card baseline, cannot initialize.
-        for name, change in (('no project section', lambda p: (p / 'AGENTS.md').write_text((STARTER / 'agents/block.md').read_text())),
-                             ('card outside transport', lambda p: None)):
+        # The block route without its project-owned section, or missing a card baseline, cannot initialize. The
+        # section-less template's provenance is otherwise consistent: its block binding matches, so the refusal is the
+        # missing section, not drift or an old provenance shape.
+        for name, gap in (('no project section', 'project section missing'), ('card outside transport', 'baseline')):
             with self.subTest(case=name):
                 broken = self.seed()
-                change(broken)
                 if name == 'card outside transport':
                     self.revise_transport(broken, lambda v: v['managed_files'].pop('.director/cards/requests.md'))
                 else:
-                    self.revise_transport(broken, lambda v: v['managed_files'].update(
-                        {'AGENTS.md': sha((broken / 'AGENTS.md').read_bytes())}))
+                    (broken / 'AGENTS.md').write_text((STARTER / 'agents/block.md').read_text())
+                    self.revise_transport(broken, lambda v: v['managed_blocks']['AGENTS.md'].update(
+                        director_block_sha256=bindings((broken / 'AGENTS.md').read_text())['director_block_sha256']))
+                    self.assertNotIn('AGENTS.md', self.read(broken, PROVENANCE)['managed_files'])
                 before = self.tree(broken)
-                self.assertEqual(self.ensure(broken, ok=False)['status'], 'blocked')
+                result = self.ensure(broken, ok=False)
+                self.assertEqual(result['status'], 'blocked')
+                self.assertIn(gap, result['gap'])
                 self.assertEqual(before, self.tree(broken))
 
     def test_two_generated_instances_allocate_distinct_real_native_identities(self):
@@ -710,6 +737,216 @@ class FirstUseTests(unittest.TestCase):
         self.assertEqual(child.returncode, 0, stdout + stderr)
         self.assertEqual(self.ensure(project)['project_id'], intended)
         self.assertEqual(self.read(project, RECEIPT)['project_id'], intended)
+        self.assertEqual(self.check(project)['status'], 'evidence_matched')
+
+    # --- Revision 3.22: the hook file is bound by its block and section (managed_blocks), never whole -------------
+    # Known-bad (3.21): PROVENANCE hashed AGENTS.md whole, so prose or another tool's marked section anywhere in the file
+    # read as template drift and first use refused a generated project.
+
+    PROSE = '# Harbor\n\nOwner prose above the Director block.\n\n'
+    OTHER_TOOL = '\n<!-- tinka:start -->\nAnother tool\'s marked section.\n<!-- tinka:end -->\n\nOwner prose below.\n'
+
+    def test_hook_bindings_hash_the_block_and_section_spans_as_specified(self):
+        # Cross-check: the helper templates call agrees with the spans FIRST_USE.md specifies, on both routes and with
+        # text outside them, and that outside text does not change either hash.
+        spec = importlib.util.spec_from_file_location('first_use_bindings', PAYLOAD / 'first_use.py')
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        spec = importlib.util.spec_from_file_location('first_use_bindings_checker', PAYLOAD / 'startup_check.py')
+        checker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(checker)
+        for text in (HOOK, self.PROSE + HOOK + self.OTHER_TOOL, OLD_HOOK):
+            with self.subTest(text=text[:30]):
+                self.assertEqual(helper.hook_bindings(text, checker, 'AGENTS.md'), bindings(text))
+        self.assertEqual(bindings(HOOK), {'director_block_sha256': sha((STARTER / 'agents/block.md').read_bytes()),
+                                          'project_section_sha256': sha((STARTER / 'agents/project-section.md').read_bytes())})
+        self.assertEqual(bindings(self.PROSE + HOOK + self.OTHER_TOOL), bindings(HOOK))
+
+    def test_text_outside_the_block_and_section_does_not_block_first_use(self):
+        # Outside text present in the template itself, and outside text added to the generated copy after transport.
+        for case in ('in the template', 'added after generation'):
+            with self.subTest(case=case):
+                if case == 'in the template':
+                    project = self.seed(hook=self.PROSE + HOOK + self.OTHER_TOOL)
+                else:
+                    project = self.seed()
+                    (project / 'AGENTS.md').write_text(self.PROSE + HOOK + self.OTHER_TOOL)
+                agents = (project / 'AGENTS.md').read_bytes()
+                self.assertNotIn('AGENTS.md', self.read(project, PROVENANCE)['managed_files'])
+                self.assertEqual(self.ensure(project)['status'], 'prepared')
+                self.assertEqual((project / 'AGENTS.md').read_bytes(), agents)
+                self.assertEqual(self.read(project, RECEIPT)['director_block_sha256'],
+                                 sha((STARTER / 'agents/block.md').read_bytes()))
+                result = self.check(project)
+                self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
+
+    def test_an_edit_inside_the_block_or_section_or_to_a_managed_file_refuses_before_writes(self):
+        edits = {
+            'inside the block': lambda p: (p / 'AGENTS.md').write_text(
+                HOOK.replace('<!-- /director-starter:2 -->', 'An unreviewed block rule.\n<!-- /director-starter:2 -->')),
+            'inside the section': lambda p: (p / 'AGENTS.md').write_text(
+                HOOK.replace('<!-- /director-project -->', '- An unreviewed section line.\n<!-- /director-project -->')),
+            'a managed .director file': lambda p: self.write(p, '.director/cards/staffing.md', b'Unreviewed card bytes\n'),
+        }
+        for case, edit in edits.items():
+            with self.subTest(case=case):
+                project = self.seed()
+                edit(project)
+                before = self.tree(project)
+                self.assertIn('drift', self.ensure(project, ok=False)['gap'])
+                self.assertEqual(before, self.tree(project))
+                self.assertFalse((project / JOURNAL).exists())
+
+    def test_an_old_provenance_shape_is_refused_with_the_re_derive_message(self):
+        # The 3.21 shape: AGENTS.md hashed whole in managed_files, with or without managed_blocks beside it.
+        for case in ('whole hash, no managed_blocks', 'whole hash beside managed_blocks'):
+            with self.subTest(case=case):
+                project = self.seed()
+
+                def old(value):
+                    value['managed_files']['AGENTS.md'] = sha((project / 'AGENTS.md').read_bytes())
+                    if case.endswith('no managed_blocks'):
+                        del value['managed_blocks']
+                self.revise_transport(project, old)
+                before = self.tree(project)
+                gap = self.ensure(project, ok=False)['gap']
+                self.assertIn('binds the hook file whole', gap)
+                self.assertIn('re-derive the template', gap)
+                self.assertEqual(before, self.tree(project))
+
+    def test_missing_or_malformed_managed_blocks_is_refused_with_the_re_derive_message(self):
+        changes = {
+            'missing': lambda v: v.pop('managed_blocks'),
+            'not a map': lambda v: v.update(managed_blocks=[]),
+            'another hook file': lambda v: v.update(managed_blocks={'CLAUDE.md': v['managed_blocks']['AGENTS.md']}),
+            'no section hash': lambda v: v['managed_blocks']['AGENTS.md'].pop('project_section_sha256'),
+            'an extra hash': lambda v: v['managed_blocks']['AGENTS.md'].update(file_sha256='0' * 64),
+            'not hex': lambda v: v['managed_blocks']['AGENTS.md'].update(director_block_sha256='not-a-hash'),
+        }
+        for case, change in changes.items():
+            with self.subTest(case=case):
+                project = self.seed()
+                self.revise_transport(project, change)
+                before = self.tree(project)
+                gap = self.ensure(project, ok=False)['gap']
+                self.assertIn('lacks managed_blocks', gap)
+                self.assertIn('re-derive the template', gap)
+                self.assertEqual(before, self.tree(project))
+
+    def test_after_setup_the_hook_file_outside_the_block_is_the_projects(self):
+        # After setup the section and the rest of AGENTS.md belong to the project: edits there keep the check passing,
+        # and a rerun reuses the receipt with no writes. An edit inside the block is still the check's gap.
+        project = self.seed()
+        identity = self.ensure(project)['project_id']
+        receipt = (project / RECEIPT).read_bytes()
+        for case, text in (('outside text', self.PROSE + HOOK + self.OTHER_TOOL),
+                           ('a section line', self.PROSE + HOOK.replace(
+                               '<!-- /director-project -->', '- Our own setting.\n<!-- /director-project -->'))):
+            with self.subTest(case=case):
+                (project / 'AGENTS.md').write_text(text)
+                result = self.check(project)
+                self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
+                before = self.tree(project)
+                result = self.ensure(project)
+                self.assertEqual((result['status'], result['changed'], result['project_id']), ('existing', False, identity))
+                self.assertEqual(before, self.tree(project))
+                self.assertEqual((project / RECEIPT).read_bytes(), receipt)
+        (project / 'AGENTS.md').write_text(HOOK.replace('<!-- /director-starter:2 -->',
+                                                        'A local block rule.\n<!-- /director-starter:2 -->'))
+        before = self.tree(project)
+        self.check(project, ok=False)
+        self.ensure(project, ok=False)
+        self.assertEqual(before, self.tree(project))
+
+    # --- 3.22 review fixes -------------------------------------------------------------------------------------------
+
+    def other_hook(self, change=None, after=None):
+        """A template whose hook file is docs/HOOK.md: that file is bound by managed_blocks, and AGENTS.md, plain project
+        text here, is bound whole in managed_files. `change(provenance, project)` edits the provenance; `after(project)`
+        edits the generated copy."""
+        project = self.seed()
+        hook = HOOK.replace('- Check command: `python3 .director/startup_check.py`',
+                            '- Check command: `python3 .director/startup_check.py --hook-source docs/HOOK.md`')
+        self.write(project, 'docs/HOOK.md', hook)
+        self.write(project, 'AGENTS.md', '# Project\n\nPlain project text; the Director hook is docs/HOOK.md.\n')
+
+        def revise(value):
+            value['first_use']['hook_source'] = 'docs/HOOK.md'
+            value['managed_blocks'] = {'docs/HOOK.md': bindings(hook)}
+            value['managed_files']['AGENTS.md'] = sha((project / 'AGENTS.md').read_bytes())
+            if change:
+                change(value, project)
+        self.revise_transport(project, revise)
+        if after:
+            after(project)
+        return project
+
+    def refused(self, project, *phrases):
+        before = self.tree(project)
+        gap = self.ensure(project, ok=False)['gap']
+        for phrase in phrases:
+            self.assertIn(phrase, gap)
+        self.assertEqual(before, self.tree(project))
+        return gap
+
+    def test_a_hook_file_other_than_agents_md_binds_agents_md_whole(self):
+        hook_check = ['--hook-source', 'docs/HOOK.md']
+        project = self.other_hook(after=lambda p: (p / 'docs/HOOK.md').write_text(
+            self.PROSE + (p / 'docs/HOOK.md').read_text() + self.OTHER_TOOL))      # outside text in the hook file is fine
+        self.assertEqual(self.ensure(project)['status'], 'prepared')
+        result = self.check(project, extra=hook_check)
+        self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
+        cases = {
+            'AGENTS.md edited': (None, lambda p: (p / 'AGENTS.md').write_text('# Edited project text\n'),
+                                 'managed template drift'),
+            'AGENTS.md left out of managed_files': (lambda v, p: v['managed_files'].pop('AGENTS.md'), None,
+                                                    'lacks reviewed transport baseline'),
+            'the hook file listed whole': (lambda v, p: v['managed_files'].update(
+                {'docs/HOOK.md': sha((p / 'docs/HOOK.md').read_bytes())}), None, 're-derive the template'),
+        }
+        for case, (change, after, phrase) in cases.items():
+            with self.subTest(case=case):
+                self.refused(self.other_hook(change, after), phrase)
+
+    def test_a_replaced_helper_on_a_completed_project_is_named_before_any_shape_check(self):
+        # A completed project whose .director/first_use.py an update replaced: the helper check comes first, so the gap
+        # names the helper, not the provenance shape.
+        project = self.seed()
+        self.ensure(project)
+        (project / '.director/first_use.py').write_bytes((PAYLOAD / 'first_use.py').read_bytes() + b'# replaced by an update\n')
+        gap = self.refused(project, 'executing helper differs from selected transport')
+        self.assertNotIn('re-derive', gap)
+        # The case that matters: a project set up by the 3.21 helper with the 3.21 provenance shape (AGENTS.md hashed
+        # whole, no managed_blocks), whose helper an update then replaced with this one.
+        old = subprocess.run(['git', '-C', str(REPO), 'show', '6c26c8a:pattern/starter/payload/first_use.py'],
+                             capture_output=True)
+        if old.returncode:
+            self.skipTest('the 3.21 commit is not in this clone')
+        project = self.seed()
+        (project / '.director/first_use.py').write_bytes(old.stdout)
+
+        def shape_321(value):
+            value.pop('managed_blocks')
+            value['managed_files']['AGENTS.md'] = sha((project / 'AGENTS.md').read_bytes())
+            value['managed_files']['.director/first_use.py'] = sha(old.stdout)
+        self.revise_transport(project, shape_321)
+        self.assertEqual(self.ensure(project)['status'], 'prepared')                # the 3.21 helper sets it up
+        (project / '.director/first_use.py').write_bytes((PAYLOAD / 'first_use.py').read_bytes())
+        gap = self.refused(project, 'executing helper differs from selected transport')
+        self.assertNotIn('re-derive', gap)
+
+    def test_a_director_marker_outside_the_block_blocks_first_use_unless_in_a_code_block(self):
+        for marker in ('<!-- director-pattern:note -->', '<!-- /director-starter:2 -->', '<!-- director-project -->'):
+            for place in ('above', 'below'):
+                with self.subTest(marker=marker, place=place):
+                    project = self.seed()
+                    text = (project / 'AGENTS.md').read_text()
+                    self.write(project, 'AGENTS.md', marker + '\n\n' + text if place == 'above' else text + '\n' + marker + '\n')
+                    self.refused(project, 'ambiguous')       # an extra marker makes the block or section ambiguous
+        project = self.seed()
+        self.write(project, 'AGENTS.md', (project / 'AGENTS.md').read_text() +
+                   '\n```\n<!-- director-pattern:note -->\n<!-- director-project -->\n```\n')
+        self.assertEqual(self.ensure(project)['status'], 'prepared')
         self.assertEqual(self.check(project)['status'], 'evidence_matched')
 
 

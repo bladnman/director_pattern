@@ -1066,8 +1066,8 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.21)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.21')
+        self.assertIn("The manifest's `starter_revision` (now 3.22)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.22')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1301,7 +1301,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.21')
+        self.assertEqual(receipt['starter_revision'], '3.22')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -2586,8 +2586,10 @@ def swap_page_gaps(raw):
             < raw.index('\n## ', raw.index('## The swap') + 1)):
         gaps.append('the swap page ends at `END swap page` before any reference section')
     return gaps + missing(swap, (
-        # step 1: the starting revision comes from the record the check reads, before a stale install.json
-        "installation's starting revision: the `starter_revision` in the record the check command reads, otherwise in "
+        # step 1: the starting revision comes from the record the check reads, before a stale install.json; from 3.22
+        # also under that record's `source`, where a generated project's setup receipt records it
+        "installation's starting revision: the `starter_revision` in the record the check command reads (at its top "
+        "level, otherwise under its `source`, where a generated project's setup receipt records it), otherwise in "
         '`.director/install.json`.',
         # step 3: held files are the project's, held only by the section's own store, learning and update-check lines
         "A **held** file is the project's: never installed, replaced or set aside, and listed under `held` in the record. "

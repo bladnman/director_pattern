@@ -39,6 +39,22 @@ The native backend is `director-request-bundles` through the preserved
 instead names its actual contract `path` and creates no bundled store. An optional
 guard becomes required when present and needs its reviewed transport baseline.
 Unknown routes, drift and unreviewed customization require owner integration.
+
+PROVENANCE binds the template's bytes in two maps. `managed_files` maps each other
+bound file to the SHA-256 of its whole bytes: helpers, manuals, cards, guards and
+seeds. `managed_blocks` has one entry, keyed by the descriptor's `hook_source`, with
+`director_block_sha256` for its marked Director block and, on the block route,
+`project_section_sha256` for its `director-project` section. Each hashes its span
+from the opening marker line through the closing marker line and newline, as the
+check hashes the block; `hook_bindings` in `first_use.py` computes both. The rest of
+the hook file is project text, so another tool's marked section or project prose
+there does not block first use. A comment marker outside a code block that begins
+with `director-starter` or `director-pattern`, or on the block route
+`director-project` (each also with a leading `/`), anywhere else in the file makes
+the block or section ambiguous, and first use and the check refuse it. When the hook file is not AGENTS.md, AGENTS.md is bound
+whole in `managed_files`. A provenance that lists the hook file in `managed_files`,
+or lacks `managed_blocks`, is refused: its template's maintainer re-derives it.
+
 Custom canonical `requests/` and `walks/` must contain no user data. They may contain
 only regular zero-byte `.gitkeep` files at exact reviewed managed paths, plus
 structural directories leading to those placeholders. Unreviewed directories or
@@ -47,11 +63,12 @@ generic journal and `.team` seed files may otherwise match transport baselines;
 a hash-listed user request or walk is already populated state.
 
 `ensure` verifies strict bounded JSON, regular safe paths, source pin/tree,
-generation binding, exact managed hashes and selected guards. It refuses generic
-seeds, existing data without its own intent, and conflicting state. It preserves
-the transport provenance and its unconfigured/not-accepted flags. Published source
-evidence and an unpublished candidate delta remain distinct in the technical
-receipt; a known published base does not publish new helper bytes.
+generation binding, exact managed hashes and blocks, and selected guards. It
+refuses generic seeds, existing data without its own intent, and conflicting
+state. It preserves the transport provenance and its unconfigured/not-accepted
+flags. Published source evidence and an unpublished candidate delta remain
+distinct in the technical receipt; a known published base does not publish new
+helper bytes.
 
 For an eligible empty native instance, it saves one chosen project ID in
 `.director/.first-use.json`, calls the preserved native initialization API, validates
@@ -64,7 +81,8 @@ machine-local intent/lock files and the absolute-path instance marker excluded
 under the selected template's privacy policy.
 
 On the AGENTS.md block route the technical receipt also records
-`director_block_sha256`, which the ordinary check requires.
+`director_block_sha256`, which the ordinary check requires. After setup the
+section and the rest of the hook file belong to the project.
 
 A completed receipt is reused without initialization or rewriting. A missing
 receipt with existing state must be restored or reconciled; never allocate another

@@ -32,7 +32,7 @@ spec = importlib.util.spec_from_file_location('update_tool_module', PAYLOAD / 'u
 update_tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(update_tool)
 
-NEXT = '3.22'                                                              # the fake next revision
+NEXT = '3.23'                                                              # the fake next revision
 AUTO = object()                                                            # the staged checkout's own HEAD
 TEMPLATE_STORE = '- Request store: the bundled store, with the card and manuals named above.'
 STORE_FILES = ('requests.py', 'request_store.py', 'API.md', 'RECORDS.md', 'TOOLING.md')
@@ -118,7 +118,10 @@ class UpdateToolTests(unittest.TestCase):
 
     def plan(self, source, *extra, code=0):
         returned, plan = self.run_tool('plan', source, *extra)
-        self.assertEqual(returned, code, json.dumps(plan.get('reasons', plan), indent=1))
+        if code is None:                                                   # a plan, clean or not, and no error
+            self.assertIn(returned, (0, 1), json.dumps(plan, indent=1)[:2000])
+        else:
+            self.assertEqual(returned, code, json.dumps(plan.get('reasons', plan), indent=1))
         return plan
 
     def tree(self, skip=(BACKUPS,)):
@@ -1032,6 +1035,7 @@ INSTALL = '.director/install.json'
 BARE_CHECK = '- Check command: `python3 .director/startup_check.py`'
 BARE_UPDATE_CHECK = '- Update check: `python3 .director/update_check.py check`'
 FROM_317 = 'From 3.17 or earlier: move local edits out, then replace'
+SETUP_RECEIPT = '.director/receipts/RECEIPT_setup.json'
 
 
 class UpdateToolOldReceiptTests(UpdateToolTests):
@@ -1272,6 +1276,104 @@ class UpdateToolOldReceiptTests(UpdateToolTests):
         self.assertEqual(code, 0, report)
         self.assertEqual(self.section(), section)
         self.assertEqual(report.get('section_changed') or [], [])
+
+    # --- Revision 3.22: a generated project's setup receipt names its revision under `source` -------------------
+
+    def make_generated(self, revision):
+        """A generated-shaped installation: no install.json, and a check that reads the setup receipt, which (as first use
+        writes it) has no top-level starter_revision and carries the template provenance's `source`, here with a
+        `starter_revision`."""
+        record = self.record()
+        setup = {'schema_version': 1, 'kind': 'generated-instance-technical-setup',
+                 'source': dict(record['source'], pattern_tree_sha='2' * 40, starter_revision=revision),
+                 'managed_files': record['managed_files'], 'director_block_sha256': record['director_block_sha256']}
+        path = self.project / SETUP_RECEIPT
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(setup, indent=2) + '\n')
+        (self.home / 'install.json').unlink()
+        self.set_section_line(BARE_CHECK, '- Check command: `python3 .director/startup_check.py --root .director '
+                                          '--receipt %s --config .director/config.json`' % SETUP_RECEIPT)
+        self.assertNotIn('starter_revision', setup)
+
+    def test_a_generated_setup_receipt_gives_the_starting_revision_from_its_source(self):
+        # Known-bad (3.21): the tool read only a top-level starter_revision, so a generated project planned from
+        # "unrecorded" and every migration entry applied to it.
+        manifest = json.loads((STARTER / 'manifest.json').read_text())
+        current = manifest['starter_revision']
+        major, minor = current.split('.')
+        previous = '%s.%d' % (major, int(minor) - 1)
+        self.make_generated(previous)
+        source = self.stage()
+        plan = self.plan(source, code=None)
+        self.assertEqual((plan['starting_revision'], plan['starting_revision_from'], plan['previous_record']),
+                         (previous, SETUP_RECEIPT, SETUP_RECEIPT))
+        expected = [m['heading'] for m in manifest['migrations']
+                    if 'before' in m and update_tool.revision_key(m['before']) > update_tool.revision_key(previous)]
+        self.assertEqual([m['heading'] for m in plan['migrations']], expected)
+        self.assertNotIn('migration-judgment', [r['code'] for r in plan['reasons']])
+        # An earlier generated start meets exactly the entries after it, as an install record's revision would.
+        for start, headings in (('3.15', ['From before 3.16: remove START.md and DIRECTOR.md', FROM_317]),
+                                ('3.17', [FROM_317])):
+            with self.subTest(start=start):
+                record = json.loads((self.project / SETUP_RECEIPT).read_bytes())
+                record['source']['starter_revision'] = start
+                (self.project / SETUP_RECEIPT).write_text(json.dumps(record, indent=2) + '\n')
+                plan = self.plan(source, code=None)
+                self.assertEqual((plan['starting_revision'], plan['starting_revision_from']), (start, SETUP_RECEIPT))
+                self.assertEqual([m['heading'] for m in plan['migrations']], headings)
+        # No revision anywhere still reads as unrecorded.
+        record['source'].pop('starter_revision')
+        (self.project / SETUP_RECEIPT).write_text(json.dumps(record, indent=2) + '\n')
+        self.assertEqual(self.plan(source, code=None)['starting_revision'], 'unrecorded')
+
+    def previous_revision(self):
+        major, minor = json.loads((STARTER / 'manifest.json').read_text())['starter_revision'].split('.')
+        return '%s.%d' % (major, int(minor) - 1)
+
+    def test_switching_the_check_off_a_setup_receipt_is_judgment(self):
+        # Revision 3.22 review fix: moving the Check command from a generated project's setup receipt to
+        # .director/install.json drops the setup receipt's checks, so the plan names it (setup-receipt) and apply needs
+        # --allow-judgment. With published engine bytes and no migration due, that is the plan's only reason.
+        self.make_generated(self.previous_revision())
+        check_line = re.search(r'^- Check command: .*$', (self.project / 'AGENTS.md').read_text(), re.M)[0]
+        setup_bytes = (self.project / SETUP_RECEIPT).read_bytes()
+        source = self.stage()
+        plan = self.plan(source, code=1)
+        self.assertEqual([r['code'] for r in plan['reasons']], ['setup-receipt'])
+        self.assertIn(SETUP_RECEIPT, plan['reasons'][0]['detail'])
+        self.assertEqual(plan['section_changes'], [{'line': 'check', 'from': check_line, 'to': self.switched(check_line, SETUP_RECEIPT)}])
+        tree = self.tree(skip=())
+        code, report = self.run_tool('apply', source, '--allow-set-aside', '--allow-dependency-hits', '--allow-unpublished',
+                                     plan=plan)
+        self.assertEqual((code, report['status'], [r['code'] for r in report['reasons']]), (3, 'refused', ['setup-receipt']))
+        self.assertEqual(self.tree(skip=()), tree)
+        code, report = self.run_tool('apply', source, '--allow-judgment', plan=plan)
+        self.assertEqual(code, 0, report)
+        self.assertEqual((report['status'], report['check']['status'], report['check']['receipt']),
+                         ('applied', 'evidence_matched', INSTALL))
+        self.assertIn(self.switched(check_line, SETUP_RECEIPT), (self.project / 'AGENTS.md').read_text())
+        self.assertEqual((self.project / SETUP_RECEIPT).read_bytes(), setup_bytes)        # creation evidence stays
+        self.assertEqual(self.record()['previous_revision'], self.previous_revision())
+        result = self.check()
+        self.assertEqual((result['status'], result['receipt']), ('evidence_matched', INSTALL))
+
+    def test_switching_the_check_off_an_ordinary_old_receipt_is_not_setup_receipt(self):
+        # The same switch from a receipt that is not a setup receipt (no `kind`, or another kind) stays clean.
+        for kind in (None, 'director-flat-starter'):
+            with self.subTest(kind=kind):
+                self.make_generated(self.previous_revision())
+                record = json.loads((self.project / SETUP_RECEIPT).read_bytes())
+                record.pop('kind')
+                if kind:
+                    record['format'] = kind
+                record['starter_revision'] = record['source'].pop('starter_revision')
+                (self.project / SETUP_RECEIPT).write_text(json.dumps(record, indent=2) + '\n')
+                plan = self.plan(self.stage(name='staged-' + str(kind)))
+                self.assertEqual((plan['reasons'], len(plan['section_changes'])), ([], 1))
+                self.assertEqual(plan['starting_revision'], self.previous_revision())
+                # Reset the fixture for the next case.
+                shutil.rmtree(self.project)
+                self.setUp()
 
 
 # The subclasses share the fixtures; the tests of UpdateToolTests run once, in UpdateToolTests.

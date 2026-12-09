@@ -720,6 +720,29 @@ class DailyCheckTests(unittest.TestCase):
         self.assertEqual(explicit_install["source_sha"], OLD)
         self.assertEqual(explicit_install["current_revision"], "3.12")
 
+    def test_a_generated_setup_receipt_gives_its_revision_from_source(self):
+        # Revision 3.22: a generated project's setup receipt (written by first use) has no top-level starter_revision;
+        # it carries the template provenance's `source`, which records the revision. Known-bad (3.21): only the
+        # top-level field was read, so the installed revision came back None.
+        source = {"url": CHECK.SOURCE, "sha": OLD, "pattern_tree_sha": TREE, "published": True}
+        setup = {"schema_version": 1, "kind": "generated-instance-technical-setup",
+                 "source": dict(source, starter_revision="3.12"), "managed_files": {}}
+        self.assertEqual(CHECK._extract_revision(setup), "3.12")
+        # The top-level field wins when both exist; neither, or a source that is not a map, gives None.
+        self.assertEqual(CHECK._extract_revision(dict(setup, starter_revision="3.11")), "3.11")
+        self.assertIsNone(CHECK._extract_revision(dict(setup, source=source)))
+        self.assertIsNone(CHECK._extract_revision(dict(setup, source="3.12")))
+        # Through the API and the check, reading the setup receipt with no install.json beside it.
+        relative = ".director/receipts/RECEIPT_setup.json"
+        (self.root / "receipts/RECEIPT_setup.json").write_text(json.dumps(setup))
+        self.assertFalse((self.root / "install.json").exists())
+        self.assertEqual(CHECK.installed_revision(self.root, relative), "3.12")
+        result = self.run_check(receipt=relative)
+        self.assertEqual((result["status"], result["current_revision"], result["upstream_revision"]),
+                         ("available", "3.12", "3.13"))
+        (self.root / "receipts/RECEIPT_setup.json").write_text(json.dumps(dict(setup, source=source)))
+        self.assertIsNone(CHECK.installed_revision(self.root, relative))
+
 
 if __name__ == "__main__":
     unittest.main()

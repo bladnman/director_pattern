@@ -48,6 +48,7 @@ SKIP_DIRS = {'.git', '.hg', '.svn', 'node_modules', 'bower_components', 'vendor'
 RECORD_AREAS = ('.director/receipts/', '.director/requests/', '.director/sources/', '.director/install.json')
 RECORD = '.director/install.json'
 SECTION_KEYS = {'check': 'Check command', 'update_check': 'Update check'}
+SETUP_KIND = 'generated-instance-technical-setup'   # a generated project's setup receipt
 MIGRATION_KEYS = {'heading', 'before', 'layout', 'mechanical', 'published_hashes_only', 'removes'}
 MAX_FILE = 4_000_000
 MAX_SCAN_FILE = 512_000_000   # a text file past this is not searched, and the search is incomplete
@@ -57,7 +58,7 @@ MANIFEST_KEYS = {'format', 'starter_version', 'starter_revision', 'state_schema'
                  'removed', 'migrations'}
 # Each reason that keeps a plan from being clean, and the apply flag that accepts it (None: apply refuses).
 GATES = {'set-aside': 'allow_set_aside', 'left-in-place': 'allow_set_aside', 'migration-judgment': 'allow_judgment', 'migration-undeclared': 'allow_judgment',
-         'override-used': 'allow_judgment', 'start-route': None, 'tool-outdated': None, 'startup-files': 'allow_judgment', 'older-incoming': 'allow_judgment',
+         'override-used': 'allow_judgment', 'setup-receipt': 'allow_judgment', 'start-route': None, 'tool-outdated': None, 'startup-files': 'allow_judgment', 'older-incoming': 'allow_judgment',
          'dependency-hits': 'allow_dependency_hits', 'dependency-search-incomplete': 'allow_dependency_hits',
          'source-unpublished': 'allow_unpublished',
          'store-change': None, 'held-reading-uncertain': None, 'check-record': None}
@@ -82,6 +83,17 @@ def revision_key(label):
 
 def is_revision(label):
     return isinstance(label, str) and re.fullmatch(r'\d+(\.\d+)*', label) is not None
+
+
+def record_revision(record):
+    """The starter_revision a record carries: its top-level field, otherwise its source's (a generated project's setup
+    receipt and provenance record it there). None when neither is a revision."""
+    if not isinstance(record, dict):
+        return None
+    if is_revision(record.get('starter_revision')):
+        return record['starter_revision']
+    source = record.get('source')
+    return source['starter_revision'] if isinstance(source, dict) and is_revision(source.get('starter_revision')) else None
 
 
 def read(path, limit=MAX_FILE):
@@ -611,6 +623,11 @@ def build_plan(args):
             reason('check-record', 'the check command reads %s, not %s, and its line cannot be switched unambiguously '
                                    '(one Check command line with one --receipt value, written once): switch it by hand '
                                    'under the migration entry that moves to the install record' % (receipt, RECORD))
+        else:
+            read_now = inside(project, receipt)
+            if read_now.is_file() and (load_json(read_now) or {}).get('kind') == SETUP_KIND:
+                reason('setup-receipt', 'the check reads the generated setup receipt %s; moving it to %s drops the setup '
+                                        'receipt\'s checks: confirm, then apply with --allow-judgment' % (receipt, RECORD))
     stale_update_check = None
     if 'update_check' in lines:
         pointed = (options_of(command_of(lines['update_check']['value']))[1].get('--receipt') or [None])[0]
@@ -648,8 +665,8 @@ def build_plan(args):
         notes.append('the record the check reads, %s, is not readable JSON' % previous_rel)
     starting, starting_from = 'unrecorded', None
     for relative, record in ((previous_rel, previous_record), ('.director/install.json', install_record)):
-        if record and is_revision(record.get('starter_revision')):
-            starting, starting_from = record['starter_revision'], relative
+        if record_revision(record):
+            starting, starting_from = record_revision(record), relative
             break
     if starting != 'unrecorded' and revision_key(starting) > revision_key(incoming):
         reason('older-incoming', 'the incoming revision %s is older than the installed %s' % (incoming, starting))
@@ -867,7 +884,7 @@ def build_plan(args):
                 break
     changes = [e for e in entries if e['action'] not in ('held', 'seed-present', 'current')]
     already = (not changes and not removed and block_status == 'current' and not section_changes
-               and install_record is not None and install_record.get('starter_revision') == incoming
+               and install_record is not None and record_revision(install_record) == incoming
                and (install_record.get('source') or {}).get('sha') == source['sha'])
     tool = Path(__file__).absolute()
     plan = {

@@ -1764,6 +1764,85 @@
      "f89620015e8bc696e6844af3a046c3674d5ad764ba094ededbd7773a9fffd023"
     ]
    }
+  },
+  "3.22": {
+   "director_block": [
+    "0efe8c1513fb2b74e2070145c3cd190e5363b333ba93c5d53ed62e714c81508a"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "5a93253ca63776bb071205760266c7cff03b095a89d26f0917c57e81c9d16f28"
+    ],
+    ".director/FIRST_USE.md": [
+     "4fd27884a5214c1e260ac4514c57bebe1333c2e37854e5976681afd950fd9e08"
+    ],
+    ".director/LEARNING.md": [
+     "54e4f923c13ecdb05c96b72be20fff80143b5988c90fd4c7441c020b2533a8e7"
+    ],
+    ".director/OPERATIONS.md": [
+     "174f97d76183ef6e19663372ea57c1c786f65f8f02bd0dd0bbe353899f4fc265"
+    ],
+    ".director/RECORDS.md": [
+     "54af0eb099cfb3b1571a1146ffdd0dc8e9d39c580cd13d45fc338b6f1a143865"
+    ],
+    ".director/TOOLING.md": [
+     "980f7858ece97c5c42c00121baf59d0ce19eb4c4bb5288889fc4705d83953150"
+    ],
+    ".director/UPDATES.md": [
+     "da9bfd65a1988a29f89ff856d017633b0f4e6053c2136d46c3aa0106c3f5b41c"
+    ],
+    ".director/WORKER.md": [
+     "9b67bd027f80e9c04fded089107cab066ca9f2711afe022848d8e7ec013f95e1"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "e2dee172b54b421a79cdb83bc96b9fc22e43489951920dc8d92b288ee2d39d88"
+    ],
+    ".director/cards/knowledge.md": [
+     "cb6ff9e8c45f1c8637c4d477561438700f205555f59a580ae7e3e67071f1379a"
+    ],
+    ".director/cards/privacy.md": [
+     "90212f37447003f08f9ca02a5ae80d4004fe599b5c59a7e5398264e55ecd8e37"
+    ],
+    ".director/cards/requests.md": [
+     "f3ef20742e955063a34cc0898dd3c06152cd235b8b087ba842c38cadbdf89067"
+    ],
+    ".director/cards/staffing.md": [
+     "ef4263dc371ed59c393eebf925f748e0ba8e5a340af5eb3df7bdfe52c3e8ca89"
+    ],
+    ".director/cards/supervision.md": [
+     "44193dc0957799cc89b0319afde5688a307d4693ceced64aa251927e7153670d"
+    ],
+    ".director/cards/update-check.md": [
+     "d1409341ef454e8a84361554bf12f1204ce1bbb2d07409ffeda870b7e81114aa"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "4d0bd32197187660ef7662e80f341422a6f4f647d37fc79667b8cb58e7dd4a3a"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/startup_check.py": [
+     "a0e914eaeff4547cfa5c8ee371df9d3b58a7553ea5c6c9b78f6f9b6c2a27e908"
+    ],
+    ".director/update.py": [
+     "4dfe647ef8cc45903517f234f921e2bca05c4770e4b0bb93ec031abd374d2d4e"
+    ],
+    ".director/update_check.py": [
+     "edba5f997e3020329a4718448d2997d4eff07f0db4064fe796b18e61ebc3afb2"
+    ]
+   }
   }
  }
 }

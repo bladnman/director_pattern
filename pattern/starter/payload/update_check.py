@@ -50,11 +50,13 @@ def valid_revision(value):
 
 
 def _extract_revision(value):
-    rev = value.get("starter_revision")
-    if not isinstance(rev, str):
-        return None
-    normalized = rev.strip()
-    return normalized if REVISION.fullmatch(normalized) else None
+    """The record's top-level starter_revision, otherwise its source's (where a generated project's setup receipt and
+    provenance record it). None when neither is a valid revision."""
+    source = value.get("source")
+    for rev in (value.get("starter_revision"), source.get("starter_revision") if isinstance(source, dict) else None):
+        if isinstance(rev, str) and REVISION.fullmatch(rev.strip()):
+            return rev.strip()
+    return None
 
 
 def read_json(path, default=None):

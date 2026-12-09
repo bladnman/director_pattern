@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.21).** The pattern is the
+**The current design (starter revision 3.22).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -45,7 +45,11 @@ the tool switches a stale `--receipt` path on the section's check and update-che
 lines to `.director/install.json` itself, listed in the plan, leaving every other
 byte of the section as it was
 ([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state),
-[R16](#r16--separate-replaceable-engine-from-project-owned-integration)).
+[R16](#r16--separate-replaceable-engine-from-project-owned-integration)). From 3.22 a
+generated project's first use binds its hook file by the Director block and project
+section alone, so text elsewhere in AGENTS.md does not block it, and a setup receipt's
+`source.starter_revision` counts as the starting revision of its first update (R16
+and R11, December 9).
 
 **Where earlier versions live.** Installed and startup-route text states only the
 current rule. Steps that depend on the revision an installation comes from are in
@@ -2890,6 +2894,74 @@ correction establishes universal host compliance.
 
 ## R11 — Update from a pinned public source without replacing project state
 
+**December 9 — a generated project's starting revision is read from its setup
+receipt's `source` (starter revision 3.22; drafted in the working tree, not committed
+or published):** A generated project's check reads its setup receipt, which carries
+`starter_revision` under `source` and none at its top level. `update.py` and
+`update_check.py` read only the top-level field, so a generated project's first plan
+reported its starting revision as "unrecorded", and every migration entry applied to
+it as judgment.
+
+*Implemented in the working tree (not committed or published).* A record's revision
+is now its top-level `starter_revision`, otherwise `source.starter_revision`:
+`record_revision` in [`update.py`](../pattern/starter/payload/update.py) (the starting
+revision and the already-current test) and `_extract_revision` in
+[`update_check.py`](../pattern/starter/payload/update_check.py). UPDATES swap step 1
+and the update-check helper paragraph say the same. A record with neither still reads
+as "unrecorded"; nothing is guessed.
+
+- *Correction to the 3.21 entry below:* its bullet "Generated projects get the switch
+  too" says the setup receipt records no `starter_revision`. Real setup receipts record
+  it under `source`; it was the tool that did not read it there.
+- *Regression oracle:* `test_a_generated_setup_receipt_gives_the_starting_revision_from_its_source`
+  in `development/tests/test_update_tool.py` (`UpdateToolOldReceiptTests`): a
+  generated-shaped installation plans from the receipt's revision and meets exactly the
+  migration entries after it (also from 3.15 and 3.17), and a receipt with no revision
+  still reads as "unrecorded". On the 3.21 `update.py` it fails, reporting "unrecorded"
+  where it expects 3.21. The swap-page wording test in `test_block_route.py`
+  pins step 1's text. For `update_check.py`,
+  `test_a_generated_setup_receipt_gives_its_revision_from_source` in
+  `development/tests/test_update_check.py` (`DailyCheckTests`): a setup-receipt-shaped
+  record with only
+  `source.starter_revision` gives that revision, the top level wins when both exist,
+  neither (or a source that is not a map) gives none, and `installed_revision` and
+  `check` through the setup receipt, with no install.json, give it too. It fails on
+  the 3.21 `update_check.py` (none where 3.12 is expected).
+- *Known gap, not fixed:* `update_check.py`'s `installed_source` still requires
+  `source.published` to be true, so a generated project whose setup receipt records an
+  unpublished source still fails daily discovery on that point.
+- *Independent review:* passed with fixes; the fix for this entry is below. Re-review
+  pending.
+
+*Fix after independent review, applied by the pattern author on December 9
+(uncommitted).* Reading the revision made a generated project's plan cleaner than
+before. A generated project whose engine bytes are published would get a clean plan
+whose only change moves its `Check command` from the setup receipt to
+`.director/install.json`, so an outside swap could make it. That move drops the setup
+receipt's own checks, such as that the generated backend stays tracked, although
+`project_id` is still carried. `update.py` now adds the reason `setup-receipt` when the
+`Check command`'s switch moves away from a record of kind
+`generated-instance-technical-setup`. It is gated by `--allow-judgment`, so the plan is
+never clean and the outside swap cannot make it. It does not set `review_required`: it
+asks for the updater's confirmation, not step 10's independent review (UPDATES, the
+reason list). The scoped Director kept the accepted 3.21 outcome (such a plan needs
+judgment) rather than asking for a new ruling. *Oracle:* in `UpdateToolOldReceiptTests`,
+`test_switching_the_check_off_a_setup_receipt_is_judgment` (a generated receipt with
+published bytes: the reasons are exactly `setup-receipt`; `apply` without
+`--allow-judgment` refuses with exit 3 and changes nothing; with it, the update
+applies, the check passes on `.director/install.json`, and the setup receipt's bytes
+stay the same) and
+`test_switching_the_check_off_an_ordinary_old_receipt_is_not_setup_receipt` (a
+receipt with no kind: a clean plan with one switch). With the kind check disabled in
+a scratch copy, the first fails.
+
+*Status.* Implemented in the working tree; fixture-verified only (full suite of 404
+tests passing, run by the test author, after the review fixes); not committed or
+published; no real generated project has planned an update with it. Independently
+reviewed, fixes applied; re-review pending. See the
+[parity matrix](BEHAVIOR_PARITY.md#first-use-binding-and-generated-starting-revision--december-9-2026)
+and [validation notes](DESIGN_NOTES.md#first-use-binding-and-generated-starting-revision-starter-322--december-9-2026).
+
 **December 9 — the update tool switches a stale `--receipt` on the section's two
 command lines itself (starter revision 3.21; supersedes in part the December 5 (3.19)
 entry's "it never edits the project section" and the 3.20 entry's blocking
@@ -2988,6 +3060,9 @@ within the maintainer's direction; the maintainer has not ruled on them:
   command` names its setup receipt has that path switched the same way; the setup
   receipt records no `starter_revision`, so the starting revision is unrecorded and
   every migration entry applies, and the plan needs judgment rather than being clean.
+  *(Corrected December 9, 3.22: the premise was wrong, since the receipt records the
+  revision under `source`; the outcome, that such a plan needs judgment, is now
+  enforced by the `setup-receipt` reason. See the 3.22 entry above.)*
 - **A section with two lines of the same meaning stays `check-record`.** The tool does
   not pick one.
 
@@ -5204,6 +5279,111 @@ Actual host routing and absence of false saved-state claims remain behavioral
 checks, separate from fixture/schema guarantees.
 
 ## R16 — Separate replaceable engine from project-owned integration
+
+**December 9 — first use binds the hook file's Director block and project section,
+not the whole file (starter revision 3.22; supersedes in part the later November 4
+entry "bind generation without initializing the stencil"; drafted in the working tree,
+not committed or published):** A template's PROVENANCE hashed its AGENTS.md whole in
+`managed_files`, so any byte anywhere in that file counted as template drift. Other
+tools legitimately write a template's AGENTS.md outside the Director block at each of
+their releases: one mirrors its own marked section into it, and a publishing step
+writes project text there. Each such write made first use refuse with "managed
+template drift", which blocked every new generated project for hours, until the
+template was re-derived. The November 9 entry below had already listed a publish step
+that carries a bound AGENTS.md among its unknowns.
+
+*Implemented in the working tree (not committed or published).*
+
+- **Two bindings in place of the whole file.** PROVENANCE's `managed_files` no longer
+  lists the hook file. A new `managed_blocks` map, keyed by the descriptor's
+  `hook_source`, holds `director_block_sha256` for the marked Director block and, on
+  the block route, `project_section_sha256` for the `director-project` section (none
+  on the START.md route). Each hashes its span from the opening marker line through
+  the closing marker line and newline; the block hash is the same value the check
+  compares and the receipt's `director_block_sha256` records.
+  `first_use.hook_bindings(...)` computes both, so template tooling can call it
+  ([`first_use.py`](../pattern/starter/payload/first_use.py),
+  [FIRST_USE](../pattern/starter/payload/FIRST_USE.md)).
+- **Drift inside the bindings still refuses.** A changed byte inside the block, inside
+  the section or in any bound `.director/` file stops first use before any write.
+  Text elsewhere in AGENTS.md no longer does. *(Narrowed after review: a Director
+  marker elsewhere in the file still does; see below.)*
+- **Old provenance is refused.** A provenance that lists the hook file or AGENTS.md
+  in `managed_files`, or lacks a well-formed `managed_blocks`, is refused with a
+  message to re-derive the template. *(Corrected after review: only the hook file is
+  refused there; when the hook file is not AGENTS.md, AGENTS.md stays bound whole in
+  `managed_files`, as under 3.21.)*
+- **Unchanged:** the receipt's shape and `startup_check.py`, which never compared
+  AGENTS.md whole.
+
+*Design-intent disposition, against the previous path.* The later November 4 entry
+bound generation by the reviewed managed hashes, AGENTS.md included whole.
+
+- *Purpose and failure prevented:* a generated project must not start on a changed or
+  unreviewed block or startup route, on stale bytes restored by a publish step, or
+  with a section that names the wrong check, receipt or guards. The whole-file hash
+  also covered text that the November 11 decisions (R9, R10) give to the project.
+- *What is preserved:* refusal for any change inside the block or the section; every
+  bound `.director/` file still hashed whole; the seed and placeholder rules; the
+  receipt's block hash and the check's comparison with it; the START.md route.
+- *Tradeoff:* text outside the block and section, even prose that contradicts the
+  Director, is no longer stopped at first use. It stays project composition that the
+  actor evaluates, as the check has always treated it. A template still on the old
+  provenance shape is refused until its maintainer re-derives it.
+- *Active route:* the section's first-use command, then `first_use.py ensure`, which
+  checks `managed_blocks` through `hook_bindings`, then the receipt's
+  `director_block_sha256`, then the startup check's block comparison.
+- *Regression oracle:* six tests in `development/tests/test_first_use.py`
+  (`FirstUseTests`):
+  `test_hook_bindings_hash_the_block_and_section_spans_as_specified`,
+  `test_text_outside_the_block_and_section_does_not_block_first_use`,
+  `test_an_edit_inside_the_block_or_section_or_to_a_managed_file_refuses_before_writes`,
+  `test_an_old_provenance_shape_is_refused_with_the_re_derive_message`,
+  `test_missing_or_malformed_managed_blocks_is_refused_with_the_re_derive_message`,
+  `test_after_setup_the_hook_file_outside_the_block_is_the_projects`. The existing
+  route test now asserts that a block route with no project section is refused for
+  the missing section, not for drift. Run against the 3.21 `first_use.py` (swapped
+  into each temporary project), the six give 14 failures, subtests counted. The
+  `hook_bindings` cross-check passes there only because it loads the payload module
+  directly; 3.21 refuses a new-shape provenance with "selected helper/guard lacks
+  reviewed transport baseline". In 3.21's own provenance shape, an untouched
+  generated copy is prepared, and the same copy with only text outside the block added
+  is refused with "managed template drift; reviewed integration required".
+- *Independent review:* passed with fixes; the fixes for this entry are below.
+  Re-review pending.
+
+*Fixes after independent review, applied by the pattern author on December 9
+(uncommitted):*
+
+- **AGENTS.md stays whole-bound when it is not the hook file.** When the descriptor's
+  `hook_source` is another file, AGENTS.md is bound whole in `managed_files`, as under
+  3.21; only the hook file itself is refused in `managed_files` and bound through
+  `managed_blocks`. The tradeoff above therefore applies to the hook file only.
+- **The executing-helper check runs first.** It now runs before the provenance shape
+  checks, so a finished project whose `first_use.py` an update replaced gets
+  "executing helper differs from selected transport" rather than a shape message.
+- **A Director marker outside the block still blocks first use.** FIRST_USE now says
+  that a comment marker outside a code block beginning with `director-starter` or
+  `director-pattern`, or on the block route `director-project` (each also with a
+  leading `/`), anywhere else in the hook file makes the block or section ambiguous,
+  and first use and the check refuse it. So text outside the bindings is free except
+  for these markers.
+- *Oracle:* in `development/tests/test_first_use.py`,
+  `test_a_hook_file_other_than_agents_md_binds_agents_md_whole`,
+  `test_a_replaced_helper_on_a_completed_project_is_named_before_any_shape_check`
+  (including a project set up by the 3.21 `first_use.py` with 3.21-shape provenance,
+  then given the current helper: it gets "executing helper differs", not the
+  re-derive message), and
+  `test_a_director_marker_outside_the_block_blocks_first_use_unless_in_a_code_block`.
+
+*Status.* Implemented in the working tree; fixture-verified only (full suite of 404
+tests passing, run by the test author, after the review fixes); not committed or
+published; no real template has been re-derived to the new shape and no real
+generated project has run it. Independently reviewed, fixes applied; re-review
+pending. A template carried to 3.22 must also be re-derived
+with `managed_blocks`; until then first use refuses its generated projects.
+See the [parity matrix](BEHAVIOR_PARITY.md#first-use-binding-and-generated-starting-revision--december-9-2026)
+and [validation notes](DESIGN_NOTES.md#first-use-binding-and-generated-starting-revision-starter-322--december-9-2026).
 
 **December 5 — the separation now holds for the manuals too (cross-reference;
 starter revision 3.18):** The December 4 entry below said the starter "keeps the same

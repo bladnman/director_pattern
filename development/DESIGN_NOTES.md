@@ -3563,3 +3563,103 @@ judgment. Each of ten real installations at 3.17 hit this.
   yet had its section switched by `apply` outside fixtures and scratch copies;
   read-only plans on several real 3.17 installations showed the switch, the 3.17
   entry's judgment and set-aside files, and no `check-record`.
+
+## First-use binding and generated starting revision (starter 3.22) — December 9, 2026
+
+These notes cover starter revision 3.22, drafted in the working tree on top of
+published 3.21 and recorded under
+[R16](RATIONALE.md#r16--separate-replaceable-engine-from-project-owned-integration)
+(first use) and
+[R11](RATIONALE.md#r11--update-from-a-pinned-public-source-without-replacing-project-state)
+(starting revision), both December 9; the
+[matrix](BEHAVIOR_PARITY.md#first-use-binding-and-generated-starting-revision--december-9-2026)
+holds the dispositions. Changed in `pattern/starter/`: `payload/first_use.py`
+(`hook_bindings` and `span_sha256`; `managed_blocks` checked before any write; the hook
+file refused in `managed_files`), `payload/FIRST_USE.md` (the two maps, and that after
+setup the section and the rest of the hook file are the project's),
+`payload/update.py` (`record_revision`), `payload/update_check.py`
+(`_extract_revision`), `payload/UPDATES.md` (swap step 1 and the update-check helper
+paragraph), `manifest.json` (`3.22`), `README.md`, and regenerated `hashes.json`.
+
+### Regression cases that led to it
+
+- **First use.** Other tools write a template's AGENTS.md outside the Director block at
+  each of their releases: one mirrors its own marked section in, and a publishing step
+  writes project text. With AGENTS.md hashed whole in PROVENANCE, each write failed
+  first use with "managed template drift" and blocked every new generated project for
+  hours.
+- **Starting revision.** Real generated setup receipts carry `source.starter_revision`
+  and no top-level `starter_revision`. The tools read only the top level, so a
+  generated project's first plan reported "unrecorded" and every migration entry as
+  judgment.
+
+### Checks and claim boundary
+
+- **Status:** implemented in the working tree; not committed or published.
+  Independently reviewed, fixes applied; re-review pending.
+- **Fixes after independent review** (recorded under R16 and R11, December 9):
+  `update.py` adds the reason `setup-receipt`, gated by `--allow-judgment` and not a
+  review trigger, when the `Check command`'s switch moves away from a
+  `generated-instance-technical-setup` record, so such a plan is never clean; when the
+  hook file is not AGENTS.md, AGENTS.md stays bound whole in `managed_files`; the
+  executing-helper check runs before the provenance shape checks; FIRST_USE states
+  that a `director-starter`, `director-pattern` or (block route) `director-project`
+  comment marker elsewhere in the hook file blocks first use. Tests by the test
+  author: `test_switching_the_check_off_a_setup_receipt_is_judgment` and
+  `test_switching_the_check_off_an_ordinary_old_receipt_is_not_setup_receipt`
+  (`test_update_tool.py`; the first fails with the kind check disabled in a scratch
+  copy), and `test_a_hook_file_other_than_agents_md_binds_agents_md_whole`,
+  `test_a_replaced_helper_on_a_completed_project_is_named_before_any_shape_check`
+  (including a project set up by the 3.21 helper with 3.21-shape provenance, then
+  given the current helper) and
+  `test_a_director_marker_outside_the_block_blocks_first_use_unless_in_a_code_block`
+  (`test_first_use.py`).
+- **Fixture tests, first use** (`development/tests/test_first_use.py`,
+  `FirstUseTests`, six new): the block and section spans hash as FIRST_USE specifies,
+  on both routes, and outside text changes neither; outside text in the template or
+  added after generation does not block first use, and the check then passes; an edit
+  inside the block, inside the section or to a bound `.director/` file refuses before
+  any write; the old provenance shape (AGENTS.md hashed whole, with or without
+  `managed_blocks`) and a missing or malformed `managed_blocks` (missing, not a map,
+  another hook file, no section hash, an extra hash, not hex) are refused with the
+  re-derive message; after setup, edits outside the block keep the check passing and a
+  rerun of first use writes nothing, while an edit inside the block is still the
+  check's gap. The existing route test now asserts that a block route with no section
+  is refused for the missing section.
+- **Fixture test, starting revision** (`development/tests/test_update_tool.py`):
+  `test_a_generated_setup_receipt_gives_the_starting_revision_from_its_source` (the
+  receipt's revision, and from 3.15 and 3.17, gives exactly the later migration
+  entries; no revision anywhere stays "unrecorded"). The swap-page wording test pins
+  step 1.
+- **Against 3.21:** with the 3.21 `first_use.py` (commit `6c26c8a`) swapped into each
+  temporary project, the six new first-use tests ran with 14 failures, subtests
+  counted. The `hook_bindings` cross-check passes there only because it loads the
+  payload module directly; 3.21 refuses a new-shape provenance with "selected
+  helper/guard lacks reviewed transport baseline". In 3.21's own provenance shape, an
+  untouched generated copy is `prepared`, and the same copy with only outside text
+  added is blocked with "managed template drift; reviewed integration required".
+  `test_a_generated_setup_receipt_gives_the_starting_revision_from_its_source` fails
+  on the 3.21 `update.py`, which reports "unrecorded" instead of 3.21.
+- **Full suite:** 404 tests OK on the working tree after the review fixes, run by the
+  test author; `starter_hashes.py --check` exited 0.
+- **Rationale author's run:** after the documentation edits, `test_behavior_parity.py`
+  ran 18 tests OK and `test_package.py` 24 tests OK; neither exercises these changes.
+  The full suite was not run by the rationale author.
+- **Fixture test, daily check** (`development/tests/test_update_check.py`,
+  `DailyCheckTests`): `test_a_generated_setup_receipt_gives_its_revision_from_source`
+  (a setup-receipt-shaped record with only `source.starter_revision` gives that
+  revision; the top level wins when both exist; neither, or a source that is not a
+  map, gives none; `installed_revision` and `check` through the setup receipt with no
+  install.json give it too). It fails on the 3.21 `update_check.py` (none where 3.12
+  is expected).
+- **Not run:** re-deriving a real template to `managed_blocks`; a real generated
+  project's first use or first update plan on 3.22; fresh host trials.
+- **Two revision validators, older than this change and left as is:** `update.py`'s
+  `is_revision` accepts digits and dots with no stripping, and `update_check.py`'s
+  `REVISION` accepts `[0-9A-Za-z._-]{1,32}` after stripping. Since 3.22 the validator
+  also decides whether the top-level value or the `source` value is used, so for an
+  unusual value (for example `3.22-rc` or one with spaces) the two tools can take
+  different fields.
+- **Known gap, not fixed:** `update_check.py`'s `installed_source` still requires
+  `source.published` true, so a generated project whose setup receipt records an
+  unpublished source still fails daily discovery on that point.

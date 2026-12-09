@@ -152,6 +152,30 @@ def fault(point):
     """Independent disposable tests may replace this function to simulate interruption."""
 
 
+def span_sha256(text, markers):
+    """SHA-256 of a marked span from its opening marker line through its closing marker line and newline."""
+    raw = text.splitlines()
+    return digest(('\n'.join(raw[markers[0][0]:markers[1][0] + 1]) + '\n').encode())
+
+
+def hook_bindings(text, checker, source='AGENTS.md', root='.director'):
+    """The hashes PROVENANCE's managed_blocks records for the hook file, computed as the startup check does.
+
+    `director_block_sha256` covers the marked Director block (on the block route the same value the check
+    compares with the receipt); on the block route `project_section_sha256` covers the director-project
+    section. The rest of the hook file is project text and is not bound. Template tooling may call this
+    with the template's own startup_check module.
+    """
+    route, hook = checker.startup_route(text, root, source)
+    if route != 'block':
+        return {'director_block_sha256': span_sha256(text, checker.marked(
+            text, source, checker.HOOKS, 'missing, ambiguous or unsupported marked startup hook')[1])}
+    checker.project_section(text, source)
+    section = checker.marked(text, source, {('director-project', '/director-project')},
+                             'project section missing or ambiguous (one director-project pair required)')[1]
+    return {'director_block_sha256': hook['block_sha256'], 'project_section_sha256': span_sha256(text, section)}
+
+
 def transport(project, provenance_name, instance_name, completed=False):
     total = [0]
     provenance, provenance_sha = json_read(selected(project, provenance_name), total)
@@ -196,14 +220,28 @@ def transport(project, provenance_name, instance_name, completed=False):
     need(isinstance(checker_hash, str) and HEX.fullmatch(checker_hash) and
          digest(read(selected(project, '.director/startup_check.py'), total)) == checker_hash,
          'selected helper/guard lacks reviewed transport baseline or managed template drift; reviewed integration required')
+    helper_hash = managed.get('.director/first_use.py')
+    need(isinstance(helper_hash, str) and HEX.fullmatch(helper_hash), 'selected helper/guard lacks reviewed transport baseline')
+    need(digest(read(Path(__file__), total)) == helper_hash, 'executing helper differs from selected transport')
     checker = load_module(selected(project, '.director/startup_check.py'), 'first_use_startup_check')
     for name in {'AGENTS.md', descriptor['hook_source']}:
         selected(project, name)
+    need(descriptor['hook_source'] not in managed, 'template provenance binds the hook file whole; re-derive the '
+         'template so managed_blocks binds its Director block and project section')
     hook_text = read(selected(project, descriptor['hook_source']), total).decode('utf-8')
     route, _ = checker.startup_route(hook_text, '.director', descriptor['hook_source'])
-    if route == 'block':
-        checker.project_section(hook_text, descriptor['hook_source'])
-    required = {'AGENTS.md', '.director/first_use.py', '.director/FIRST_USE.md', '.director/.gitignore',
+    bindings = hook_bindings(hook_text, checker, descriptor['hook_source'])
+    blocks = provenance.get('managed_blocks')
+    bound = blocks.get(descriptor['hook_source']) if isinstance(blocks, dict) else None
+    need(isinstance(blocks, dict) and set(blocks) == {descriptor['hook_source']} and isinstance(bound, dict) and
+         set(bound) == set(bindings) and all(isinstance(v, str) and HEX.fullmatch(v) for v in bound.values()),
+         'template provenance lacks managed_blocks for its hook file; re-derive the template')
+    if not completed:
+        need(bound == bindings, 'managed template drift inside the Director block or project section; '
+             'reviewed integration required')
+    # AGENTS.md is bound whole only when it is not the hook file; the hook file is bound by its blocks.
+    required = {'.director/first_use.py', '.director/FIRST_USE.md', '.director/.gitignore',
+                *({'AGENTS.md'} - {descriptor['hook_source']}),
                 *('.director/' + name for name in (checker.BLOCK_ROUTE if route == 'block' else checker.START_ROUTE))}
     if backend['kind'] == 'director-request-bundles':
         required |= {backend['helper'], '.director/engine/tools/requests.py'}
@@ -219,14 +257,12 @@ def transport(project, provenance_name, instance_name, completed=False):
                 if not completed or name in managed:
                     required.add(name)
                 guards.append(name)
-    required.add(descriptor['hook_source'])
     need(required <= set(managed), 'selected helper/guard lacks reviewed transport baseline')
     for name, expected in managed.items():
         need(isinstance(expected, str) and HEX.fullmatch(expected), 'invalid managed hash')
         path = selected(project, name)
         if not completed or name in {'.director/startup_check.py', '.director/first_use.py'}:
             need(digest(read(path, total)) == expected, 'managed template drift; reviewed integration required')
-    need(digest(read(Path(__file__), total)) == managed['.director/first_use.py'], 'executing helper differs from selected transport')
     privacy_snapshots = {}
     for name in ('.gitignore', '.director/.gitignore'):
         path = selected(project, name)
@@ -460,6 +496,8 @@ def ensure(root, instance_name=INSTANCE, provenance_name='.director/PROVENANCE.j
                                            'payload_publication': 'unpublished candidate against declared base' if provenance['source'].get('local_delta') or not provenance['source']['published'] else 'caller-declared published transport; not authenticated'},
                        'first_use_intent': JOURNAL, 'created_at': intent['created_at']}
             baseline = block_baseline(project, descriptor, checker)
+            need(baseline in (None, provenance['managed_blocks'][descriptor['hook_source']]['director_block_sha256']),
+                 'managed template drift inside the Director block; reviewed integration required')
             if baseline:
                 receipt['director_block_sha256'] = baseline
             receipt_path.parent.mkdir(exist_ok=True)

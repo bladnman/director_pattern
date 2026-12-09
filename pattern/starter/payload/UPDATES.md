@@ -47,11 +47,13 @@ staging copy from step 1.
    pinned source read `pattern/starter/manifest.json`, `pattern/starter/hashes.json`
    and each entry of `pattern/starter/MIGRATIONS.md` that applies to this
    installation's starting revision: the `starter_revision` in the record the check
-   command reads, otherwise in `.director/install.json`. An entry says where its
-   steps fall among these; an entry that says stop ends the update. If the manifest's
-   `state_schema` or `state_format` differs from this project's config, read "Store
-   and schema changes" before going on. If the installation already holds the pinned
-   revision and step 3 would change nothing, report that and stop.
+   command reads (at its top level, otherwise under its `source`, where a generated
+   project's setup receipt records it), otherwise in `.director/install.json`. An
+   entry says where its steps fall among these; an entry that says stop ends the
+   update. If the manifest's `state_schema` or `state_format` differs from this
+   project's config, read "Store and schema changes" before going on. If the
+   installation already holds the pinned revision and step 3 would change nothing,
+   report that and stop.
 2. **Back up.** Create a unique dated folder under `.director/backups/` and copy into
    it, under their original paths, AGENTS.md, `.director/install.json` and every file
    this update will change or delete, and note each file it will create. Verify the
@@ -194,8 +196,10 @@ so `dependency-search-incomplete` can arise only then), `overrides`, `already_cu
 A plan is clean when `reasons` is empty. Each reason's `code` says what `apply` needs:
 `set-aside` and `left-in-place` take `--allow-set-aside` (move a left file's content and
 delete it first when the check blocks on it); `migration-judgment`, `migration-undeclared`,
-`override-used`, `startup-files` and `older-incoming` take `--allow-judgment`, given after
-doing those steps by hand; `dependency-hits` and `dependency-search-incomplete` take
+`override-used`, `startup-files`, `older-incoming` and `setup-receipt` (the check reads a
+generated project's setup receipt, and switching it to `.director/install.json` drops that
+receipt's checks) take `--allow-judgment`, given after doing those steps by hand or
+confirming the switch; `dependency-hits` and `dependency-search-incomplete` take
 `--allow-dependency-hits`, given after fixing or reporting each hit;
 `source-unpublished` takes `--allow-unpublished`; `store-change`,
 `held-reading-uncertain` and `check-record` (a stale `--receipt` the tool cannot switch
@@ -557,9 +561,10 @@ quiet. Revision differences indicate a different published starter revision, not
 compatibility; a rollback or update still follows this guide.
 
 The helper reads `source: {url: "https://github.com/bladnman/director_pattern",
-sha: "<full published commit>", published: true}` and `starter_revision` from the
-record it is given (or from an `integration.technical_receipt` or matching
-`install.json` that carries the revision). A record without them needs review and a
+sha: "<full published commit>", published: true}` and `starter_revision` (top-level,
+otherwise `source.starter_revision`) from the record it is given (or from an
+`integration.technical_receipt` or matching `install.json` that carries the
+revision). A record without them needs review and a
 correct install record at the next update; never guess or promote an unpublished
 SHA. Metadata equality alone never promotes source authority.
 
