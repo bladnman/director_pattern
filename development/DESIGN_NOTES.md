@@ -3430,3 +3430,38 @@ run.
 | Fresh host trials of 3.18 in the maintainer's installation | Not run |
 | Independent review of 3.18 | Done December 5: "accept with fixes", fixes applied in the working tree with D1 and D2; the re-review returned "accept with fixes" (B1′, F2, F3), applied; acceptance rests with the scoped Director and the maintainer |
 | The time a clean update takes after stages 1 and 2 | Estimated at about two minutes; not measured |
+
+## Single-record update discovery and stale-pointer guard (starter 3.20) — December 9, 2026
+
+These notes cover starter revision 3.20, drafted in the working tree and recorded under
+[R11](RATIONALE.md#r11--update-from-a-pinned-public-source-without-replacing-project-state)
+(December 9); the
+[matrix](BEHAVIOR_PARITY.md#single-record-update-discovery-and-stale-pointer-guard--december-9-2026)
+holds the dispositions. Changed in `pattern/starter/`: `payload/update_check.py`
+(`--root` defaults to `Path(__file__).resolve().parent`, `--receipt` defaults to
+`<root>/install.json`, and `_check_stale_receipt_pointer` fails closed before upstream
+discovery when an explicit `--receipt` disagrees with an update-written 3.18+
+`.director/install.json`), `payload/update.py` (a non-`install.json` `Update check`
+`--receipt` pointer now raises a blocking `check-record` reason instead of a note),
+`agents/project-section.md` (`Update check` simplified to
+`python3 .director/update_check.py check`), `payload/cards/update-check.md`,
+`MIGRATIONS.md`, `payload/UPDATES.md` (updated default commands and removal of leftover
+"accepted baseline" wording that invited separate technical vs accepted receipts),
+`manifest.json` (`3.20`), `README.md`, and regenerated `hashes.json`.
+
+### Regression case that led to it
+
+In an upgraded installation, `Check command` moved to the new install receipt while the
+project section's `Update check` line remained pinned to an older receipt, causing daily
+discovery to keep alerting about an already-installed version.
+
+### Checks and claim boundary
+
+- **Status:** Decided and implemented in the working tree; not committed or published.
+- **Smoke check (rationale author):** `python3 -B -m unittest development.tests.test_behavior_parity`
+  run after the documentation edits (existing parity suite only; does not cover the new
+  3.20 drift guard or `update.py` `check-record` promotion).
+- **Pending:** Dedicated 3.20 tests (`update_check.py` defaults and stale-pointer guard,
+  pre-3.18 non-trigger, `update.py` `check-record` blocking, and wording/hash checks)
+  and full-suite verification are in progress separately; no live upgraded installation
+  has run 3.20 yet.

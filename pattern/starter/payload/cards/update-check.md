@@ -18,10 +18,10 @@ honor notify/automatic/off preferences under [UPDATES.md](../UPDATES.md); do not
 checking actor, daemon or claim an unexecuted check/update.
 
 - When: the startup check's `update_check` value is `due` or `unknown` (and on a later turn in a long session once `next_check_at` or 24 hours passes), run the check once before replying—**including on a greeting or discussion**—so the first reply of the day can include any update notice right away. `not_due` and `off` need no action.
-- Run it yourself or through a supported background route: the command on the project section's `Update check` line. When the section has none, run the default below with the `--receipt` path from its `Check command` line, or `.director/install.json` when that line names none; never guess a receipt by filename or date:
+- Run it yourself or through a supported background route: the command on the project section's `Update check` line. When the section has none, run the default below (it reads `.director/install.json` by default; if `Check command` names another `--receipt`, pass that `--receipt`); never guess a receipt by filename or date:
 
 ```sh
-python3 .director/update_check.py --root .director check --receipt .director/install.json
+python3 .director/update_check.py check
 ```
 
 - It does a fast bounded metadata read (`https://director.metal-sole.com/version.json` with automatic GitHub non-API fallback, ~4s timeout, zero code execution) and throttles itself: `throttled`, `current`, `off` and `busy` need no action. Keep its `next_check_at` in view so later turns skip it.

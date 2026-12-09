@@ -549,7 +549,7 @@ class CardAndManualTests(unittest.TestCase):
                        "Another installation is updated by its own project's Director (or, without a working one, an agent the user directs there) in its own conversation, apart from the outside swap UPDATES allows at the user's request.",
                        "Never patch another installation's files from outside otherwise.",
                        "the startup check's `update_check` value is `due` or `unknown` (and on a later turn in a long session once `next_check_at` or 24 hours passes), run the check once before replying—**including on a greeting or discussion**—so the first reply of the day can include any update notice right away.",
-                       "the command on the project section's `Update check` line. When the section has none, run the default below with the `--receipt` path from its `Check command` line",
+                       "the command on the project section's `Update check` line. When the section has none, run the default below (it reads `.director/install.json` by default; if `Check command` names another `--receipt`, pass that `--receipt`)",
                        "You are this project's Project Director. The user asks: update director pattern."):
             self.assertIn(phrase, updates)
         self.assertNotIn('one-time move', updates)
@@ -1060,13 +1060,14 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_discovery_says_a_fresh_host_trial_never_holds_an_update_and_no_pending_behavioral_trials(self):
         # Review of 3.10: the daily-discovery paragraph also carried the pending-trial idea; it now says the opposite.
-        self.assertEqual(self.updates.count('a fresh host trial, pending or not, never holds it'), 1)
+        self.assertEqual(self.updates.count('a fresh host trial, pending or not, never holds discovery'), 1)
+        self.assertIn('no separate acceptance receipt is needed', self.updates)
         self.assertNotIn('pending behavioral trials', self.updates.lower())
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.19)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.19')
+        self.assertIn("The manifest's `starter_revision` (now 3.20)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.20')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1300,7 +1301,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.19')
+        self.assertEqual(receipt['starter_revision'], '3.20')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -1447,12 +1448,12 @@ class InstallAndUpdateTests(unittest.TestCase):
                          ('evidence_matched', 'unchanged', '.director/install.json'))
         self.assertEqual(result['startup_hook']['target'], '.director/WORKER.md')
         command = section_line((self.project / 'AGENTS.md').read_text(), 'Update check').split()
-        self.assertEqual(command[1:5], ['.director/update_check.py', '--root', '.director', 'check'])
+        self.assertEqual(command, ['python3', '.director/update_check.py', 'check'])
         spec = importlib.util.spec_from_file_location('installed_update_check', self.home / 'update_check.py')
         update_check = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(update_check)
-        self.assertEqual(update_check.installed_source(self.home, command[-1])[0], record['source']['sha'])
-        self.assertEqual(update_check.installed_revision(self.home, command[-1]), record['starter_revision'])
+        self.assertEqual(update_check.installed_source(self.home)[0], record['source']['sha'])
+        self.assertEqual(update_check.installed_revision(self.home), record['starter_revision'])
         # Known-bad: a managed file or the block that differs from the record blocks the check.
         (self.home / 'cards/badge.md').write_text((self.home / 'cards/badge.md').read_text() + 'Local rule.\n')
         self.assertIn('baseline', self.check_as_stated(ok=False)['gap'])
@@ -2304,7 +2305,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertEqual(self.run_json(self.home / 'requests.py', 'status')['total'], 1)
         # Revision 3.18: the section names no receipt; the check and the update check read the fixed record.
         self.assertIn('- Check command: `python3 .director/startup_check.py`\n', section)
-        self.assertIn('--receipt .director/install.json`', section)
+        self.assertIn('- Update check: `python3 .director/update_check.py check`\n', section)
         self.assertNotIn('receipts/', section)
         # Known-bad: the 3.2 receipt, which has no card baselines, is a named gap, not a pass.
         shutil.copy2(self.home / 'backups/20261111-move/.director/install.json', self.home / 'install.json')
@@ -2499,9 +2500,9 @@ class UpdateDiscoveryRevision313Tests(unittest.TestCase):
             "the startup check's `update_check` value is `due` or `unknown` (and on a later turn in a long session once `next_check_at` or 24 hours passes), run the check once before replying—**including on a greeting or discussion**—so the first reply of the day can include any update notice right away.",
             # Revision 3.18: the section's Update check line is the command; the default reads the fixed record.
             "Run it yourself or through a supported background route: the command on the project section's `Update check` line. "
-            "When the section has none, run the default below with the `--receipt` path from its `Check command` line, or "
-            '`.director/install.json` when that line names none; never guess a receipt by filename or date:',
-            'python3 .director/update_check.py --root .director check --receipt .director/install.json',
+            "When the section has none, run the default below (it reads `.director/install.json` by default; if `Check command` "
+            'names another `--receipt`, pass that `--receipt`); never guess a receipt by filename or date:',
+            'python3 .director/update_check.py check',
             'https://director.metal-sole.com/version.json',
             'automatic GitHub non-API fallback',
             'do not repeat it on later turns within that 24h window',
@@ -2520,7 +2521,8 @@ class UpdateDiscoveryRevision313Tests(unittest.TestCase):
         ):
             self.assertIn(phrase, self.updates, phrase)
         self.assertIn("Run the command on the project section's `Update check` line. When the section has none, run the default "
-                      "below with the `--receipt` path from its `Check command` line, or `.director/install.json` when that line names none.",
+                      "below; it defaults `--root` to its own `.director` directory and `--receipt` to `.director/install.json` "
+                      "(pass `--receipt` from `Check command` if that line names another record, and pass `--root` when invoking from another path).",
                       self.updates)
         self.assertIn('never select or guess a receipt by filename, timestamp, or directory order', self.updates)
         self.assertIn('runs a tiny metadata check on the first turn of an active session when due or unknown (including greetings and discussion) and once 24 hours pass in a long session',
@@ -2689,7 +2691,7 @@ def manual_gaps(name, raw, template):
                              'Project rules that add to a pattern file go in `.director/LOCAL.md`, under a heading naming that file;'))
         if learning != 'python3 .director/canonical_learning.py':
             gaps.append('Learning command line: %r' % learning)
-        if update_check != 'python3 .director/update_check.py --root .director check --receipt .director/install.json':
+        if update_check != 'python3 .director/update_check.py check':
             gaps.append('Update check line: %r' % update_check)
         return gaps
     if name == 'LEARNING.md':
@@ -2708,8 +2710,8 @@ def manual_gaps(name, raw, template):
         return gaps
     if name == 'cards/update-check.md':
         gaps = missing(text, ("Run it yourself or through a supported background route: the command on the project section's `Update check` line.",
-                              'python3 .director/update_check.py --root .director check --receipt .director/install.json'))
-        if 'python3 .director/update_check.py --root .director check --receipt .director/install.json' != update_check:
+                              'python3 .director/update_check.py check'))
+        if 'python3 .director/update_check.py check' != update_check:
             gaps.append('the card default differs from the template line')
         return gaps
     if name == 'OPERATIONS.md':

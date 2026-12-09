@@ -244,9 +244,9 @@ update is the swap alone.
 - **Switch the pointers once,** in swap step 7. The record is now
   `.director/install.json`. Give the section's check command no `--receipt`, or
   `--receipt .director/install.json`, and keep its other arguments. Set the section's
-  `Update check` line to
-  `python3 .director/update_check.py --root .director check --receipt .director/install.json`,
-  with the project's own helper path if the line named one. Carry `review_policy`, `project_id` and `version_control` into the new
+  `Update check` line to `python3 .director/update_check.py check` (or keep
+  `--receipt .director/install.json`, with the project's own helper path if the line
+  named one). Carry `review_policy`, `project_id` and `version_control` into the new
   record as UPDATES, "The install record and published hashes", says. Leave older
   receipts, `UPSTREAM.json` and any other pointer file as they are: they are history,
   and neither check reads them now. Search the whole project, as in swap step 5, for

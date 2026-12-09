@@ -594,6 +594,132 @@ class DailyCheckTests(unittest.TestCase):
             with self.assertRaisesRegex(CHECK.CheckError, "Oversized metadata response"):
                 CHECK.http_get(CHECK.VERSION_URL)
 
+    def test_default_root_and_omitted_receipt_read_install_json_via_api_and_cli(self):
+        # Python API: omitting receipt_path defaults to <root>/install.json.
+        self.write_receipt(
+            self.root / "install.json",
+            sha_value=OLD,
+            revision="3.12",
+            extra={"updated_at": "2026-12-09T00:00:00Z"},
+        )
+        self.assertEqual(CHECK.installed_source(self.root), (OLD, None))
+        self.assertEqual(CHECK.installed_revision(self.root), "3.12")
+        result = CHECK.check(self.root, now=100_000, fetch=self.fetch)
+        self.assertEqual(result["status"], "available")
+        self.assertEqual(result["action"], "notify")
+        self.assertEqual(result["source_sha"], OLD)
+        self.assertEqual(result["current_revision"], "3.12")
+        self.assertEqual(result["upstream_revision"], "3.13")
+
+        # CLI: copy update_check.py into .director/ so default --root resolves to its parent directory.
+        installed_script = self.root / "update_check.py"
+        installed_script.write_bytes((ROOT / "pattern/starter/payload/update_check.py").read_bytes())
+
+        # Subprocess with no --root and no --receipt uses self.root's cache.
+        cache_path = self.root / ".update-check.json"
+        cache_path.write_text(json.dumps({"schema_version": 1, "last_attempt": time.time(), "baseline": {"source_sha": OLD}}))
+        throttled = subprocess.run(
+            [sys.executable, "-B", str(installed_script), "check"],
+            cwd=self.root.parent,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertEqual(json.loads(throttled.stdout)["status"], "throttled")
+
+        # Subprocess with no cache and missing install.json fails closed naming .director/install.json.
+        cache_path.unlink()
+        (self.root / "install.json").unlink()
+        missing = subprocess.run(
+            [sys.executable, "-B", str(installed_script), "check"],
+            cwd=self.root.parent,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(missing.returncode, 1)
+        missing_out = json.loads(missing.stdout)
+        self.assertEqual(missing_out["status"], "error")
+        self.assertIn(".director/install.json", missing_out["error"])
+
+        # End-to-end CLI main() with no --root and no --receipt reads .director/install.json cleanly.
+        cache_path.unlink(missing_ok=True)
+        self.write_receipt(
+            self.root / "install.json",
+            sha_value=OLD,
+            revision="3.12",
+            extra={"updated_at": "2026-12-09T00:00:00Z"},
+        )
+        installed_spec = importlib.util.spec_from_file_location("installed_update_check_cli", installed_script)
+        installed_mod = importlib.util.module_from_spec(installed_spec)
+        installed_spec.loader.exec_module(installed_mod)
+        buf = io.StringIO()
+        with mock.patch.object(sys, "argv", [str(installed_script), "check"]), \
+                mock.patch.object(installed_mod, "http_get", side_effect=lambda url: json.dumps(version_payload()).encode("utf-8")), \
+                mock.patch.object(sys, "stdout", buf):
+            installed_mod.main()
+        cli_out = json.loads(buf.getvalue())
+        self.assertEqual(cli_out["status"], "available")
+        self.assertEqual(cli_out["source_sha"], OLD)
+        self.assertEqual(cli_out["current_revision"], "3.12")
+        self.assertEqual(cli_out["upstream_revision"], "3.13")
+
+    def test_stale_receipt_pointer_fails_closed_without_network_when_install_json_is_newer(self):
+        self.write_receipt(
+            self.root / "install.json",
+            sha_value=NEW,
+            revision="3.20",
+            extra={"updated_at": "2026-12-09T00:00:00Z"},
+        )
+        self.write_receipt(self.root / "receipts/director-3.15.json", sha_value=OLD, revision="3.15")
+        self.write_receipt(
+            self.root / "UPSTREAM.json",
+            sha_value=OLD,
+            revision=None,
+            extra={"integration": {"technical_receipt": "receipts/director-3.15.json"}},
+        )
+        for stale_rel in (".director/receipts/director-3.15.json", ".director/UPSTREAM.json"):
+            with self.subTest(stale_receipt=stale_rel):
+                (self.root / ".update-check.json").unlink(missing_ok=True)
+                self.calls.clear()
+                result = self.run_check(receipt=stale_rel)
+                self.assertEqual(result["status"], "error")
+                self.assertEqual(self.calls, [])
+                self.assertIn(stale_rel, result["error"])
+                self.assertIn(".director/install.json", result["error"])
+                self.assertIn("3.15", result["error"])
+                self.assertIn("3.20", result["error"])
+
+    def test_explicit_receipt_backward_compatibility_with_pre_3_18_or_matching_install_json(self):
+        # 1. Pre-3.18 install.json without updated_at alongside a newer explicit --receipt still works.
+        self.write_receipt(self.root / "install.json", sha_value=CHANGED, revision="3.11")
+        self.write_receipt(self.root / "receipts/current.json", sha_value=OLD, revision="3.12")
+        pre_318 = self.run_check(receipt=".director/receipts/current.json")
+        self.assertEqual(pre_318["status"], "available")
+        self.assertEqual(pre_318["source_sha"], OLD)
+        self.assertEqual(pre_318["current_revision"], "3.12")
+
+        # 2. 3.18+ install.json with updated_at and matching source.sha alongside explicit --receipt still works.
+        (self.root / ".update-check.json").unlink()
+        self.calls.clear()
+        self.write_receipt(
+            self.root / "install.json",
+            sha_value=OLD,
+            revision="3.12",
+            extra={"updated_at": "2026-12-09T00:00:00Z"},
+        )
+        matching = self.run_check(receipt=".director/receipts/current.json")
+        self.assertEqual(matching["status"], "available")
+        self.assertEqual(matching["source_sha"], OLD)
+        self.assertEqual(matching["current_revision"], "3.12")
+
+        # 3. Explicit --receipt .director/install.json itself works cleanly.
+        (self.root / ".update-check.json").unlink()
+        self.calls.clear()
+        explicit_install = self.run_check(receipt=".director/install.json")
+        self.assertEqual(explicit_install["status"], "available")
+        self.assertEqual(explicit_install["source_sha"], OLD)
+        self.assertEqual(explicit_install["current_revision"], "3.12")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,35 @@
 # Preserving the design obligations in the flat foundation
 
+## Single-record update discovery and stale-pointer guard — December 9, 2026
+
+Starter revision 3.20 defaults `update_check.py` to its own `.director` root and
+`.director/install.json`, adds a fail-closed drift guard when an explicit `--receipt`
+disagrees with an update-written 3.18+ `.director/install.json`, promotes stale
+`Update check --receipt` pointers in `update.py` from a note to a blocking
+`check-record` reason, simplifies `agents/project-section.md`, and removes the leftover
+"accepted baseline" wording in `UPDATES.md` that invited splitting technical and
+accepted receipts
+([R11](RATIONALE.md#r11--update-from-a-pinned-public-source-without-replacing-project-state),
+December 9). **Decided and implemented in the working tree; not committed or published.
+Dedicated 3.20 test coverage is in progress in parallel; only the existing
+`test_behavior_parity.py` smoke check has been run by the rationale author.**
+[Validation](DESIGN_NOTES.md#single-record-update-discovery-and-stale-pointer-guard-starter-320--december-9-2026)
+holds the check boundary.
+
+| Obligation, and the failure it prevented | Disposition in 3.20 and where it lives | Oracle and claim boundary |
+|---|---|---|
+| **Never guess a receipt by filename, timestamp, or directory order** (UPDATES; `update_check.py`). Prevented: discovery silently reading the wrong receipt file. | **Preserved, with fixed default.** `update_check.py` defaults `--root` to its own `.director/` directory and `--receipt` to `<root>/install.json`; any explicit `--receipt` is still resolved strictly inside `.director/` without scanning or guessing. | Existing smoke check (`test_behavior_parity.py`): `test_installed_updater_failure_window_preferences_and_manifest_receipt`. Dedicated 3.20 default-arg tests pending parallel test-author run. |
+| **One install record for startup and daily discovery, without separate acceptance receipts** (3.18 fixed record; UPDATES). Prevented: upgraded installations leaving `Update check` pinned to an older receipt while `Check command` moved on, alerting repeatedly about an already-installed version. | **Tightened.** `UPDATES.md` states directly that once `startup_check.py` reports `evidence_matched` with `director_block: unchanged`, `.director/install.json` is the one record for both startup and daily discovery. `update_check.py` fails closed (`CheckError`) before upstream discovery if an explicit `--receipt` differs in SHA from an update-written (`updated_at`) `.director/install.json`. | Dedicated drift-guard and wording tests pending parallel test-author run; not verified on a live upgraded installation. |
+| **Preserve pre-3.18 installations whose `install.json` is a fresh-install record while a newer receipt lives under `receipts/`** (backwards compatibility). Prevented: false-positive failures before an installation makes the one-time 3.18+ pointer switch. | **Preserved.** `_check_stale_receipt_pointer` triggers only when `.director/install.json` carries a non-empty `updated_at` string (the 3.18+ update-written marker) and a valid differing `source.sha`. | Dedicated pre-3.18 non-trigger test pending parallel test-author run. |
+| **Block a clean/tool-driven swap when a section pointer still reads another record** (3.19 `check-record`). Prevented: `update.py` completing a swap while `Update check` stays pinned to a stale receipt. | **Widened to `Update check`.** `update.py` now emits a blocking, non-overridable `check-record` reason (previously an informational note) when `Update check` names a `--receipt` other than `.director/install.json`. | Dedicated `update.py` `check-record` test pending parallel test-author run. |
+
+**Acceptance-blocking and open for 3.20.**
+
+1. Drafted in the working tree; not committed or published.
+2. Dedicated 3.20 unit/fixture tests and full-suite verification are pending the
+   parallel test author's run and Project Director acceptance.
+3. Not verified on a live upgraded installation.
+
 ## The installed update tool — December 5, 2026
 
 Starter revision 3.19 adds stage 2 of the swap-out design: an installed

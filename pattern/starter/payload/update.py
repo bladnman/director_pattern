@@ -799,8 +799,11 @@ def build_plan(args):
         reason('source-unpublished', source['basis'])
     if 'update_check' in lines:
         pointed = (options_of(command_of(lines['update_check']['value']))[1].get('--receipt') or [None])[0]
-        if pointed and norm(pointed) != '.director/install.json':
-            notes.append('the Update check line reads %s, not .director/install.json' % pointed)
+        if pointed is not None:
+            pointed_rel = relative_path(project, pointed)
+            if pointed_rel != '.director/install.json':
+                reason('check-record', 'the Update check line reads %s, not .director/install.json: switch it to '
+                                       '.director/install.json or omit --receipt first' % pointed_rel)
     carried = {}
     for key in ('review_policy', 'project_id', 'version_control'):
         for relative, record in ((previous_rel, previous_record), ('.director/install.json', install_record)):

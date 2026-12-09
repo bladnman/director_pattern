@@ -32,7 +32,7 @@ spec = importlib.util.spec_from_file_location('update_tool_module', PAYLOAD / 'u
 update_tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(update_tool)
 
-NEXT = '3.20'                                                              # the fake next revision
+NEXT = '3.21'                                                              # the fake next revision
 AUTO = object()                                                            # the staged checkout's own HEAD
 TEMPLATE_STORE = '- Request store: the bundled store, with the card and manuals named above.'
 STORE_FILES = ('requests.py', 'request_store.py', 'API.md', 'RECORDS.md', 'TOOLING.md')
@@ -69,10 +69,10 @@ class UpdateToolTests(unittest.TestCase):
         (starter / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
         for relative in ('payload/UPDATES.md', 'payload/cards/badge.md'):
             path = starter / relative
-            path.write_bytes(path.read_bytes() + b'\nRevision 3.20 fixture line.\n')
+            path.write_bytes(path.read_bytes() + b'\nRevision ' + NEXT.encode() + b' fixture line.\n')
         block = (starter / 'agents/block.md').read_text()
         closing = '<!-- /director-starter:2 -->\n'
-        (starter / 'agents/block.md').write_text(block[:-len(closing)] + 'Revision 3.20 fixture rule.\n' + closing)
+        (starter / 'agents/block.md').write_text(block[:-len(closing)] + 'Revision ' + NEXT + ' fixture rule.\n' + closing)
         if change:
             change(starter)
         self.publish(starter)
@@ -178,7 +178,7 @@ class UpdateToolTests(unittest.TestCase):
             self.assertEqual(record[key], before[key], key)
         self.assertTrue((self.project / record['backup'] / '.director/install.json').is_file())
         self.assertEqual((self.home / 'cards/badge.md').read_bytes(), (source / 'pattern/starter/payload/cards/badge.md').read_bytes())
-        self.assertIn('Revision 3.20 fixture rule.', (self.project / 'AGENTS.md').read_text())
+        self.assertIn('Revision ' + NEXT + ' fixture rule.', (self.project / 'AGENTS.md').read_text())
         result = self.check()
         self.assertEqual((result['status'], result['director_block']), ('evidence_matched', 'unchanged'))
         # Idempotent: the next plan is already current, and apply changes nothing.
@@ -462,7 +462,7 @@ class UpdateToolTests(unittest.TestCase):
         return change
 
     def test_an_undeclared_or_judgment_migration_keeps_the_plan_from_being_clean(self):
-        heading = 'From before 3.20: a fixture step'
+        heading = f'From before {NEXT}: a fixture step'
         cases = {'undeclared': (None, ['migration-undeclared'], False),
                  'judgment': ({'before': NEXT, 'mechanical': False}, ['migration-judgment'], False),
                  'unknown key': ({'before': NEXT, 'mechanical': True, 'rewrites': ['x']}, ['migration-judgment'], False),
@@ -478,7 +478,7 @@ class UpdateToolTests(unittest.TestCase):
         # A declaration with no MIGRATIONS heading is not clean either.
         def declared_only(starter):
             manifest = json.loads((starter / 'manifest.json').read_text())
-            manifest['migrations'].append({'heading': 'From before 3.20: missing', 'before': NEXT, 'mechanical': True})
+            manifest['migrations'].append({'heading': f'From before {NEXT}: missing', 'before': NEXT, 'mechanical': True})
             (starter / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
         plan = self.run_tool('plan', self.stage(declared_only, name='staged-declared-only'))[1]
         self.assertEqual([r['code'] for r in plan['reasons']], ['migration-undeclared'])
@@ -489,6 +489,38 @@ class UpdateToolTests(unittest.TestCase):
         self.assertEqual(code, 3)
         code, report = self.run_tool('apply', source, '--allow-judgment', plan=plan)
         self.assertEqual((code, report['review_required'], report['review_reasons']), (0, True, ['migration-judgment']))
+
+    def test_stale_update_check_receipt_pointer_gates_plan_and_refuses_apply(self):
+        source = self.stage()
+        default_line = '- Update check: `python3 .director/update_check.py check`'
+        # 1. Default Update check line (omits --receipt) plans clean.
+        plan = self.plan(source)
+        self.assertTrue(plan['clean'])
+        # 2. Explicit --receipt .director/install.json also plans clean.
+        explicit_install = '- Update check: `python3 .director/update_check.py --root .director check --receipt .director/install.json`'
+        self.set_section_line(default_line, explicit_install)
+        plan = self.plan(source)
+        self.assertTrue(plan['clean'])
+        # 3. Any stale --receipt pointer gates plan with check-record and apply refuses without mutating the project.
+        current_line = explicit_install
+        for stale in ('.director/receipts/director-3.15.json', '.director/UPSTREAM.json'):
+            with self.subTest(stale=stale):
+                stale_line = f'- Update check: `python3 .director/update_check.py --root .director check --receipt {stale}`'
+                self.set_section_line(current_line, stale_line)
+                current_line = stale_line
+                plan = self.plan(source, code=1)
+                self.assertFalse(plan['clean'])
+                self.assertEqual([r['code'] for r in plan['reasons']], ['check-record'])
+                self.assertIn(stale, plan['reasons'][0]['detail'])
+                self.assertIn('.director/install.json', plan['reasons'][0]['detail'])
+                tree = self.tree(skip=())
+                code, report = self.run_tool(
+                    'apply', source, '--allow-judgment', '--allow-set-aside', '--allow-dependency-hits',
+                    '--allow-unpublished', plan=plan,
+                )
+                self.assertEqual((code, report['status']), (3, 'refused'), report)
+                self.assertIn('check-record', [r['code'] for r in report['reasons']])
+                self.assertEqual(self.tree(skip=()), tree)
 
     # --- the source is data; apply runs no Git and edits no project-owned text ---------------
 
@@ -980,7 +1012,7 @@ class UpdateToolReviewTests(UpdateToolTests):
         for case, entry in (('removes not a list', {'before': NEXT, 'mechanical': True, 'removes': 5}),
                             ('mechanical not a bool', {'before': NEXT, 'mechanical': 'yes'})):
             with self.subTest(case=case):
-                source = self.stage(self.with_entry('From before 3.20: malformed', entry),
+                source = self.stage(self.with_entry(f'From before {NEXT}: malformed', entry),
                                     name='staged-' + case.replace(' ', '-'))
                 tree = self.tree(skip=())
                 for operation in ('plan', 'apply'):

@@ -455,12 +455,12 @@ of the day can include any update notice right away. (`not_due` and `off` need n
 action.) If it cannot run yet, retain the due check in context and run it at the next
 opportunity; do not invent execution.
 
-An accepted install record with a successful current setup check (the
-current-conversation installation check under
-[OPERATIONS](OPERATIONS.md#installation-evidence)) permits daily discovery; a fresh
-host trial, pending or not, never holds it. A real unaccepted baseline or a required
-check that has not run keeps its applicable gate. Discovery grants no update
-authorization.
+Once the swap's checks pass (`startup_check.py` reports `evidence_matched` with
+`director_block: unchanged` under [OPERATIONS](OPERATIONS.md#installation-evidence)),
+`.director/install.json` is the one install record for both the startup check and
+daily discovery—no separate acceptance receipt is needed, and a fresh host trial,
+pending or not, never holds discovery. A required check that has not passed keeps its
+gate. Discovery grants no update authorization.
 
 The absent `update-policy.json` means **notify**. With a new `starter_revision`
 available, tell the user once using the helper's `message`: **Director Pattern
@@ -489,18 +489,19 @@ If the runtime/tool is unavailable, report that gap; do not install software or
 promise checks occurred. A project with its own tracker needs no bundled request store.
 
 Run the command on the project section's `Update check` line. When the section has
-none, run the default below with the `--receipt` path from its `Check command` line,
-or `.director/install.json` when that line names none. The path is relative to the
-project root (or absolute inside `.director/`); never select or guess a receipt by
-filename, timestamp, or directory order:
+none, run the default below; it defaults `--root` to its own `.director` directory
+and `--receipt` to `.director/install.json` (pass `--receipt` from `Check command` if
+that line names another record, and pass `--root` when invoking from another path).
+Any explicit `--receipt` path is relative to the project root (or absolute inside
+`.director/`); never select or guess a receipt by filename, timestamp, or directory
+order:
 
 ```sh
-python3 /project/.director/update_check.py --root /project/.director check --receipt .director/install.json
-python3 /project/.director/update_check.py --root /project/.director set-policy automatic --authorization 'sources/<user-source>/input.txt: explicit always-update request'
+python3 .director/update_check.py check
+python3 .director/update_check.py set-policy automatic --authorization 'sources/<user-source>/input.txt: explicit always-update request'
 ```
 
-Always supply `--root /project/.director` before the command. For notify/off use the same
-`set-policy` command and the actual source of that choice. The generated project-scoped `update-policy.json` has schema 1, `mode` (`notify`, `automatic`, or `off`),
+For notify/off use the same `set-policy` command and the actual source of that choice. The generated project-scoped `update-policy.json` has schema 1, `mode` (`notify`, `automatic`, or `off`),
 `authorization` (user-source reference), and `changed_at` (UTC Unix seconds).
 Preserve unknown project fields; reject an unknown schema or malformed policy
 for review rather than resetting it. It is project configuration, not a new

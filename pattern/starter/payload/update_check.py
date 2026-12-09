@@ -263,10 +263,55 @@ def _resolve_root_path(root, raw_path, label="Receipt"):
     return path
 
 
-def installed_source(root, receipt_path):
-    """Validate and return the installed receipt's published source SHA and optional tree SHA."""
-    # The Director supplies the project section's exact current pointer. No newest-file guesses.
+def _resolve_receipt(root, receipt_path):
+    """Resolve the receipt path inside root, defaulting to root/install.json when omitted."""
+    root = Path(root).resolve(strict=True)
+    target = root / "install.json" if receipt_path is None else receipt_path
+    return _resolve_root_path(root, target, "Receipt")
+
+
+def _check_stale_receipt_pointer(root, receipt_path, previous_sha, current_revision):
+    """Fail closed when an explicit --receipt points elsewhere than a newer 3.18+ install.json."""
+    if receipt_path is None:
+        return
+    root = Path(root).resolve(strict=True)
     receipt = _resolve_root_path(root, receipt_path, "Receipt")
+    install_path = root / "install.json"
+    if receipt == _normalize_absolute(install_path):
+        return
+    if not install_path.exists() or install_path.is_symlink() or not install_path.is_file():
+        return
+    try:
+        install_value = read_json(install_path)
+    except (CheckError, OSError, ValueError):
+        return
+    if not isinstance(install_value, dict):
+        return
+    updated_at = install_value.get("updated_at")
+    if not isinstance(updated_at, str) or not updated_at.strip():
+        return
+    install_source = install_value.get("source")
+    if not isinstance(install_source, dict):
+        return
+    install_sha = install_source.get("sha")
+    if not isinstance(install_sha, str) or not SHA.fullmatch(install_sha):
+        return
+    if install_sha == previous_sha:
+        return
+    receipt_rel = receipt.relative_to(root.parent).as_posix()
+    receipt_rev = current_revision if current_revision is not None else previous_sha[:12]
+    install_rev = _extract_revision(install_value) or install_sha[:12]
+    raise CheckError(
+        f"Update check points to {receipt_rel} ({receipt_rev}) while "
+        f".director/install.json records {install_rev}; "
+        "switch the project section's Update check line to .director/install.json or omit --receipt"
+    )
+
+
+def installed_source(root, receipt_path=None):
+    """Validate and return the installed receipt's published source SHA and optional tree SHA."""
+    # The Director supplies the project section's exact current pointer (or defaults to install.json). No newest-file guesses.
+    receipt = _resolve_receipt(root, receipt_path)
     value = read_json(receipt)
     if value is None:
         raise CheckError("Installed receipt is missing; check the project section's Update check line and .director/install.json")
@@ -282,10 +327,10 @@ def installed_source(root, receipt_path):
     return revision, tree
 
 
-def installed_revision(root, receipt_path):
+def installed_revision(root, receipt_path=None):
     """Resolve the installed starter_revision from the receipt, technical receipt, or install.json."""
     root = Path(root).resolve(strict=True)
-    receipt = _resolve_root_path(root, receipt_path, "Receipt")
+    receipt = _resolve_receipt(root, receipt_path)
     value = read_json(receipt)
     if value is None:
         raise CheckError("Installed receipt is missing; check the project section's Update check line and .director/install.json")
@@ -325,7 +370,7 @@ def installed_revision(root, receipt_path):
     return None
 
 
-def check(root, receipt_path, *, now=None, fetch=None):
+def check(root, receipt_path=None, *, now=None, fetch=None):
     """Run the rolling 24-hour update discovery check and return a bounded JSON-ready dict."""
     root = Path(root).resolve(strict=True)
     now = time.time() if now is None else now
@@ -362,6 +407,7 @@ def check(root, receipt_path, *, now=None, fetch=None):
             atomic_json(root / ".update-check.json", cache)
             previous, _ = installed_source(root, receipt_path)
             current_revision = installed_revision(root, receipt_path)
+            _check_stale_receipt_pointer(root, receipt_path, previous, current_revision)
             main_sha, upstream_rev, metadata_source = discover_upstream(previous, current_revision, getter)
             if main_sha == previous:
                 available = False
@@ -402,11 +448,12 @@ def check(root, receipt_path, *, now=None, fetch=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2],
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent,
                         help="Installed .director directory")
     commands = parser.add_subparsers(dest="command", required=True)
     daily = commands.add_parser("check")
-    daily.add_argument("--receipt", required=True, help="Exact receipt pointer from project section, relative to project root")
+    daily.add_argument("--receipt", default=None,
+                       help="Exact receipt pointer from project section, relative to project root (defaults to <root>/install.json)")
     preference = commands.add_parser("set-policy")
     preference.add_argument("mode", choices=sorted(MODES))
     preference.add_argument("--authorization", required=True, help="Reference to the user's policy instruction")

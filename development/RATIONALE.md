@@ -1,6 +1,6 @@
 # Why the Director Pattern has this shape
 
-Living design rationale · updated December 5, 2026. This repository authors a
+Living design rationale · updated December 9, 2026. This repository authors a
 candidate pattern; it has not automatically adopted or installed that pattern.
 This document explains the current reasoning, tradeoffs, and revisit triggers.
 It is not an activity log or a claim that every design direction is approved.
@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.19).** The pattern is the
+**The current design (starter revision 3.20).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -39,7 +39,8 @@ swapping the block and payload files whole for published bytes: a locally edited
 is set aside and reported, project values live on the section's lines and in
 `.director/LOCAL.md`, and the daily check compares `starter_revision`. From 3.19 an
 installed `.director/update.py` plans and applies that swap, reading the incoming
-revision as data
+revision as data, and from 3.20 `.director/update_check.py` defaults to
+`.director/install.json` and fails closed on stale receipt pointers
 ([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state),
 [R16](#r16--separate-replaceable-engine-from-project-owned-integration)).
 
@@ -2885,6 +2886,68 @@ separate from the fresh affected retry; neither successful startup nor this narr
 correction establishes universal host compliance.
 
 ## R11 — Update from a pinned public source without replacing project state
+
+**December 9 — default update discovery to `.director/install.json` and fail closed on
+stale receipt pointers (starter revision 3.20; drafted in the working tree, not
+committed or published):** In an upgraded installation, `Check command` moved to the
+new install receipt while the project section's `Update check` line remained pinned to
+an older receipt, so daily discovery kept alerting about an update that was already
+installed. Two seams invited that drift: `update_check.py` required an explicit
+`--receipt` (and still defaulted `--root` to `parents[2]`, a leftover from an earlier
+directory layout), and `UPDATES.md` still carried "accepted install record" /
+"unaccepted baseline" wording that invited splitting a technical receipt from a
+separate acceptance receipt. Meanwhile, `update.py` reported a non-`install.json`
+`Update check --receipt` pointer only as an informational note rather than a blocking
+reason.
+
+*Implemented in the working tree (not yet committed, published, or full-suite
+verified).*
+
+- **Default `--root` and `--receipt` in `update_check.py`.**
+  [`pattern/starter/payload/update_check.py`](../pattern/starter/payload/update_check.py)
+  defaults `--root` to its own `.director` directory (`Path(__file__).resolve().parent`)
+  and `--receipt` to `<root>/install.json` (in `installed_source`, `installed_revision`,
+  `check`, and the `check` CLI), removing redundant pointer flags on the common path.
+- **Fail-closed stale-pointer drift guard.** Before calling upstream discovery,
+  `update_check.py`'s `check()` runs `_check_stale_receipt_pointer`: when an explicit
+  `--receipt` resolves to a file other than `<root>/install.json` and
+  `<root>/install.json` is an update-written 3.18+ record (non-empty `updated_at` and
+  valid `source.sha`) whose SHA differs from the pointed receipt's SHA, discovery fails
+  closed with `CheckError` naming both revisions and instructing the project to switch
+  its `Update check` line to `.director/install.json` or omit `--receipt`. Fresh-install
+  `install.json` records without `updated_at` do not trigger the guard, so pre-3.18
+  installations that still point at a newer receipt in `receipts/` are unaffected.
+- **Blocking `check-record` reason in `update.py`.**
+  [`pattern/starter/payload/update.py`](../pattern/starter/payload/update.py) promotes
+  a stale `Update check` `--receipt` pointer (resolving to anything other than
+  `.director/install.json`) from a soft note to a blocking, non-overridable
+  `check-record` reason, matching `Check command`.
+- **Single-record wording and simplified project section.**
+  [`agents/project-section.md`](../pattern/starter/agents/project-section.md) simplifies
+  the default `Update check` line to `python3 .director/update_check.py check`, with
+  matching defaults in
+  [`cards/update-check.md`](../pattern/starter/payload/cards/update-check.md),
+  [`MIGRATIONS.md`](../pattern/starter/MIGRATIONS.md), and
+  [`UPDATES.md`](../pattern/starter/payload/UPDATES.md). `UPDATES.md` replaces the
+  leftover "accepted baseline" wording so it states directly that once the swap's checks
+  pass (`startup_check.py` reports `evidence_matched` with `director_block: unchanged`),
+  `.director/install.json` is the one install record for both startup and daily
+  discovery, with no separate acceptance receipt needed.
+  [`manifest.json`](../pattern/starter/manifest.json),
+  [`README.md`](../pattern/starter/README.md), and
+  [`hashes.json`](../pattern/starter/hashes.json) bump to `3.20`.
+
+*Why / tradeoff:* Defaulting to `.director/install.json` keeps startup and daily
+discovery reading the same record without manual pointer synchronization. Failing closed
+on pointer drift catches stale pointers immediately without violating the no-guessing
+rule (never picking a receipt by filename or timestamp). Scoping the guard to
+`updated_at` avoids breaking pre-3.18 installations whose `install.json` is only the
+original fresh-install record while a newer receipt lives under `receipts/`. Tradeoff:
+an installation that intentionally keeps an explicit custom `--receipt` path alongside
+an update-written `install.json` at a different SHA now errors in `update_check.py` and
+blocks in `update.py` until it switches to `.director/install.json` or omits `--receipt`.
+See the [parity matrix](BEHAVIOR_PARITY.md#single-record-update-discovery-and-stale-pointer-guard--december-9-2026)
+and [validation notes](DESIGN_NOTES.md#single-record-update-discovery-and-stale-pointer-guard-starter-320--december-9-2026).
 
 **December 5 — an installed update tool plans and applies the swap (stage 2,
 starter revision 3.19; drafted in the working tree, not committed or published):**
