@@ -1,6 +1,6 @@
 # Why the Director Pattern has this shape
 
-Living design rationale · updated December 9, 2026. This repository authors a
+Living design rationale · updated December 14, 2026. This repository authors a
 candidate pattern; it has not automatically adopted or installed that pattern.
 This document explains the current reasoning, tradeoffs, and revisit triggers.
 It is not an activity log or a claim that every design direction is approved.
@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.22).** The pattern is the
+**The current design (starter revision 3.23).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -23,7 +23,7 @@ standing rules are a managed block that the installer writes into the project's
 AGENTS.md from [agents/block.md](../pattern/starter/agents/block.md), followed by a
 project-owned section that holds the check command, the guard files and the roster
 ([R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)).
-Detail sits on seven cards in `.director/cards/`, each read before the action the
+Detail sits on eight cards in `.director/cards/`, each read before the action the
 block's table names; workers read WORKER.md. Before its first reply the Project
 Director runs a read-only check, and 🎬 means only that the check passed and the
 actor confirmed the items it lists
@@ -49,7 +49,9 @@ byte of the section as it was
 generated project's first use binds its hook file by the Director block and project
 section alone, so text elsewhere in AGENTS.md does not block it, and a setup receipt's
 `source.starter_revision` counts as the starting revision of its first update (R16
-and R11, December 9).
+and R11, December 9). From 3.23 a Director shows its state (active, waiting, done) in
+its own conversation title where the host allows it, keeping a title the user wrote
+in their words (R9, December 14).
 
 **Where earlier versions live.** Installed and startup-route text states only the
 current rule. Steps that depend on the revision an installation comes from are in
@@ -1072,6 +1074,181 @@ installation payload. Raw conversations and internal references remain private.
 copying of authoring material, or unintended publication of private evidence.
 
 ## R9 — Make attention and active supervision visible without decoration
+
+**December 14 — a Director shows its state in its own conversation title (starter
+revision 3.23):** Several Directors running at once is normal, each in its own
+conversation. A user with many of them open could tell which one was working, which
+one was holding work on a question and which one had finished only by opening each
+conversation. The ❓ and 🖐️ markers (October 17 below) keep a hold visible inside
+the chat, not in the list of conversations the user scans.
+
+*Decision.* A Project Director, or a child Director with its own conversation, puts
+its state in its own conversation title, and changes it only when the state changes:
+**active** when real work starts or resumes, **waiting** when a turn ends on a ❓ or
+🖐️ that holds the work, **done** when the conversation's requests are reconciled. The
+title carries an animal, fixed for the conversation, and in the waiting state a ❓
+after it; ❓ in the title stands for both kinds of hold, which the chat still tells
+apart.
+
+| state | a title we wrote | a title the user wrote |
+|---|---|---|
+| active | `🐺 RECENT VIDEO` | `🐺 recent video` |
+| waiting | `🐺❓ RECENT VIDEO` | `🐺❓ recent video` |
+| done | `🐺 Recent Video` | `🐺 recent video` |
+
+The feature is called the **conversation title**, not a badge, because "badge"
+already means the checked 🎬 marker. Workers and subagents never change a title: on at
+least one host a subagent shares its parent's conversation, so its change would land
+on the parent's title.
+
+*Promptware first.* The [card](../pattern/starter/payload/cards/session-title.md)
+states the intent, the three states, the formats and the ownership rule, and holds
+without any software. The helper,
+[`session_title.py`](../pattern/starter/payload/session_title.py), is optional
+predictable software that makes the change cheaper on hosts it knows: `set --state
+active|waiting|done --title "short task name"` prints one JSON object whose `result`
+is `applied` (it wrote the title through the host's own local service), `use_host_tool`
+(the Director calls the named host tool with exactly the given arguments, and leaves
+the title alone if the host refuses), `skipped`, `off`, or `unsupported`. On
+`unsupported` the Director uses its own rename ability if its harness has one, and
+otherwise leaves the title. If no tool by the given name is available, the Director
+skips it; after a host refusal it does not ask again in that conversation unless the
+user asks. The helper calls no model and refuses any address that is not on this
+machine. Only an argument error exits non-zero; any other unexpected error, including a
+missing or broken adapter module, becomes one JSON result with exit 0 (`unsupported`
+for the adapter case), written as UTF-8 bytes so it stays one JSON object even on a
+console that is not UTF-8. Nothing is installed in the harness. When nothing
+works the Director skips quietly; the title is a convenience and needs no mention.
+
+*The user's words are kept.* A title the user wrote is never recased, trimmed or
+dropped; the markers go to its left. Only a title we wrote is recased (upper case
+while active or waiting, capitalized words when done; a word already in mixed case,
+such as iOS, stays as written). An empty title, or one holding only our markers, is
+ours and is filled from the Director's short task name. Otherwise who wrote the
+current title is decided in this order: first, a title the host records as the user's
+is the user's; next, a title equal to one of exactly two the machine-local ledger
+holds for this conversation (the title the helper last wrote or asked a host tool to
+write, and the title it saw just before) keeps the owner recorded with it, so a title
+we wrote stays ours; next, a title the host records as its own automatic title or as
+agent-set is ours; anything else, including any title whose author is unsure, is the
+user's. A leading animal followed by a joiner or variation selector is part of the
+user's own emoji, not our marker. A missing or unreadable ledger starts again empty,
+so its titles become unsure and count as the user's. On a host that records no
+author, a ledger that cannot be saved means the helper writes nothing and returns
+`skipped`, since a later run would otherwise take our title for the user's; the
+ledger's lock waits about two seconds, and a timeout counts as unsaved. Running `set`
+twice for the same state changes nothing. The ledger lives in `.director/.session-title/`,
+and the helper writes a `.gitignore` of `*` inside that folder.
+
+*Off switch.* `"session_title": {"enabled": false}` in `.director/config.json` turns
+the feature off for a project; the helper answers `off` and writes nothing. Without
+the key it is on. A `config.json` the helper cannot read leaves the title alone.
+
+*Adapter isolation.* Host-specific code sits in one small module per host family
+behind a fixed interface (`detect`, `session_id`, `read`, `write`, `probe`, optional
+`close`), listed in order in
+[`session_title_hosts.py`](../pattern/starter/payload/session_title_hosts.py). Four
+host families ship. Adding or fixing a host is one module plus its test and one line
+in that list; the core and the card stay as they are. An adapter's error becomes a
+skip or an `unsupported` answer, never a crash of the helper.
+
+*Why, and the tradeoffs.*
+
+- **Hooks or harness lifecycle configuration were rejected.** They would install
+  something in each harness, which the pattern does not own; a hook fires at a few
+  moments, such as a turn ending, and cannot tell waiting from done, so it could mark
+  only some states; and hook routes differ per host. The Director already knows its
+  state at the moments that matter, so the card puts the change there.
+- **Pinning, starring or moving the conversation were rejected.** They rearrange the
+  user's own list, which is the user's action to take.
+- **Timers were rejected.** The title changes only on a state change, the same choice
+  as reporting on change rather than on a clock
+  ([R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request),
+  December 3).
+- **Recasing a user's title was rejected.** The user's words are theirs; uniform case
+  across titles is worth less than not rewriting what someone typed. The cost is that
+  titles in one list mix our upper case with the user's own case.
+- **A package folder for the adapters was rejected.** Installed 3.22 update tools
+  accept only flat payload names or `cards/<name>.md`, so a folder of adapters would be
+  refused by every existing installation's update; the adapters are flat files beside
+  the helper.
+- **Editing the seeded `.director/.gitignore` was rejected.** A seed becomes the
+  project's once installed, and an update never replaces it, so an edit there would not
+  reach existing installations. The ledger folder ignores itself instead.
+- **The new card is hash-checked like the other cards.** The startup check's list of
+  managed cards gains `session-title`; where the November 11 entry below says the
+  checker requires matching hashes for "the seven cards", that list now has eight.
+- **Block size.** The block gains one table row, from 8,771 to 8,930 bytes, under the
+  10,000-byte alarm and above the 8,000-byte target.
+
+*Affected contracts.* The [card](../pattern/starter/payload/cards/session-title.md);
+one row in the [block](../pattern/starter/agents/block.md)'s "Before you / Read"
+table; the helper, `session_title_hosts.py` and four `session_title_host_*.py`
+adapters in the [manifest](../pattern/starter/manifest.json) payload, with a
+mechanical migration entry; [MIGRATIONS](../pattern/starter/MIGRATIONS.md#from-before-323-conversation-title-markers)
+"From before 3.23" (the swap alone carries it; tell the owner the off switch exists);
+`startup_check.py`'s card list, the managed-card list in
+[OPERATIONS](../pattern/starter/payload/OPERATIONS.md), the starter README, the
+pattern README and regenerated `hashes.json`.
+
+*Regression cases.*
+
+- The user renames a conversation mid-way: at the next state change the title keeps
+  their exact words, with the markers to the left and no recasing.
+- The host refuses the tool call, for instance because the user named the
+  conversation: the title is left alone.
+- An unknown harness: `set` exits 0 with `unsupported` and writes nothing.
+- The off switch is set: `set` answers `off` and writes nothing.
+- No route ever pins, stars or moves a conversation.
+
+*Known risks and open points.*
+
+- On a host whose stored titles record no author, a title the host generated before
+  the feature's first use counts as the user's words: it gets markers but is never
+  recased.
+- A title an agent set, whose ledger was then lost, counts as ours on a host that
+  records agent authorship, and may be recased.
+- On at least one host a subagent shares its parent's session environment, so the
+  helper cannot tell a worker from its Director there; only the card keeps workers from
+  retitling.
+- For one host's CLI, the app-server route starts that host's own local app server as
+  a child process for the call. The route is kept. The child launches with plugins
+  turned off for that one process, through the host's documented per-launch feature
+  switch. The host has no general per-launch override for its tool (MCP) servers, so
+  none is used; in one scratch test with a canary tool server configured, the read and
+  rename calls never started it, which is one observation, not a guarantee. The route
+  leaves automation, subagent and non-interactive threads alone. The child
+  has a 10-second total lifetime and 5 seconds per request, and is killed as a process
+  group on every exit path; a hang test against a fake server that never answers left
+  no process behind. If a later host version drops the plugin switch, the route
+  reports `unsupported` instead of hanging. The helper's own traffic stays on this
+  machine and no model call is made, but whether the host refreshes its list of models
+  over the network as the child starts, in a real user's home folder, is unverified.
+  The maintainer's live tests cover this route before it is claimed to work.
+- On that host's CLI a thread's name is also what the user types to resume it, so a
+  title that changes with the state changes that lookup name. This is a known
+  tradeoff, accepted for the visible state.
+
+*Status.* Decided; implemented on `main` with the commit that carries this entry;
+independently reviewed before commit (approve with fixes; fixes applied); fresh host
+trials pending, none run. An independent test author's fixture and static checks,
+`development/tests/test_session_title.py` (69 tests; the full suite of 473 tests passed, run by the
+Director after all fixes), cover the formats (matching the
+card's table), the ownership rule and the ledger, the animal, idempotence, the off
+switch, exit 0 with `unsupported` for an unknown host, redaction in `probe`, faked
+routes for every adapter, local-only HTTP, and static checks of the card and block (no
+pinning, the card's budget and end line, no host names, no "badge" naming); the same
+author updated the existing tests for eight cards, 3.23 and the new migration entry,
+and mutated the helper 19 ways, each caught by a test. In one
+desktop session of one host the helper's `probe` and `set` ran and returned a host-tool
+instruction, which was not executed. Not verified: a rename actually appearing on any
+host; the list of conversations refreshing after a write (unverified for one desktop
+host's local-service route and another host's app-server route); the CLI variants;
+the host tool names the adapters mark `verified: false`, which come from reading
+source only; whether one host's app server refreshes its model list over the network
+as it starts in a real home folder; and a
+fresh-session Director following the new card. See the
+[validation notes](DESIGN_NOTES.md#conversation-title-markers-starter-323--december-14-2026).
 
 **December 3 — 📋 SitRep is a report shape, not a schedule (cross-reference; starter
 revision 3.15):** recorded under

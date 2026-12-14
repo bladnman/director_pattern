@@ -5,18 +5,18 @@ retains whole delivery. The Director keeps exact sources and records, verificati
 updates, supervision and project authority; it performs validated recording
 operations itself and supervises workers.
 
-The installer writes a marked Director block of about 8 KB into the project's
+The installer writes a marked Director block of about 9 KB into the project's
 AGENTS.md, followed by a project-owned settings section. The block holds the role
 gate, the ten standing duties, the first-reply check, the recovery steps and the
 reading rule, because hosts restore AGENTS.md after a compaction and do not restore
-files an agent read. Detail sits on seven cards in `.director/cards/`, each read
+files an agent read. Detail sits on eight cards in `.director/cards/`, each read
 before the action the block's table names. The block's source is
 [agents/block.md](agents/block.md) and the section's is
 [agents/project-section.md](agents/project-section.md); neither is payload. Static
 checks and the installer do not show that an agent follows the block after a
 compaction.
 
-The manifest's `starter_revision` (now 3.22) is a readable revision number bumped
+The manifest's `starter_revision` (now 3.23) is a readable revision number bumped
 with each published payload change; `starter_version` stays the install-format
 number. An installed project updates through [UPDATES](payload/UPDATES.md): the block
 and every payload file are swapped whole for the pinned published bytes, checked
@@ -62,9 +62,10 @@ the target path. A deterministic plan leaves it unallocated (config hash null).
 Cloning/moving initialized work preserves its identity; never copy it as a template
 for a different project. UUID event IDs support distinct cross-machine operations.
 
-The manifest includes the worker foundation, the seven action cards, deferred
+The manifest includes the worker foundation, the eight action cards, deferred
 operational/record/learning guides, the request-store backend and its CLI,
-canonical-note learning, daily discovery and the update tool. Code on disk is not startup model context. `plan`
+canonical-note learning, daily discovery, the update tool and the conversation-title
+helper with its host adapters. Code on disk is not startup model context. `plan`
 reports exact per-file and total bytes, the standing block and project-section bytes
 and each card's bytes, for information; no size limit applies to a project's
 AGENTS.md, block or section. Existing privacy choices are preserved. Fresh
@@ -125,6 +126,11 @@ Actors have fitting **emoji Name** labels plus actual handles.
 While delegated work is held, the Director tells the user when something changes and
 answers status when asked, with **📋 SitRep** as the heading for a fuller status
 report; no clock, timer or offline wakeup.
+Where the host allows it, a Director also shows its state (active, waiting, done)
+in its own conversation title, through `.director/session_title.py` and the
+session-title card. A title the user wrote keeps their words. The helper uses no
+hook, timer or model; `"session_title": {"enabled": false}` in `.director/config.json`
+turns it off for a project.
 
 The Director chooses current capability/effort/verification for risk, preserves
 specialist discovery/authority and independent testing, records exact originals and
@@ -158,7 +164,7 @@ is a separate closure duty even when no learning review is due.
 
 [OPERATIONS](payload/OPERATIONS.md) owns the check's structures and the context-budget
 preflight; the cards own staffing, requests, supervision, knowledge, update
-discovery, privacy and the badge.
+discovery, privacy, the badge and conversation titles.
 [UPDATES](payload/UPDATES.md) covers rolling 24-hour active-session metadata discovery
 including failures; notify(default), explicit automatic, and off choices; exact
 published pins, backups, the swap with set-aside of local edits, schema/privacy

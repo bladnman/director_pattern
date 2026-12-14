@@ -28,7 +28,7 @@ spec = importlib.util.spec_from_file_location('block_route_installer', STARTER /
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
 
-CARDS = ['staffing', 'requests', 'supervision', 'knowledge', 'update-check', 'privacy', 'badge']
+CARDS = ['staffing', 'requests', 'supervision', 'knowledge', 'update-check', 'privacy', 'badge', 'session-title']
 MANUALS = ['WORKER.md', 'OPERATIONS.md', 'API.md', 'TOOLING.md', 'RECORDS.md', 'LEARNING.md', 'UPDATES.md', 'FIRST_USE.md']
 REENTRY = ('After every compaction or session resume, repeat this startup before your next reply. '
            'Read the files again; a summary that mentions them is not a substitute.')
@@ -376,7 +376,7 @@ class BlockTextTests(unittest.TestCase):
 
     def test_table_names_only_shipped_files_and_every_card_has_a_trigger(self):
         rows = [line.split('|')[1:3] for line in self.block.splitlines() if line.startswith('| ') and 'Before you' not in line]
-        self.assertEqual(len(rows), 7)
+        self.assertEqual(len(rows), 8)
         named = set()
         for trigger, reads in rows:
             self.assertTrue(trigger.strip())
@@ -399,7 +399,10 @@ class BlockTextTests(unittest.TestCase):
                        # (UpdateDiscoveryRevision313Tests); the row names the trigger to read the card.
                        'as Project Director, run a due or unknown daily update check, or discuss or plan a Director Pattern update anywhere',
                        'capture the first exact source, or change what Git tracks',
-                       'handle a failed check, or change the check command or how this project loads instructions'):
+                       'handle a failed check, or change the check command or how this project loads instructions',
+                       # Revision 3.23: a Director's state changes reach the conversation-title card.
+                       'as a Director in your own conversation, start or resume real work, end a turn on a held ❓ or 🖐️, '
+                       'or reconcile its requests'):
             self.assertIn(phrase, triggers)
         # Revision 3.18: planning reads UPDATES.md through the swap page's end line, not the whole guide.
         self.assertIn('before planning, UPDATES.md to `END swap page`', self.text)
@@ -1066,8 +1069,8 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.22)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.22')
+        self.assertIn("The manifest's `starter_revision` (now 3.23)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.23')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1301,7 +1304,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.22')
+        self.assertEqual(receipt['starter_revision'], '3.23')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -2001,6 +2004,8 @@ class InstallAndUpdateTests(unittest.TestCase):
         for name in ('knowledge', 'requests', 'staffing', 'supervision'):
             (self.home / 'cards' / (name + '.md')).write_bytes((OLD33 / (name + '.md')).read_bytes())
         (self.home / 'UPDATES.md').write_bytes((OLD33 / 'UPDATES.md').read_bytes())
+        # The 3.3 checker: it requires baselines only for the cards 3.3 shipped, as a real 3.3 installation's does.
+        (self.home / 'startup_check.py').write_bytes((OLD33 / 'startup_check.py').read_bytes())
         for name in ('START.md', 'DIRECTOR.md'):
             (self.home / name).write_bytes((STUBS / name).read_bytes())
         block = (OLD33 / 'block.md').read_text()
@@ -2634,9 +2639,16 @@ def migrations_gaps(raw):
     heading = '## From 3.17 or earlier: move local edits out, then replace'
     if heading not in text:
         return gaps + [heading]
-    entry = text[text.index(heading):]
-    if '\n## ' in raw[raw.index(heading) + 1:]:
-        gaps.append('the 3.17 entry is not the last entry')
+    # The entry is its own section only; entries for later revisions may follow it, in revision order (3.23 added one).
+    section = raw[raw.index(heading):]
+    end = section.find('\n## ')
+    entry, after = flat(section if end < 0 else section[:end]), ('' if end < 0 else section[end:])
+    later = re.findall(r'^## From before (\d+)\.(\d+)\b', after, re.M)
+    if len(later) != len(re.findall(r'^## ', after, re.M)):
+        gaps.append('an entry after the 3.17 entry does not name the later revision it moves from')
+    revisions = [(int(major), int(minor)) for major, minor in later]
+    if any(revision <= (3, 17) for revision in revisions) or revisions != sorted(revisions):
+        gaps.append('the entries after the 3.17 entry are out of revision order')
     if text.index('## From before 3.16') > text.index(heading):
         gaps.append('the 3.17 entry is out of revision order')
     gaps += missing(entry, (

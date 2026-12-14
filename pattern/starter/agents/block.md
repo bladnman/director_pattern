@@ -34,6 +34,7 @@
 | look up knowledge, record a correction, close an outcome, or hold or brief a retro | cards/knowledge.md; before a learning command, LEARNING.md |
 | as Project Director, run a due or unknown daily update check, or discuss or plan a Director Pattern update anywhere | cards/update-check.md; before planning, UPDATES.md to `END swap page` |
 | decide which `.director/` files to commit, capture the first exact source, or change what Git tracks | cards/privacy.md |
+| as a Director in your own conversation, start or resume real work, end a turn on a held ❓ or 🖐️, or reconcile its requests | cards/session-title.md |
 | handle a failed check, or change the check command or how this project loads instructions | cards/badge.md and OPERATIONS.md; before generated-project first use, FIRST_USE.md |
 
 **Summaries (every role)** state your role, any opt-out and whom you report to; copy exactly the open request IDs, each live worker's emoji Name, handle and task, and pending ❓ and 🖐️ items; and begin next steps with "Earlier reads are gone: repeat startup before the next reply:" and your startup steps, with the exact check command.

@@ -3663,3 +3663,93 @@ paragraph), `manifest.json` (`3.22`), `README.md`, and regenerated `hashes.json`
 - **Known gap, not fixed:** `update_check.py`'s `installed_source` still requires
   `source.published` true, so a generated project whose setup receipt records an
   unpublished source still fails daily discovery on that point.
+
+## Conversation title markers (starter 3.23) — December 14, 2026
+
+These notes cover starter revision 3.23, drafted in the working tree on top of
+published 3.22 and recorded under
+[R9](RATIONALE.md#r9--make-attention-and-active-supervision-visible-without-decoration)
+(December 14). Added in `pattern/starter/`: `payload/cards/session-title.md`,
+`payload/session_title.py`, `payload/session_title_hosts.py` and four
+`payload/session_title_host_*.py` adapters. Changed: `agents/block.md` (one table
+row), `manifest.json` (`3.23`, the new payload names and a mechanical migration
+entry), `MIGRATIONS.md` ("From before 3.23"), `payload/startup_check.py` (the card
+list), `payload/OPERATIONS.md` (the managed-card list), `README.md`, the pattern
+README and regenerated `hashes.json`.
+
+### Regression cases it must keep
+
+- The user renames a conversation mid-way: at the next state change the title keeps
+  their exact words, markers to the left, nothing recased.
+- The host refuses the tool call: the title is left alone.
+- An unknown harness: `set` exits 0 with `unsupported` and writes nothing.
+- The off switch is set: `set` answers `off` and writes nothing.
+- No route pins, stars or moves a conversation.
+
+### Checks and claim boundary
+
+- **Status:** decided; implemented in the working tree for the commit that carries
+  the R9 entry; independently reviewed before commit (approve with fixes; fixes
+  applied); fresh host trials pending, none run.
+- **Changes after the independent review:** output is written as UTF-8 bytes, so it
+  stays one JSON object on a console that is not UTF-8; on a host that records no
+  author, a ledger that cannot be saved means nothing is written and the result is
+  `skipped`; the ledger lock waits about two seconds and a timeout counts as unsaved;
+  the ledger holds exactly two titles per conversation (the one last written or asked
+  for, and the one seen just before); a mixed-case word such as iOS keeps its case in
+  the done form; a leading animal followed by a joiner or variation selector is the
+  user's; a missing or broken adapter module gives `unsupported` with exit 0; the
+  app-server route also leaves automation, subagent and non-interactive threads alone;
+  the card says a missing tool is skipped and that after a host refusal the Director
+  does not ask again unless the user asks.
+- **Fixture and static checks, by an independent test author:**
+  `development/tests/test_session_title.py`, 69 tests (full suite: 473 tests OK with
+  `python3 -B -m unittest discover -s development/tests`, run by the Director after all
+  fixes; `starter_hashes.py --check` passes): the formats, matched against
+  the card's table; the ownership rule and the ledger; the animal; idempotence; the off
+  switch; exit 0 with `unsupported` for an unknown host; redaction in `probe`; faked
+  routes for every adapter; local-only HTTP; and static checks that the card and block
+  hold no pinning, that the card fits its budget and ends with its END line, that they
+  name no host, and that nothing calls the feature a badge. The existing tests were
+  updated for eight cards, 3.23 and the new migration entry. The test author also
+  mutated the helper 19 ways; a test caught each. The rationale author reran
+  `test_session_title.py` before the review fixes: 52 tests OK.
+- **One host's CLI route (the app-server route):** kept. The helper starts that
+  host's own local app server as a child process, with plugins turned off for that one
+  process through the host's documented per-launch feature switch. The host has no
+  general per-launch override for its tool (MCP) servers, so none is used; in one
+  scratch test with a canary tool server configured, the read and rename calls never
+  started it. That is one scratch observation, not a guarantee. The child has a
+  10-second total lifetime and 5 seconds per request and is killed as a process group
+  on every exit path; a hang test against a never-answering fake server left no
+  process behind. If a later host version drops the plugin switch, the route reports
+  `unsupported` instead of hanging. The helper's own traffic stays on this machine and
+  no model call is made; whether the host refreshes its model list over the network at
+  startup in a real home folder is unverified. The maintainer's live tests cover this
+  route before it is claimed to work.
+- **Errors:** only an argument error exits non-zero; the helper turns any other
+  unexpected error into one JSON result with exit 0.
+- **One live helper run:** in one desktop session of one host, the helper's `probe`
+  and `set` ran and `set` returned a host-tool instruction. That instruction was not
+  executed, so no title changed.
+- **Rationale author's run, after the documentation edits:**
+  `starter_hashes.py --check` exited 0; `test_authoring_budgets.py` ran 5 tests OK;
+  `test_behavior_parity.py` with `test_package.py` ran 42 tests with one failure,
+  `test_starter_manifest_records_revision_and_format_number`, which then still
+  expected `3.22`; after the test author updated the existing tests, a rerun of
+  `test_package.py` passed. None of these
+  exercises the helper. The full suite was not run by the rationale author.
+- **Not verified:** a rename actually appearing on any host; the list of
+  conversations refreshing after a write (one desktop host's local-service route and
+  another host's app-server route); the CLI variants; the host tool names the adapters
+  mark `verified: false`, which come from reading source only; whether one host's app
+  server refreshes its model list over the network at startup in a real home folder;
+  and a fresh-session Director
+  following the new card.
+- **Known risks, not fixed:** on a host that records no title author, an automatic
+  title from before first use counts as the user's (markers, no recasing); an
+  agent-set title with a lost ledger counts as ours where the host records agent
+  authorship, and may be recased; where a subagent shares its parent's session
+  environment, only the card keeps workers from retitling; on one host's CLI a thread's
+  name is also what the user types to resume it, so a changing title changes that
+  lookup name.

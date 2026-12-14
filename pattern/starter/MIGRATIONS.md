@@ -288,3 +288,20 @@ update is the swap alone.
 - **Verify.** The check command passes reading `.director/install.json`, the update
   check runs with the new record, and LOCAL.md and every changed section line are
   listed in the report.
+
+## From before 3.23: conversation title markers
+
+The swap alone carries this entry.
+
+- **New files.** `.director/session_title.py`, `.director/session_title_hosts.py`, the four
+  `.director/session_title_host_*.py` adapters and `.director/cards/session-title.md`
+  arrive with the payload, and the block gains one table row naming the card. No
+  existing file is removed or renamed, and the project section is unchanged.
+- **On by default.** After the update, Directors show their state in their own
+  conversation title wherever the host allows it. The helper creates
+  `.director/.session-title/` on first use, holding a `.gitignore` of `*`, so its
+  machine-local ledger stays out of Git whatever the project's own ignore rules say.
+- **Turning it off.** A project that does not want this adds
+  `"session_title": {"enabled": false}` to `.director/config.json`; the helper then
+  answers `off` and changes nothing. Tell the owner this choice exists when reporting
+  the update.

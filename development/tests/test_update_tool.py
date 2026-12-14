@@ -32,7 +32,7 @@ spec = importlib.util.spec_from_file_location('update_tool_module', PAYLOAD / 'u
 update_tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(update_tool)
 
-NEXT = '3.23'                                                              # the fake next revision
+NEXT = '3.24'                                                              # the fake next revision
 AUTO = object()                                                            # the staged checkout's own HEAD
 TEMPLATE_STORE = '- Request store: the bundled store, with the card and manuals named above.'
 STORE_FILES = ('requests.py', 'request_store.py', 'API.md', 'RECORDS.md', 'TOOLING.md')
@@ -1035,6 +1035,7 @@ INSTALL = '.director/install.json'
 BARE_CHECK = '- Check command: `python3 .director/startup_check.py`'
 BARE_UPDATE_CHECK = '- Update check: `python3 .director/update_check.py check`'
 FROM_317 = 'From 3.17 or earlier: move local edits out, then replace'
+FROM_323 = 'From before 3.23: conversation title markers'       # mechanical: the swap alone carries it
 SETUP_RECEIPT = '.director/receipts/RECEIPT_setup.json'
 
 
@@ -1090,7 +1091,7 @@ class UpdateToolOldReceiptTests(UpdateToolTests):
         plan = self.plan(source, code=1)
         self.assertNotIn('check-record', [r['code'] for r in plan['reasons']])
         self.assertEqual([r['code'] for r in plan['reasons']], ['migration-judgment'])
-        self.assertEqual([m['heading'] for m in plan['migrations']], [FROM_317])
+        self.assertEqual([m['heading'] for m in plan['migrations']], [FROM_317, FROM_323])
         self.assertEqual(self.changes(plan), [
             {'line': 'check', 'from': check_line, 'to': self.switched(check_line)},
             {'line': 'update_check', 'from': update_line, 'to': self.switched(update_line)}])
@@ -1312,8 +1313,8 @@ class UpdateToolOldReceiptTests(UpdateToolTests):
         self.assertEqual([m['heading'] for m in plan['migrations']], expected)
         self.assertNotIn('migration-judgment', [r['code'] for r in plan['reasons']])
         # An earlier generated start meets exactly the entries after it, as an install record's revision would.
-        for start, headings in (('3.15', ['From before 3.16: remove START.md and DIRECTOR.md', FROM_317]),
-                                ('3.17', [FROM_317])):
+        for start, headings in (('3.15', ['From before 3.16: remove START.md and DIRECTOR.md', FROM_317, FROM_323]),
+                                ('3.17', [FROM_317, FROM_323])):
             with self.subTest(start=start):
                 record = json.loads((self.project / SETUP_RECEIPT).read_bytes())
                 record['source']['starter_revision'] = start

@@ -1,7 +1,7 @@
 {
   "format": "director-flat-starter",
   "starter_version": 3,
-  "starter_revision": "3.22",
+  "starter_revision": "3.23",
   "state_schema": 2,
   "state_format": "director-request-bundles",
   "payload": [
@@ -22,13 +22,20 @@
     "context_check.py",
     "first_use.py",
     "FIRST_USE.md",
+    "session_title.py",
+    "session_title_hosts.py",
+    "session_title_host_antigravity.py",
+    "session_title_host_claude.py",
+    "session_title_host_codex.py",
+    "session_title_host_t3.py",
     "cards/staffing.md",
     "cards/requests.md",
     "cards/supervision.md",
     "cards/knowledge.md",
     "cards/update-check.md",
     "cards/privacy.md",
-    "cards/badge.md"
+    "cards/badge.md",
+    "cards/session-title.md"
   ],
   "seed": [
     ".gitignore"
@@ -77,6 +84,11 @@
       "before": "3.18",
       "mechanical": false,
       "published_hashes_only": true
+    },
+    {
+      "heading": "From before 3.23: conversation title markers",
+      "before": "3.23",
+      "mechanical": true
     }
   ]
 }

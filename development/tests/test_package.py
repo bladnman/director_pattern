@@ -403,7 +403,7 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_starter_manifest_records_revision_and_format_number(self):
         # Static manifest check only; the installer's receipt is checked in test_flat_starter.
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["starter_revision"], "3.22")
+        self.assertEqual(manifest["starter_revision"], "3.23")
         self.assertEqual(manifest["starter_version"], 3)
 
     # Revision 3.18: pattern/starter/hashes.json lists the published bytes an update classifies by. It is generated
@@ -481,7 +481,7 @@ class PackageBoundaryTests(unittest.TestCase):
         digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
         cases = [("3.3", ".director/cards/" + name + ".md", FIXTURES / "starter_3_3" / (name + ".md"))
                  for name in ("knowledge", "requests", "staffing", "supervision")]
-        cases += [("3.3", ".director/UPDATES.md", FIXTURES / "starter_3_3/UPDATES.md")]
+        cases += [("3.3", ".director/" + name, FIXTURES / "starter_3_3" / name) for name in ("UPDATES.md", "startup_check.py")]
         cases += [("3.2", ".director/" + name, FIXTURES / "starter_3_2" / name)
                   for name in ("START.md", "DIRECTOR.md", "OPERATIONS.md", "WORKER.md", "startup_check.py")]
         cases += [(label, ".director/" + name, FIXTURES / "redirect_stubs" / name)

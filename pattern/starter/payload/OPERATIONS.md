@@ -58,9 +58,9 @@ names the same record across updates.
 Receipt `managed`, `managed_files` or `installed_files` baselines may be maps of
 project-relative paths to SHA256 (or `{sha256:...}`), or a managed_files list of
 `{path,installed_sha256}`. The managed startup artifacts require known, matching
-hashes: WORKER.md, OPERATIONS.md, startup_check.py and the seven cards
+hashes: WORKER.md, OPERATIONS.md, startup_check.py and the eight cards
 (`cards/staffing.md`, `requests.md`, `supervision.md`, `knowledge.md`,
-`update-check.md`, `privacy.md`, `badge.md`). AGENTS and explicitly selected
+`update-check.md`, `privacy.md`, `badge.md`, `session-title.md`). AGENTS and explicitly selected
 project-owned guards are composed
 current instructions: fully read them and evaluate their authority and compatibility.
 Their saved hashes describe historical snapshots. The helper reports each snapshot
