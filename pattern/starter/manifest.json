@@ -1,7 +1,7 @@
 {
   "format": "director-flat-starter",
   "starter_version": 3,
-  "starter_revision": "3.23",
+  "starter_revision": "3.24",
   "state_schema": 2,
   "state_format": "director-request-bundles",
   "payload": [
@@ -23,6 +23,7 @@
     "first_use.py",
     "FIRST_USE.md",
     "session_title.py",
+    "session_title_ancestry.py",
     "session_title_hosts.py",
     "session_title_host_antigravity.py",
     "session_title_host_claude.py",
@@ -88,6 +89,11 @@
     {
       "heading": "From before 3.23: conversation title markers",
       "before": "3.23",
+      "mechanical": true
+    },
+    {
+      "heading": "From before 3.24: a host counts only if it runs this process",
+      "before": "3.24",
       "mechanical": true
     }
   ]

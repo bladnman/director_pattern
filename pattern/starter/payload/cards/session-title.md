@@ -16,7 +16,10 @@ Give `--title` a few words that name the work, on the first call and whenever th
 name changes; the helper uses it only when the title is ours to write. It prints one
 JSON object. Act on its `result`:
 
-- `applied`, `skipped` or `off`: nothing more.
+- `applied` or `off`: nothing more.
+- `skipped`: nothing more, unless its `reason` says this is a subagent's or child's
+  run while you are a Director in your own conversation; then tell the user in one
+  plain line, quoting the reason.
 - `use_host_tool`: call the tool in `tool.name` (your host may show it with a prefix)
   with exactly `tool.arguments`. If no tool by that name is available to you, skip it.
   If the host refuses, for instance because the user named the conversation, leave
@@ -40,8 +43,8 @@ we wrote, and when you cannot tell who wrote one, treat it as the user's. The sa
 rules hold when you rename by hand.
 
 Never pin, star or move the conversation for this, and never change the title on a
-timer or schedule. When nothing works, skip quietly; the title is a convenience and
-needs no mention unless the user asks.
+timer or schedule. Apart from that `skipped` case, when nothing works, skip
+quietly; the title is a convenience and needs no mention unless the user asks.
 
 A project turns this off with `"session_title": {"enabled": false}` in
 `.director/config.json`; the helper then answers `off`. Without that key it is on.

@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.23).** The pattern is the
+**The current design (starter revision 3.24).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -51,7 +51,8 @@ section alone, so text elsewhere in AGENTS.md does not block it, and a setup rec
 `source.starter_revision` counts as the starting revision of its first update (R16
 and R11, December 9). From 3.23 a Director shows its state (active, waiting, done) in
 its own conversation title where the host allows it, keeping a title the user wrote
-in their words (R9, December 14).
+in their words, and from 3.24 the helper counts a host only when that host's own
+process runs it (R9, December 14).
 
 **Where earlier versions live.** Installed and startup-route text states only the
 current rule. Steps that depend on the revision an installation comes from are in
@@ -1074,6 +1075,197 @@ installation payload. Raw conversations and internal references remain private.
 copying of authoring material, or unintended publication of private evidence.
 
 ## R9 — Make attention and active supervision visible without decoration
+
+**December 14 — a host counts only if it runs this process (starter revision 3.24;
+supersedes in part the 3.23 entry below):** In one Antigravity Desktop conversation
+the conversation-title helper named Codex as the host and answered `skipped`, "a
+subagent thread". The conversation ran on Antigravity's own model; no host was running
+another host's model. A process passes its environment variables to every process it
+starts. Earlier, a Codex subagent's tool call had opened an app, and that app later
+launched Antigravity, so Antigravity and every agent shell it started carried the ids
+of that Codex subagent thread, long after the thread had stopped. The helper chose a
+host from the environment alone, trying Codex first, so the leftover Codex markers
+hid the real host. The same shape turned up elsewhere on the maintainer's machine: a
+Claude Code background daemon started from a Codex shell carries a top-level Codex
+thread id beside its own markers, and there the old order would have renamed that
+other Codex thread had it existed in the local Codex store; apps started from Claude
+Desktop shells carry Desktop's markers, and a `claude` run started from such a shell
+keeps them. The card told the Director to skip quietly, so nobody saw the fault until
+the user asked.
+
+*Reordering was rejected.* Trying Antigravity before Codex fixes this case and breaks
+its reverse, an Antigravity Director that runs `codex exec`. Which markers belong to
+the running host depends on which program started which, so every fixed order breaks
+some inherited case.
+
+*Decision.* A host's environment markers count only if that host actually runs this
+process. The helper reads its own chain of parent processes and accepts a detected
+host only when that host's own process is among its ancestors. When several detected
+hosts are ancestors, the nearest wins: the nearest harness is the one whose
+conversation this process belongs to, so a child run that a Director starts in
+another known host sits nearer than the Director's own host. Each adapter gains an
+optional `runs(chain)` naming the process that shows its host runs the helper: a
+`codex` binary (or one named `codex-...`); Antigravity's language server, only when
+its path or arguments say `antigravity`, or the `agy` CLI; a Claude engine, which
+counts as Claude Desktop only when Desktop's own launcher started it. Adapter order
+breaks a tie at the same process. One exception: an engine that T3's backend started
+directly counts as T3, since T3 runs Codex and Claude engines for its own threads; the
+backend is matched by its executable path and first two arguments only. An engine
+started nearer, from one of T3's shells, is that engine's own run.
+
+*Reading the chain.* A new payload module,
+[`session_title_ancestry.py`](../pattern/starter/payload/session_title_ancestry.py),
+holds the reader and the process tests the adapters share. On macOS it uses sysctl and
+libproc through ctypes, because a sandbox (Codex's, at least) refuses to run
+`/bin/ps`, which is setuid. It checks its structure layout by comparing its own parent
+as read with the parent the system reports, and treats a mismatch as unreadable. A
+separate tested function parses the argument list and keeps only as many strings as
+the argument count, so the environment that follows is left out; a process that
+rewrote its argument area (Node does when its title is set longer than its arguments)
+or whose first argument is empty can still show environment strings there, as `ps`
+does. The lists are used only for matching and never printed. On Linux it reads `/proc`. Any other
+system, Windows included, is unreadable. The walk stops after 64 processes or at a
+loop; a failure part-way, or a process shown with neither a path nor arguments (a host
+could be hiding there), makes the chain partial. It never raises, starts no process
+and touches no network.
+
+*When the chain cannot be read,* or is partial and holds no detected host, the helper
+uses environment order only where the markers belong together: the first detected
+host is chosen only if every other detected host is one it is expected to carry with
+its own (`embeds`: T3 lists Codex and both Claude adapters, Claude Desktop lists the
+Claude CLI). Otherwise it answers `unsupported` and writes nothing. Plain environment
+order as this fallback was rejected: it reproduces this bug wherever the chain cannot
+be read. When the whole chain was read and no detected host is in it, the markers came
+from another program: `unsupported` too, with that reason. `unsupported` leaves the
+rename to the Director's own harness, which names the Director's conversation
+directly (Claude Desktop's tool takes `self`) rather than through markers a process
+inherited.
+
+*Two read guards.* A subagent that shares its Director's host process cannot be told
+apart by ancestry, so two adapters also check the host's own record. Antigravity skips
+when the conversation's metadata names a parent (`parentConversationId`) or a root
+other than itself (`rootConversationId`); the field names come from the protobuf
+descriptor in the installed language server. Claude Desktop skips when the session
+record's `cliSessionId` differs from the shell's `CLAUDE_CODE_SESSION_ID`: a `claude`
+run started from a desktop conversation's shell keeps the desktop markers but has its
+own session id. Codex's thread read already skipped subagent, exec and automation
+threads.
+
+*Output and card.* `set` gains `passed_over`, the hosts whose markers were present but
+which were not chosen; `probe` gains `ancestry` (`read`, `partial` or `unreadable`),
+`detected` and `passed_over`. `result` values and exit codes are unchanged. The card
+gains one line: a `skipped` whose reason says this is a subagent's or child's run,
+while the reader is a Director in its own conversation, is told to the user in one
+plain line quoting the reason. A skip that contradicts what the Director knows of
+itself is a fault the user should see, and this one stayed hidden because every skip
+was quiet. Apart from that case, skips stay quiet.
+
+*What this supersedes.* The 3.23 entry's "Adapter isolation" says the adapters are
+"listed in order", and the hosts module said "the more specific host comes first".
+Order now only breaks a tie at the same process and drives the fallback when the chain
+cannot be read; [`session_title_hosts.py`](../pattern/starter/payload/session_title_hosts.py)
+states the principle and documents `runs` and `embeds`. The 3.23 text below stands as
+written.
+
+*Tradeoffs and known gaps.*
+
+- **A child agent from a harness with no adapter.** If a Director starts a child agent
+  in a harness the helper does not know, and that child reads AGENTS.md and acts as a
+  Director, the nearest known host above it is still the parent's. On the two routes
+  where the helper writes the title itself (Antigravity's local service and the Codex
+  CLI's app server), the child's `set` would rename the parent's conversation. 3.23
+  had the same gap. Routes that hand the rename to a host tool (Claude Desktop, Codex
+  desktop, T3) are safe, because the child does not have the parent's tool. A fix
+  would count a host only when everything between the helper and the host's process
+  is a shell or a known wrapper. Building it needs the chains not yet observed (Codex
+  desktop's agent shells, the `agy` CLI, Antigravity's sandboxed terminals and T3;
+  Antigravity's and Claude Desktop's ordinary agent-shell chains were observed), to
+  know which programs sit between a shell and its host. Guessing at those programs could break real Directors,
+  which costs more than this rare case, so it is not built.
+- Claude Code subagents run inside their Director's engine process and share its
+  session id, so neither ancestry nor the desktop guard tells them apart; the card
+  still keeps workers from retitling.
+- Codex desktop's agent shells are assumed, not observed, to run under a `codex`
+  process. If they do not, a Codex desktop Director gets `unsupported` with the
+  "inherited" reason: the helper writes nothing, and the Director renames by hand
+  where its harness allows.
+- T3's process layout is read from its public source only, and the `agy` CLI's chain
+  from its binary only; both unverified. If the T3 test misses, the engine's own
+  adapter takes over: Codex renames T3's internal engine thread, which the user does
+  not see, and the Claude CLI adapter answers `unsupported`; neither renames another
+  visible conversation.
+- Windows is always unreadable and uses the fallback; nothing was run on Windows.
+- Antigravity can sandbox its agent terminals. Whether the reader sees the chain with
+  that sandbox on is unverified, read only from strings in the language server binary;
+  a refused read falls back, which answers `unsupported` when another host's inherited
+  markers are present. The live shells examined were not sandboxed.
+- A Linux sandbox with its own PID namespace hides the processes outside it. Reasoned
+  from the code, not observed: the walk reaches the sandbox's first process as PID 1,
+  counts the chain as whole, finds no host and answers `unsupported`.
+- A command run under `codex sandbox` has a `codex` process as its parent, so where
+  Codex markers are present Codex counts as running it, whoever started the sandbox.
+- If Claude Desktop's session record lags behind a new session id after the user
+  clears the conversation, the Desktop guard would skip that conversation's own
+  Director. Unverified.
+- Whether a top-level Antigravity conversation's `rootConversationId` is empty or its
+  own id is unverified; the guard proceeds on either.
+
+*Affected contracts.* The helper,
+[`session_title.py`](../pattern/starter/payload/session_title.py) (`choose`,
+`passed_over`, the new `probe` fields); `session_title_ancestry.py`, new in the
+[manifest](../pattern/starter/manifest.json) payload with a mechanical migration
+entry; `session_title_hosts.py`'s docstring; the four `session_title_host_*.py`
+adapters (`runs`, `embeds`, the two read guards); the
+[card](../pattern/starter/payload/cards/session-title.md) (the new `skipped` line and
+its closing sentence);
+[MIGRATIONS](../pattern/starter/MIGRATIONS.md#from-before-324-a-host-counts-only-if-it-runs-this-process)
+"From before 3.24" (the swap alone carries it); the starter README's revision number;
+regenerated `hashes.json`. The block is unchanged.
+
+*Regression cases.*
+
+- An Antigravity Desktop shell carrying an old Codex subagent's markers: host
+  `antigravity`, Codex never consulted, `passed_over` `codex`, the title written
+  through Antigravity's own service.
+- A Claude CLI background session carrying a top-level Codex thread id: host
+  `claude-cli`; no Codex thread is renamed.
+- Real child runs, each direction: an Antigravity Director's `codex exec` is Codex's
+  exec thread (skipped; Antigravity's title untouched); a Codex Director's `claude -p`
+  is `claude-cli` (the Codex thread is never renamed); a Claude Desktop Director's
+  `claude -p` is `claude-cli`, not Desktop, and with desktop markers alone a differing
+  session id makes Desktop skip; a T3 Director's `codex exec` is Codex, not T3.
+- Markers with no host among the processes of a whole chain: `unsupported`, nothing
+  written.
+- Chain unreadable: T3 with Codex markers is T3; Claude Desktop with CLI markers is
+  Desktop; Antigravity with Codex markers is `unsupported`, nothing written, both
+  passed over; a single host is that host, as before.
+
+*Status.* Decided; implemented in the working tree for the commit that carries this
+entry; independently reviewed before commit (approve with fixes; fixes applied and
+re-checked by the reviewer).
+Verified: an independent test author's fixture and static checks in
+`development/tests/test_session_title.py` (122 tests; the full suite of 526 tests
+passed and `starter_hashes.py --check` passed, run by the child Director) cover the
+cases above, the `/proc` parsing (a process name holding spaces and parentheses), the
+loop guard and the 64-process cap, a smoke check that the real reader returns without
+raising, the new output fields and the card's new line. The test author changed a copy
+of the code 28 ways, and a test caught each, among them nearest-wins reversed, the
+`embeds` fallback dropped, a language server accepted without `antigravity`, Desktop
+counted without its launcher, the `parentConversationId` guard removed, and the
+reviewer's two that an earlier version of the tests missed (environment strings kept
+in the argument list; the layout self-check removed). The
+reviewer checked the macOS process-record layout the reader assumes (648 bytes, name
+at byte 243, parent id at byte 560) against the system headers for arm64 and x86_64,
+and ran the reader over 1,470 live processes: for every one it could read, the parent
+id matched `ps`, and no argument list held an environment string. The helper's
+`probe` ran in Claude Desktop subagent shells: chain read, host `claude-desktop`,
+`claude-cli` passed over. Under Codex's sandbox the reader read the whole chain, 7
+processes. A scratch project on published 3.23 updated to a scratch commit of 3.24
+with its installed update tool and passed its startup check; the reviewer reran this
+on the final tree with the same result. Not verified: a rename on
+any host with this revision; a fresh Antigravity session with the fix; Codex desktop's
+agent-shell chain; T3; the `agy` chain; Windows; Linux outside fixtures. See the
+[validation notes](DESIGN_NOTES.md#host-choice-by-process-ancestry-starter-324--december-14-2026).
 
 **December 14 — a Director shows its state in its own conversation title (starter
 revision 3.23):** Several Directors running at once is normal, each in its own

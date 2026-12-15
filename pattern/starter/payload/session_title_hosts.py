@@ -2,11 +2,20 @@
 
 Each adapter module beside this file serves one host family. Adding or fixing a
 host is one adapter module (plus its test) and one line in ADAPTERS; the core and
-the card stay as they are. Where hosts nest, the more specific host comes first.
+the card stay as they are.
+
+Environment markers are inherited by every child process, including programs that
+another host later starts, so a host counts only when its own process is among the
+helper's ancestors (session_title_ancestry.py reads the chain). When several detected
+hosts are ancestors, the nearest one wins: the nearest harness is the one whose
+conversation this process belongs to. ADAPTERS order breaks ties at the same process,
+and it is the fallback when the chain cannot be read; there the first detected host
+is chosen only if every other detected host is one it embeds.
 
 An adapter is an object with these members. `ctx` is session_title.Context: its
-`env` (a mapping), `home` (a Path), `http_post(url, headers, body, timeout)` (a
-localhost JSON POST that returns the decoded reply or raises HostError),
+`env` (a mapping), `home` (a Path), `ancestry()` (the process chain as
+(chain, complete)), `http_post(url, headers, body, timeout)` (a localhost JSON
+POST that returns the decoded reply or raises HostError),
 `open_stdio(argv, env, timeout)` (a line-delimited JSON-RPC session with
 `request(method, params)`, `notify(method, params)` and `close()`) and `cache` (a
 dict the adapter may use between calls in one run). Tests replace any of them.
@@ -14,7 +23,13 @@ dict the adapter may use between calls in one run). Tests replace any of them.
     name                      stable host label, such as "claude-desktop"
     records_author            optional, default False: True when the host records who set a title,
                               so the core may write even when its own ledger cannot be saved
-    detect(env) -> bool       this host is running this process; env only, no I/O
+    detect(env) -> bool       this host's markers are in the environment; env only, no I/O
+    runs(chain) -> int|None   optional: the index in `chain` (session_title_ancestry Proc records,
+                              nearest first) of the process that shows this host runs the helper,
+                              or None; pure, no I/O. Without it the adapter is chosen only when
+                              the chain cannot be read
+    embeds                    optional tuple, default (): names of other adapters whose markers this
+                              host is expected to carry with its own (the engines it runs)
     session_id(env) -> str|None   the id of this conversation, or None
     read(ctx, sid) -> dict    {"title": str or None (None: the host offers no read),
                                "set_by": "user" | "host" | "agent" | "unknown",

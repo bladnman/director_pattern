@@ -305,3 +305,23 @@ The swap alone carries this entry.
   `"session_title": {"enabled": false}` to `.director/config.json`; the helper then
   answers `off` and changes nothing. Tell the owner this choice exists when reporting
   the update.
+
+## From before 3.24: a host counts only if it runs this process
+
+The swap alone carries this entry.
+
+- **New file.** `.director/session_title_ancestry.py` arrives with the payload,
+  beside the other conversation-title files. No file is removed or renamed, and the
+  block, the cards' table and the project section are unchanged.
+- **What changes.** The conversation-title helper reads its own chain of parent
+  processes and counts a host only when that host's own process runs it, so host
+  markers inherited from another program no longer pick the conversation to rename.
+  When no detected host runs it, or the chain cannot be read and markers of several
+  unrelated hosts are present, it answers `unsupported` and writes nothing. That
+  leaves the rename to the Director's own harness, which names the Director's
+  conversation directly rather than through markers a process inherited.
+  `set` output gains a `passed_over` list and `probe` gains `ancestry`, `detected`
+  and `passed_over`; nothing that reads `result` needs to change. The session-title
+  card now tells a Director to mention, in one line, a `skipped` result whose reason
+  names a subagent's or child's run.
+- **Nothing to do.** The config switch and the ledger folder stay as they are.

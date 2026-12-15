@@ -1,10 +1,17 @@
-"""Conversation-title markers (starter revision 3.23): `.director/session_title.py` and its host adapters.
+"""Conversation-title markers (starter revisions 3.23 and 3.24): `.director/session_title.py` and its host adapters.
 
 The oracle is the agreed design, not the code: the six-cell format table, who owns a title (host provenance where the
 host records it, otherwise the helper's local ledger, and the user's when unsure), the stable animal, idempotence, the
 off switch, the result set, localhost-only host access, and each host route. Every host here is faked: environment
 variables, a temporary home folder, an injected localhost HTTP function and an injected stdio session. No test calls a
 real host, reads a real `~/.codex` or a real Claude record, or opens a network connection.
+
+Revision 3.24: host markers are inherited by child processes, so a host counts only when its own process is among the
+helper's ancestors; the nearest such host wins, ADAPTERS order breaks ties, and where ancestry cannot be read the
+environment order decides only when the other hosts' markers are ones the first host carries with its own (`embeds`).
+Every test injects the process chain (`Context(ancestry=...)`), built from chains seen on real machines with personal
+paths replaced; the tests below that predate 3.24 inject an unreadable chain, which keeps the environment-order
+behavior they were written for. Only the smoke check of the real reader reads this machine's processes.
 
 These are fixture and static checks. They show what the helper does with the host data a test gives it; they cannot
 show that a real host exposes that data, accepts the write, or shows the title, nor that a Director runs the helper at
@@ -14,6 +21,7 @@ import contextlib
 import fcntl
 import importlib.util
 import io
+import itertools
 import json
 import os
 from pathlib import Path
@@ -31,8 +39,9 @@ ROOT = Path(__file__).resolve().parents[2]
 STARTER = ROOT / 'pattern/starter'
 PAYLOAD = STARTER / 'payload'
 CARD = PAYLOAD / 'cards/session-title.md'
-HELPER_FILES = ('session_title.py', 'session_title_hosts.py', 'session_title_host_antigravity.py',
-                'session_title_host_claude.py', 'session_title_host_codex.py', 'session_title_host_t3.py')
+HELPER_FILES = ('session_title.py', 'session_title_ancestry.py', 'session_title_hosts.py',
+                'session_title_host_antigravity.py', 'session_title_host_claude.py', 'session_title_host_codex.py',
+                'session_title_host_t3.py')
 
 spec = importlib.util.spec_from_file_location('session_title', PAYLOAD / 'session_title.py')
 st = importlib.util.module_from_spec(spec)
@@ -40,10 +49,44 @@ spec.loader.exec_module(st)
 hosts = st.session_title_hosts
 HostError = st.HostError
 RESULTS = {'applied', 'use_host_tool', 'skipped', 'unsupported', 'off'}
+anc = importlib.import_module('session_title_ancestry')            # beside the helper, which put its folder on sys.path
+Proc = anc.Proc
+
+
+def unreadable():
+    """An ancestry reader that cannot read anything (as under a sandbox that refuses process information)."""
+    return None, False
+
+
+def chain_of(*procs, complete=True):
+    """An ancestry reader returning this chain, nearest first, starting at the helper's parent."""
+    chain = list(procs)
+    return lambda: (list(chain), complete)
 
 
 def flat(text):
     return ' '.join(text.split())
+
+
+# Runs the helper's main() in a child process with an unreadable process chain, so a CLI test does not depend on which
+# programs happen to run the test suite on this machine. Arguments: the helper's path, then the helper's own arguments.
+UNREADABLE_MAIN = '''
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("session_title", sys.argv[1])
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+Real = m.Context
+class Unreadable(Real):
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("ancestry", lambda: (None, False))
+        super().__init__(*args, **kwargs)
+m.Context = Unreadable
+raise SystemExit(m.main(sys.argv[2:]))
+'''
+
+
+def unreadable_cli(*args):
+    """argv for the helper's CLI with an unreadable process chain."""
+    return [sys.executable, '-B', '-c', UNREADABLE_MAIN, str(PAYLOAD / 'session_title.py'), *args]
 
 
 class FakeHost:
@@ -86,17 +129,21 @@ class Base(unittest.TestCase):
         self.home = self.base / 'home'
         self.home.mkdir()
 
-    def run_fake(self, host, state, title=None, root=None):
+    def run_fake(self, host, state, title=None, root=None, ancestry=unreadable):
         with unittest.mock.patch.object(hosts, 'load', return_value=[host]):
-            out = st.run_set(state, title, root or self.root, st.Context(env={}, home=self.home))
-        self.assertEqual(sorted(out), ['host', 'reason', 'result', 'title', 'tool'])
+            out = st.run_set(state, title, root or self.root, st.Context(env={}, home=self.home, ancestry=ancestry))
+        self.assertEqual(sorted(out), ['host', 'passed_over', 'reason', 'result', 'title', 'tool'])
         self.assertIn(out['result'], RESULTS)
+        self.assertIsInstance(out['passed_over'], list)
         return out
 
-    def run_env(self, env, state, title=None, http=None, stdio=None):
-        ctx = st.Context(env=env, home=self.home, http=http or self.no_http, stdio=stdio or self.no_stdio)
+    def run_env(self, env, state, title=None, http=None, stdio=None, ancestry=unreadable):
+        ctx = st.Context(env=env, home=self.home, http=http or self.no_http, stdio=stdio or self.no_stdio,
+                         ancestry=ancestry)
         out = st.run_set(state, title, self.root, ctx)
+        self.assertEqual(sorted(out), ['host', 'passed_over', 'reason', 'result', 'title', 'tool'])
         self.assertIn(out['result'], RESULTS)
+        self.assertIsInstance(out['passed_over'], list)
         return out
 
     def no_http(self, *args):
@@ -421,7 +468,10 @@ class SwitchAndCliTests(Base):
             return result
         lines = result.stdout.splitlines()
         self.assertEqual(len(lines), 1, result.stdout)                      # one JSON object
-        return json.loads(lines[0])
+        out = json.loads(lines[0])
+        if args[0] == 'set':
+            self.assertIsInstance(out['passed_over'], list)
+        return out
 
     def test_the_off_switch_writes_nothing(self):
         (self.root / 'config.json').write_text(json.dumps({'schema': 1, 'session_title': {'enabled': False}}))
@@ -461,9 +511,9 @@ class SwitchAndCliTests(Base):
         for extra in ({'PYTHONIOENCODING': 'ascii'}, {'LC_ALL': 'C', 'LANG': 'C'}, {'PYTHONIOENCODING': 'latin-1'}):
             with self.subTest(env=extra):
                 shutil.rmtree(self.root / '.session-title', ignore_errors=True)
-                result = subprocess.run([sys.executable, '-B', str(PAYLOAD / 'session_title.py'), '--root', str(self.root),
-                                         'set', '--state', 'waiting', '--title', 'recent video'], capture_output=True,
-                                        env=self.scrubbed(T3CODE_THREAD_ID='thr-1', **extra), timeout=60)
+                result = subprocess.run(unreadable_cli('--root', str(self.root),
+                                                       'set', '--state', 'waiting', '--title', 'recent video'),
+                                        capture_output=True, env=self.scrubbed(T3CODE_THREAD_ID='thr-1', **extra), timeout=60)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 lines = result.stdout.splitlines()
                 self.assertEqual(len(lines), 1, result.stdout)
@@ -495,7 +545,7 @@ class SwitchAndCliTests(Base):
                 't3': {'T3CODE_THREAD_ID': 'thr-1'}}
         for name, env in envs.items():
             with self.subTest(host=name):
-                result = subprocess.run([sys.executable, '-B', str(PAYLOAD / 'session_title.py'), '--root', str(self.root), 'probe'],
+                result = subprocess.run(unreadable_cli('--root', str(self.root), 'probe'),
                                         capture_output=True, text=True, env=self.scrubbed(**env, **secrets), timeout=60)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(json.loads(result.stdout)['host'], name)
@@ -508,15 +558,18 @@ class SwitchAndCliTests(Base):
 class FakeHttp:
     """The Antigravity local conversation service."""
 
-    def __init__(self, title='', fail=None):
-        self.title, self.fail, self.calls = title, fail, []
+    def __init__(self, title='', fail=None, metadata=None):
+        self.title, self.fail, self.metadata, self.calls = title, fail, metadata, []
 
     def __call__(self, url, headers, body, timeout):
         self.calls.append((url, dict(headers), json.loads(json.dumps(body))))
         if self.fail:
             raise HostError(self.fail)
         if url.endswith('/GetConversation'):
-            return {'annotations': {'title': self.title}}
+            reply = {'annotations': {'title': self.title}}
+            if self.metadata is not None:
+                reply['metadata'] = self.metadata
+            return reply
         if url.endswith('/UpdateConversation'):
             self.title = body['annotations']['title']
             return {}
@@ -546,7 +599,8 @@ class FakeAppServer:
         self.closed = True
 
 
-class AdapterTests(Base):
+class HostFixtures(Base):
+    """Fake host environments and records shared by the adapter and ancestry tests."""
     TOKEN = 'csrf-FAKE-31337'
     ANTIGRAVITY = {'ANTIGRAVITY_AGENT': '1', 'ANTIGRAVITY_LS_ADDRESS': '127.0.0.1:5555', 'ANTIGRAVITY_CSRF_TOKEN': TOKEN,
                    'ANTIGRAVITY_CONVERSATION_ID': 'conv-ag'}
@@ -564,12 +618,14 @@ class AdapterTests(Base):
         fake.chmod(0o755)
         return {'CODEX_THREAD_ID': 'thread-cx', 'PATH': str(bin_dir), **extra}
 
-    def desktop_record(self, title, source):
+    def desktop_record(self, title, source, **extra):
         path = (self.home / 'Library/Application Support/Claude/claude-code-sessions/acc-1/org-1/local_abc.json')
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({'sessionId': 'local_abc', 'title': title, 'titleSource': source}))
+        path.write_text(json.dumps({'sessionId': 'local_abc', 'title': title, 'titleSource': source, **extra}))
         return path
 
+
+class AdapterTests(HostFixtures):
     # --- detection order ------------------------------------------------------------------
 
     def test_every_adapter_loads_and_the_nested_hosts_come_first(self):
@@ -902,8 +958,7 @@ class AdapterTests(Base):
     def test_through_the_cli_a_silent_host_still_gives_one_answer_and_exit_zero(self):
         env = {**self.silent_codex(), 'HOME': str(self.home), 'PYTHONDONTWRITEBYTECODE': '1'}
         started = time.monotonic()
-        result = subprocess.run([sys.executable, '-B', str(PAYLOAD / 'session_title.py'), '--root', str(self.root),
-                                 'set', '--state', 'active', '--title', 'recent video'],
+        result = subprocess.run(unreadable_cli('--root', str(self.root), 'set', '--state', 'active', '--title', 'recent video'),
                                 capture_output=True, text=True, env=env, timeout=60)
         self.assertLess(time.monotonic() - started, 15)                    # within the 10 s process lifetime, plus start-up
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -941,8 +996,769 @@ raise SystemExit(m.main(["--root", sys.argv[2], sys.argv[3], *sys.argv[4:]]))
                     self.assertEqual(result.returncode, 0, result.stderr)
                     lines = result.stdout.splitlines()
                     self.assertEqual(len(lines), 1, result.stdout + result.stderr)
-                    self.assertIsInstance(json.loads(lines[0]), dict)
+                    out = json.loads(lines[0])
+                    self.assertIsInstance(out, dict)
+                    if args[0] == 'set':
+                        self.assertIsInstance(out.get('passed_over'), list)
                     self.assertNotIn('Traceback', result.stderr)
+
+
+# --- 3.24: a host counts only if it runs this process ----------------------------------------------------------------
+# Process records for the chains below, with the user's home replaced by /home/u and app names made generic. Where a
+# chain was seen running (macOS p_comm names, proc_pidpath paths, argv), it follows what was seen: Antigravity Desktop's
+# agent shell, Claude Desktop's engine and Terminal panel, the Claude CLI daemon, the Codex desktop app-server and its
+# parents, and an app that inherited another host's markers. The rest is not observed: the parent of a Codex Desktop
+# agent shell is assumed to be the app-server (or its code-mode host); the agy chain is read from its binary; the npm
+# shim kept as a parent by an older Node is read from the shim's source; T3's layout is read from its public source; and
+# each child-run chain (a Director starting `codex exec` or `claude -p`) is assembled from those parts.
+_PIDS = itertools.count(41000)
+
+
+def proc(name, path='', *args):
+    return Proc(next(_PIDS), name, path, list(args) or ([path] if path else [name]))
+
+
+LAUNCHD = Proc(1, 'launchd', '/sbin/launchd', ['/sbin/launchd'])
+HOME = '/home/u'
+
+
+def zsh(*args):
+    return proc('zsh', '/bin/zsh', '/bin/zsh', *(args or ('-c', 'python3 .director/session_title.py set --state active')))
+
+
+AG_PATH = '/Applications/Antigravity.app/Contents/Resources/bin/language_server'
+AG_LS = proc('language_server', AG_PATH, AG_PATH, '--standalone', '--override_ide_name', 'antigravity',
+             '--subclient_type', 'hub', '--override_ide_version', '2.40.0', '--app_data_dir', 'antigravity')
+AG_APP = proc('Antigravity', '/Applications/Antigravity.app/Contents/MacOS/Antigravity')
+AGY = proc('agy', HOME + '/.local/bin/agy', 'agy')
+CODEX_NATIVE = (HOME + '/.nvm/versions/node/v22.22.2/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64'
+                '/vendor/aarch64-apple-darwin/bin/codex')
+CODEX_EXEC = proc('codex', CODEX_NATIVE, 'codex', 'exec', 'run the release check')
+CODEX_TUI = proc('codex', CODEX_NATIVE, 'codex')
+CODEX_SHIM = proc('node', HOME + '/.nvm/versions/node/v20.11.0/bin/node', 'node',
+                  HOME + '/.nvm/versions/node/v20.11.0/bin/codex')            # an older Node keeps the npm shim as a parent
+DESKTOP_SERVER_PATH = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
+CODEX_DESKTOP_SERVER = proc('codex', DESKTOP_SERVER_PATH, DESKTOP_SERVER_PATH, '-c', 'features.code_mode_host=true', 'app-server')
+CODEX_CODE_MODE = proc('codex-code-mode-host', '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex-code-mode-host')
+CODEX_HELPER = proc('Codex (Aperitif)', '/Applications/ChatGPT.app/Contents/Frameworks/Codex (Aperitif).app/Contents/MacOS/Codex (Aperitif)')
+CHATGPT = proc('ChatGPT', '/Applications/ChatGPT.app/Contents/MacOS/ChatGPT')
+T3_CODEX = proc('codex', HOME + '/.local/bin/codex', 'codex', 'app-server', '-c', 'thread_unload_delay_secs=0')
+T3_PATH = '/Applications/T3 Code (Beta).app/Contents/MacOS/T3 Code (Beta)'
+T3_BACKEND = proc('T3 Code (Beta)', T3_PATH, T3_PATH,
+                  '/Applications/T3 Code (Beta).app/Contents/Resources/app.asar/apps/desktop/dist/backend/main.js')
+CLAUDE_VERSION_PATH = HOME + '/.local/share/claude/versions/2.1.346'
+
+
+def claude_native(*args):
+    """The native CLI: its process name is its version string."""
+    return proc('2.1.346', CLAUDE_VERSION_PATH, 'claude', *args)
+
+
+CLAUDE_NPM = proc('node', HOME + '/.nvm/versions/node/v22.5.1/bin/node', 'node',
+                  HOME + '/.nvm/versions/node/v22.5.1/lib/node_modules/@anthropic-ai/claude-code/cli.js')
+ENGINE_PATH = HOME + '/Library/Application Support/Claude/claude-code/2.1.345/claude.app/Contents/MacOS/claude'
+DESKTOP_ENGINE = proc('claude', ENGINE_PATH, ENGINE_PATH, '--output-format', 'stream-json', '--input-format', 'stream-json')
+DISCLAIMER = proc('disclaimer', '/Applications/Claude.app/Contents/Helpers/disclaimer',
+                  '/Applications/Claude.app/Contents/Helpers/disclaimer', '--pgroup', '--', ENGINE_PATH)
+CLAUDE_APP = proc('Claude', '/Applications/Claude.app/Contents/MacOS/Claude')
+CLAUDE_HELPER = proc('Claude Helper', '/Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper',
+                     'Claude Helper', '--type=utility', '--utility-sub-type=node.mojom.NodeService')
+TERMINAL = proc('Terminal', '/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal')
+LOGIN = proc('login', '/usr/bin/login', 'login', '-pfl', 'u', '/bin/zsh')
+SOME_APP = proc('Some App', '/Applications/Some App.app/Contents/MacOS/Some App',
+                '/Applications/Some App.app/Contents/MacOS/Some App', '--background')
+OTHER_APP = proc('Other App', '/Applications/Other App.app/Contents/MacOS/Other App')
+
+# Chains nearest first, from the helper's parent up to launchd.
+CHAINS = {
+    'antigravity desktop shell': [zsh(), AG_LS, AG_APP, LAUNCHD],
+    'agy shell': [zsh(), AGY, zsh('-l'), LOGIN, TERMINAL, LAUNCHD],
+    'claude daemon shell': [zsh(), claude_native('bg-pty-host'), claude_native('daemon', 'run'), LAUNCHD],
+    'codex exec under antigravity': [zsh(), CODEX_EXEC, zsh(), AG_LS, AG_APP, LAUNCHD],
+    'claude -p under codex cli': [zsh(), claude_native('-p', 'check the build'), zsh(), CODEX_TUI, zsh('-l'), LOGIN,
+                                  TERMINAL, LAUNCHD],
+    'claude -p under claude desktop': [zsh(), claude_native('-p', 'wiring check'), zsh(), DESKTOP_ENGINE, DISCLAIMER,
+                                       CLAUDE_APP, LAUNCHD],
+    'claude desktop own shell': [zsh(), DESKTOP_ENGINE, DISCLAIMER, CLAUDE_APP, LAUNCHD],
+    't3 over codex': [zsh(), T3_CODEX, T3_BACKEND, LAUNCHD],
+    't3 over claude': [zsh(), claude_native('--output-format', 'stream-json'), T3_BACKEND, LAUNCHD],
+    'codex exec under t3': [zsh(), CODEX_EXEC, zsh(), T3_CODEX, T3_BACKEND, LAUNCHD],
+    'app launched from a codex shell': [zsh(), SOME_APP, LAUNCHD],
+    'app launched from a claude desktop shell': [zsh(), OTHER_APP, LAUNCHD],
+    'claude desktop terminal panel': [zsh('-l'), CLAUDE_HELPER, CLAUDE_APP, LAUNCHD],
+    'codex desktop shell': [zsh(), CODEX_CODE_MODE, CODEX_DESKTOP_SERVER, CODEX_HELPER, CHATGPT, LAUNCHD],
+    'codex cli behind an npm shim': [zsh(), CODEX_TUI, CODEX_SHIM, zsh('-l'), LOGIN, TERMINAL, LAUNCHD],
+    'claude npm cli shell': [zsh(), CLAUDE_NPM, zsh('-l'), LOGIN, TERMINAL, LAUNCHD],
+}
+
+
+def chain(name, complete=True):
+    return chain_of(*CHAINS[name], complete=complete)
+
+
+STALE_CODEX = {'CODEX_THREAD_ID': 'thread-stale', 'CODEX_SESSION_ID': 'thread-stale-root', 'CODEX_CI': '1',
+               'CODEX_TOOL_CALL_ID': 'exec-stale'}
+
+
+class NoHostProcess:
+    """Records every attempt to start a host process (a Codex app server); each one fails the test's expectations."""
+
+    def __init__(self):
+        self.opened = []
+
+    def __call__(self, argv, env, timeout):
+        self.opened.append(list(argv))
+        raise AssertionError('no host process was expected')
+
+
+class AncestryFixtures(HostFixtures):
+    CLI_HOME = 'claude-config'
+
+    def claude_env(self, session='sess-own', **extra):
+        return {'CLAUDECODE': '1', 'CLAUDE_CODE_SESSION_ID': session, 'CLAUDE_CONFIG_DIR': str(self.home / self.CLI_HOME),
+                'PWD': '/work/proj', **extra}
+
+    def desktop_env(self, session='sess-own', **extra):
+        return {**self.DESKTOP, 'CLAUDE_CODE_ENTRYPOINT': 'claude-desktop', **self.claude_env(session), **extra}
+
+    def antigravity_env(self, **extra):
+        return {**self.ANTIGRAVITY, 'ANTIGRAVITY_LS_VERSION': 'hub-2.40.0', **extra}
+
+    def assert_nothing_written(self, out, http=None, stdio=None):
+        self.assertEqual((out['title'], out['tool']), (None, None))
+        self.assertNotEqual(out['result'], 'applied')
+        if http is not None:
+            self.assertEqual(http.calls, [])
+        if stdio is not None:
+            self.assertEqual(stdio.opened, [])
+        self.assertFalse((self.root / '.session-title/ledger.json').exists())
+
+    def adapter(self, name):
+        return next(adapter for adapter in hosts.load() if adapter.name == name)
+
+
+class AncestrySelectionTests(AncestryFixtures):
+    """Spec cases 1-10: which host's conversation is renamed, given the process chain and the markers."""
+
+    # 1. The bug: Antigravity carries a dead Codex subagent thread's markers.
+    def test_antigravity_with_stale_codex_markers_is_antigravity_and_codex_is_never_consulted(self):
+        http, stdio = FakeHttp(title=''), NoHostProcess()
+        env = self.codex_env(**self.antigravity_env(), **STALE_CODEX)
+        out = self.run_env(env, 'waiting', 'release check', http=http, stdio=stdio,
+                           ancestry=chain('antigravity desktop shell'))
+        title = st.animal_for('antigravity', 'conv-ag') + '❓ RELEASE CHECK'
+        self.assertEqual((out['result'], out['host'], out['title'], out['passed_over']),
+                         ('applied', 'antigravity', title, ['codex']))
+        self.assertEqual(stdio.opened, [])                                 # no app server: Codex never read its thread
+        self.assertEqual([call[0].rsplit('/', 1)[1] for call in http.calls], ['GetConversation', 'UpdateConversation'])
+        self.assertEqual(http.calls[1][2], {'conversationId': 'conv-ag', 'annotations': {'title': title}})
+
+    def test_the_agy_cli_counts_as_antigravity(self):
+        http, stdio = FakeHttp(title=''), NoHostProcess()
+        env = self.codex_env(**self.antigravity_env(ANTIGRAVITY_LS_VERSION='cli-1.5.30'), **STALE_CODEX)
+        out = self.run_env(env, 'active', 'recent video', http=http, stdio=stdio, ancestry=chain('agy shell'))
+        self.assertEqual((out['result'], out['host'], out['passed_over'], stdio.opened), ('applied', 'antigravity', ['codex'], []))
+
+    # 2. A Claude CLI daemon started from a Codex shell.
+    def test_claude_cli_daemon_with_a_stale_codex_thread_is_claude_cli(self):
+        stdio = NoHostProcess()
+        env = self.codex_env(**self.claude_env(CLAUDE_CODE_ENTRYPOINT='cli'), CODEX_THREAD_ID='thread-top',
+                             CODEX_SESSION_ID='thread-top')
+        out = self.run_env(env, 'active', 'recent video', stdio=stdio, ancestry=chain('claude daemon shell'))
+        self.assertEqual((out['result'], out['host'], out['passed_over'], out['tool']),
+                         ('unsupported', 'claude-cli', ['codex'], None))
+        self.assertEqual(stdio.opened, [])                                 # no thread/read, no thread/name/set
+
+    # 3. An Antigravity Director runs `codex exec`.
+    def test_codex_exec_started_by_an_antigravity_director_is_codex_and_skips_its_exec_thread(self):
+        http = FakeHttp(title='')
+        server = FakeAppServer({'id': 'thread-exec', 'originator': 'codex_exec', 'source': 'exec', 'name': ''})
+        env = self.codex_env(**self.antigravity_env(), CODEX_THREAD_ID='thread-exec')
+        out = self.run_env(env, 'active', 'recent video', http=http, stdio=server,
+                           ancestry=chain('codex exec under antigravity'))
+        self.assertEqual((out['result'], out['host'], out['passed_over'], out['title']), ('skipped', 'codex', ['antigravity'], None))
+        self.assertEqual(http.calls, [])                                   # the Director's conversation is left alone
+        self.assertIn(('thread/read', {'threadId': 'thread-exec'}), server.calls)
+        self.assertNotIn('thread/name/set', [method for method, _ in server.calls])
+
+    # 4. A Codex CLI Director runs `claude -p`.
+    def test_claude_print_started_by_a_codex_director_is_claude_cli(self):
+        stdio = NoHostProcess()
+        env = self.codex_env(**self.claude_env('sess-child'), CODEX_THREAD_ID='thread-director')
+        out = self.run_env(env, 'active', 'recent video', stdio=stdio, ancestry=chain('claude -p under codex cli'))
+        self.assertEqual((out['result'], out['host'], out['passed_over']), ('unsupported', 'claude-cli', ['codex']))
+        self.assertEqual(stdio.opened, [])                                 # the Codex thread is never renamed
+
+    # 5. A Claude Desktop Director runs a `claude -p` child.
+    def test_claude_print_started_from_a_desktop_shell_is_claude_cli_not_desktop(self):
+        self.desktop_record('Desktop work', 'auto', cliSessionId='sess-parent')
+        env = self.desktop_env('sess-child')
+        out = self.run_env(env, 'active', 'recent video', ancestry=chain('claude -p under claude desktop'))
+        self.assertEqual((out['result'], out['host'], out['passed_over'], out['tool']),
+                         ('unsupported', 'claude-cli', ['claude-desktop'], None))
+
+    def test_desktop_guard_skips_a_child_run_whose_session_differs_from_the_record(self):
+        # Ancestry unreadable: Desktop is chosen (it carries the CLI's markers), and its own read guard catches the child.
+        self.desktop_record('Desktop work', 'auto', cliSessionId='sess-parent')
+        out = self.run_env(self.desktop_env('sess-child'), 'active', 'recent video')
+        self.assertEqual((out['result'], out['host'], out['passed_over']), ('skipped', 'claude-desktop', ['claude-cli']))
+        self.assertEqual((out['title'], out['tool']), (None, None))
+        self.assertIn('child', out['reason'].lower())                      # the card tells the user about a child's run
+        self.assertFalse((self.root / '.session-title/ledger.json').exists())
+        # The guard is the adapter's own, whatever chose the adapter.
+        shutil.rmtree(self.root / '.session-title', ignore_errors=True)
+        out = self.run_env(self.desktop_env('sess-child'), 'active', 'recent video', ancestry=chain('claude desktop own shell'))
+        self.assertEqual((out['result'], out['host'], out['tool']), ('skipped', 'claude-desktop', None))
+
+    def test_desktop_guard_checks_only_when_both_session_ids_are_present(self):
+        animal = st.animal_for('claude-desktop', 'local_abc')
+        cases = {'record without cliSessionId': ({}, self.desktop_env('sess-child')),
+                 'cliSessionId that is not text': ({'cliSessionId': 7}, self.desktop_env('sess-child')),
+                 'no CLAUDE_CODE_SESSION_ID': ({'cliSessionId': 'sess-parent'},
+                                               {k: v for k, v in self.desktop_env().items() if k != 'CLAUDE_CODE_SESSION_ID'})}
+        for case, (extra, env) in cases.items():
+            with self.subTest(case=case):
+                shutil.rmtree(self.root / '.session-title', ignore_errors=True)
+                self.desktop_record('Desktop work', 'auto', **extra)
+                out = self.run_env(env, 'active', 'recent video')
+                self.assertEqual((out['result'], out['host'], out['title']),
+                                 ('use_host_tool', 'claude-desktop', animal + ' RECENT VIDEO'))
+
+    # 6. Claude Desktop's own shell.
+    def test_claude_desktop_own_shell_is_desktop_and_proceeds_when_the_session_matches(self):
+        self.desktop_record('A summary the app wrote', 'auto', cliSessionId='sess-own')
+        title = st.animal_for('claude-desktop', 'local_abc') + ' RECENT VIDEO'
+        out = self.run_env(self.desktop_env('sess-own'), 'active', 'recent video', ancestry=chain('claude desktop own shell'))
+        self.assertEqual((out['result'], out['host'], out['title'], out['passed_over']),
+                         ('use_host_tool', 'claude-desktop', title, ['claude-cli']))
+        self.assertEqual(out['tool']['name'], 'mcp__ccd_session_mgmt__set_session_title')
+        self.assertEqual(out['tool']['arguments'], {'session_id': 'self', 'title': title})
+
+    # 7. T3 runs Codex and Claude; a T3 Director's own `codex exec` is Codex's.
+    def test_t3_over_codex_and_over_claude_is_t3(self):
+        cases = {'codex': (self.codex_env(T3CODE_THREAD_ID='thr-1'), 't3 over codex', ['codex']),
+                 'claude': (self.claude_env(T3CODE_THREAD_ID='thr-1', T3CODE_CLAUDE_CLI='1'), 't3 over claude', ['claude-cli'])}
+        for engine, (env, name, passed_over) in cases.items():
+            with self.subTest(engine=engine):
+                shutil.rmtree(self.root / '.session-title', ignore_errors=True)
+                stdio = NoHostProcess()
+                out = self.run_env(env, 'active', 'recent video', stdio=stdio, ancestry=chain(name))
+                title = st.animal_for('t3', 'thr-1') + ' RECENT VIDEO'
+                self.assertEqual((out['result'], out['host'], out['title'], out['passed_over']),
+                                 ('use_host_tool', 't3', title, passed_over))
+                self.assertEqual(stdio.opened, [])
+
+    def test_codex_exec_started_by_a_t3_director_is_codex_not_t3(self):
+        server = FakeAppServer({'id': 'thread-exec', 'originator': 'codex_exec', 'source': 'exec', 'name': ''})
+        env = self.codex_env(T3CODE_THREAD_ID='thr-1', CODEX_THREAD_ID='thread-exec')
+        out = self.run_env(env, 'active', 'recent video', stdio=server, ancestry=chain('codex exec under t3'))
+        self.assertEqual((out['result'], out['host'], out['passed_over'], out['tool']), ('skipped', 'codex', ['t3'], None))
+        self.assertNotIn('thread/name/set', [method for method, _ in server.calls])
+
+    # 8. Markers inherited, no host among the ancestors, the whole chain read.
+    def test_inherited_markers_with_no_host_ancestor_are_unsupported_and_write_nothing(self):
+        cases = {'codex and antigravity markers in an app': (
+                     self.codex_env(**self.antigravity_env(), **STALE_CODEX), 'app launched from a codex shell',
+                     ['codex', 'antigravity']),
+                 'desktop markers in an app': (self.desktop_env(), 'app launched from a claude desktop shell',
+                                               ['claude-desktop', 'claude-cli']),
+                 'one host only': (self.codex_env(**STALE_CODEX), 'app launched from a codex shell', ['codex'])}
+        for case, (env, name, detected) in cases.items():
+            with self.subTest(case=case):
+                http, stdio = FakeHttp(title=''), NoHostProcess()
+                self.desktop_record('Desktop work', 'auto', cliSessionId='sess-own')
+                out = self.run_env(env, 'active', 'recent video', http=http, stdio=stdio, ancestry=chain(name))
+                self.assertEqual((out['result'], out['host'], out['passed_over']), ('unsupported', None, detected))
+                self.assertIn('inherited', out['reason'])
+                self.assert_nothing_written(out, http, stdio)
+
+    # 9. Ancestry unreadable: environment order, only where the first host carries the others' markers.
+    def test_unreadable_ancestry_uses_the_first_host_only_when_it_embeds_the_others(self):
+        stdio = NoHostProcess()
+        out = self.run_env(self.codex_env(T3CODE_THREAD_ID='thr-1'), 'active', 'recent video', stdio=stdio)
+        self.assertEqual((out['result'], out['host'], out['passed_over'], stdio.opened), ('use_host_tool', 't3', ['codex'], []))
+        out = self.run_env(self.desktop_env(), 'active', 'recent video')
+        self.assertEqual((out['result'], out['host'], out['passed_over']), ('use_host_tool', 'claude-desktop', ['claude-cli']))
+
+    def test_unreadable_ancestry_with_markers_of_unrelated_hosts_leaves_the_title_alone(self):
+        cases = {'antigravity and codex': (self.codex_env(**self.antigravity_env(), **STALE_CODEX), ['codex', 'antigravity']),
+                 'codex and claude cli': (self.codex_env(**self.claude_env(), CODEX_THREAD_ID='thread-top'), ['codex', 'claude-cli']),
+                 't3, codex and antigravity': (self.codex_env(**self.antigravity_env(), T3CODE_THREAD_ID='thr-1'),
+                                               ['t3', 'codex', 'antigravity'])}
+        for case, (env, detected) in cases.items():
+            with self.subTest(case=case):
+                http, stdio = FakeHttp(title=''), NoHostProcess()
+                out = self.run_env(env, 'active', 'recent video', http=http, stdio=stdio)
+                self.assertEqual((out['result'], out['host'], out['passed_over']), ('unsupported', None, detected))
+                self.assertTrue(out['reason'])
+                self.assertNotIn('inherited', out['reason'])               # it cannot know they were inherited
+                self.assert_nothing_written(out, http, stdio)
+
+    def test_unreadable_ancestry_with_one_host_works_as_before(self):
+        http = FakeHttp(title='')
+        out = self.run_env(self.antigravity_env(), 'active', 'recent video', http=http)
+        self.assertEqual((out['result'], out['host'], out['passed_over']), ('applied', 'antigravity', []))
+        server = FakeAppServer({'id': 'thread-cx', 'originator': 'codex_cli_rs', 'name': ''})
+        out = self.run_env(self.codex_env(), 'active', 'recent video', stdio=server)
+        self.assertEqual((out['result'], out['host'], out['passed_over']), ('applied', 'codex', []))
+
+    # 10. A partial chain: a host found counts; none found falls back to the unreadable rule.
+    def test_a_partial_chain_with_a_host_found_chooses_it(self):
+        http, stdio = FakeHttp(title=''), NoHostProcess()
+        env = self.codex_env(**self.antigravity_env(), **STALE_CODEX)
+        out = self.run_env(env, 'active', 'recent video', http=http, stdio=stdio, ancestry=chain_of(zsh(), AG_LS, complete=False))
+        self.assertEqual((out['result'], out['host'], out['passed_over'], stdio.opened), ('applied', 'antigravity', ['codex'], []))
+
+    def test_a_partial_chain_with_no_host_found_follows_the_unreadable_rule(self):
+        partial = chain_of(zsh(), zsh(), complete=False)
+        http, stdio = FakeHttp(title=''), NoHostProcess()
+        out = self.run_env(self.codex_env(**self.antigravity_env(), **STALE_CODEX), 'active', 'recent video',
+                           http=http, stdio=stdio, ancestry=partial)
+        self.assertEqual((out['result'], out['host'], out['passed_over']), ('unsupported', None, ['codex', 'antigravity']))
+        self.assertNotIn('inherited', out['reason'])
+        self.assert_nothing_written(out, http, stdio)
+        out = self.run_env(self.codex_env(T3CODE_THREAD_ID='thr-1'), 'active', 'recent video', ancestry=partial)
+        self.assertEqual((out['result'], out['host'], out['passed_over']), ('use_host_tool', 't3', ['codex']))
+        http = FakeHttp(title='')
+        out = self.run_env(self.antigravity_env(), 'active', 'recent video', http=http, ancestry=partial)
+        self.assertEqual((out['result'], out['host'], out['passed_over']), ('applied', 'antigravity', []))
+
+
+class ChooseTests(AncestryFixtures):
+    """`choose(adapters, env, ctx)` with stand-in adapters: nearest wins, ties by order, the unreadable rule."""
+
+    class Stub:
+        def __init__(self, name, detected=True, at=None, embeds=()):
+            self.name, self.detected, self.at, self.embeds = name, detected, at, tuple(embeds)
+            self.seen = []
+
+        def detect(self, env):
+            return self.detected
+
+        def runs(self, chain):
+            self.seen.append(chain)
+            return self.at
+
+    class NoRuns:
+        embeds = ()
+
+        def __init__(self, name):
+            self.name = name
+
+        def detect(self, env):
+            return True
+
+    def choose(self, adapters, ancestry):
+        chosen, passed_over, outcome = st.choose(adapters, {}, st.Context(env={}, home=self.home, ancestry=ancestry))
+        return (chosen.name if chosen else None), passed_over, outcome
+
+    FULL = staticmethod(chain_of(zsh(), zsh(), zsh(), zsh(), LAUNCHD))
+
+    def test_the_nearest_host_wins_whatever_the_adapter_order(self):
+        a, b, c = self.Stub('a', at=3), self.Stub('b', at=1), self.Stub('c', detected=False, at=0)
+        self.assertEqual(self.choose([a, b, c], self.FULL), ('b', ['a'], 'chosen'))
+        self.assertEqual(self.choose([b, a, c], self.FULL), ('b', ['a'], 'chosen'))
+        self.assertEqual(b.seen[0], self.FULL()[0])                       # runs() is given the chain itself
+
+    def test_a_tie_goes_to_the_earlier_adapter(self):
+        first, second = self.Stub('first', at=2), self.Stub('second', at=2)
+        self.assertEqual(self.choose([first, second], self.FULL), ('first', ['second'], 'chosen'))
+        self.assertEqual(self.choose([second, first], self.FULL), ('second', ['first'], 'chosen'))
+
+    def test_index_zero_is_a_real_match(self):
+        near, far = self.Stub('near', at=0), self.Stub('far', at=4)
+        self.assertEqual(self.choose([far, near], self.FULL), ('near', ['far'], 'chosen'))
+
+    def test_an_adapter_without_runs_is_never_chosen_from_a_readable_chain(self):
+        self.assertEqual(self.choose([self.NoRuns('plain')], self.FULL), (None, ['plain'], 'inherited'))
+        self.assertEqual(self.choose([self.NoRuns('plain'), self.Stub('real', at=3)], self.FULL), ('real', ['plain'], 'chosen'))
+        # Unreadable: it can be chosen by the environment order.
+        self.assertEqual(self.choose([self.NoRuns('plain')], unreadable), ('plain', [], 'chosen'))
+
+    def test_a_complete_chain_with_no_detected_host_running_is_inherited(self):
+        a, b = self.Stub('a'), self.Stub('b')
+        self.assertEqual(self.choose([a, b], self.FULL), (None, ['a', 'b'], 'inherited'))
+
+    def test_unreadable_or_partial_without_a_match_uses_embeds(self):
+        for ancestry in (unreadable, chain_of(zsh(), complete=False)):
+            with self.subTest(partial=ancestry is not unreadable):
+                outer, inner = self.Stub('outer', embeds=('inner',)), self.Stub('inner')
+                self.assertEqual(self.choose([outer, inner], ancestry), ('outer', ['inner'], 'chosen'))
+                # embeds is one-way: the first host must carry the others.
+                self.assertEqual(self.choose([inner, outer], ancestry), (None, ['inner', 'outer'], 'ambiguous'))
+                stranger = self.Stub('stranger')
+                self.assertEqual(self.choose([outer, inner, stranger], ancestry),
+                                 (None, ['outer', 'inner', 'stranger'], 'ambiguous'))
+                self.assertEqual(self.choose([self.Stub('alone')], ancestry), ('alone', [], 'chosen'))
+
+    def test_the_shipped_adapters_declare_what_they_embed(self):
+        embeds = {adapter.name: sorted(getattr(adapter, 'embeds', ())) for adapter in hosts.load()}
+        self.assertEqual(embeds, {'t3': ['claude-cli', 'claude-desktop', 'codex'], 'codex': [],
+                                  'antigravity': [], 'claude-desktop': ['claude-cli'], 'claude-cli': []})
+        self.assertTrue(all(callable(getattr(adapter, 'runs', None)) for adapter in hosts.load()))
+
+
+class SignatureTests(AncestryFixtures):
+    """Spec case 12 and the positive signatures: each adapter's runs(chain) on realistic chains."""
+
+    def runs(self, name, procs):
+        return self.adapter(name).runs(list(procs))
+
+    def test_each_host_finds_its_own_process(self):
+        cases = {('antigravity', 'antigravity desktop shell'): 1, ('antigravity', 'agy shell'): 1,
+                 ('antigravity', 'codex exec under antigravity'): 3,
+                 ('codex', 'codex exec under antigravity'): 1, ('codex', 'codex desktop shell'): 1,
+                 ('codex', 'codex cli behind an npm shim'): 1, ('codex', 't3 over codex'): 1,
+                 ('claude-cli', 'claude daemon shell'): 1, ('claude-cli', 'claude npm cli shell'): 1,
+                 ('claude-cli', 'claude desktop own shell'): 1, ('claude-cli', 'claude -p under claude desktop'): 1,
+                 ('claude-desktop', 'claude desktop own shell'): 1,
+                 ('t3', 't3 over codex'): 1, ('t3', 't3 over claude'): 1, ('t3', 'codex exec under t3'): 3}
+        for (name, chain_name), index in cases.items():
+            with self.subTest(host=name, chain=chain_name):
+                self.assertEqual(self.runs(name, CHAINS[chain_name]), index)
+
+    def test_hosts_absent_from_a_chain_are_not_found(self):
+        cases = {'antigravity': ('claude daemon shell', 'codex desktop shell', 'app launched from a codex shell'),
+                 'codex': ('antigravity desktop shell', 'claude daemon shell', 'claude desktop own shell',
+                           'app launched from a codex shell'),
+                 'claude-cli': ('antigravity desktop shell', 'codex desktop shell', 'app launched from a claude desktop shell'),
+                 'claude-desktop': ('claude daemon shell', 'claude -p under codex cli', 'claude npm cli shell'),
+                 't3': ('codex desktop shell', 'codex cli behind an npm shim', 'claude desktop own shell')}
+        for name, chain_names in cases.items():
+            for chain_name in chain_names:
+                with self.subTest(host=name, chain=chain_name):
+                    self.assertIsNone(self.runs(name, CHAINS[chain_name]))
+
+    def test_a_language_server_without_antigravity_is_not_antigravity(self):
+        other = HOME + '/.vscode/extensions/codeium.codeium-1.12.0/dist/7a1b/language_server_macos_arm'
+        for server in (proc('language_server_macos_arm', other, other, '--ide_name', 'vscode', '--manager_dir', '/tmp/m'),
+                       proc('language_server', '/opt/tools/bin/language_server', '/opt/tools/bin/language_server', '--stdio')):
+            with self.subTest(path=server.path):
+                code = proc('Code Helper (Plugin)', '/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Plugin).app'
+                                                    '/Contents/MacOS/Code Helper (Plugin)')
+                self.assertIsNone(self.runs('antigravity', [zsh(), server, code, LAUNCHD]))
+        # Antigravity in the arguments alone is enough.
+        moved = proc('language_server', '/opt/ls/language_server', '/opt/ls/language_server', '--override_ide_name', 'Antigravity')
+        self.assertEqual(self.runs('antigravity', [zsh(), moved, LAUNCHD]), 1)
+
+    def test_a_claude_app_ancestor_without_an_engine_is_not_claude_desktop(self):
+        self.assertIsNone(self.runs('claude-desktop', CHAINS['claude desktop terminal panel']))
+        out = self.run_env(self.desktop_env(), 'active', 'recent video', ancestry=chain('claude desktop terminal panel'))
+        self.assertEqual((out['result'], out['host']), ('unsupported', None))
+        self.assertIn('inherited', out['reason'])
+
+    def test_a_disclaimer_outside_claude_app_is_not_claude_desktop(self):
+        stray = proc('disclaimer', HOME + '/bin/disclaimer', HOME + '/bin/disclaimer', '--pgroup', '--', ENGINE_PATH)
+        procs = [zsh(), DESKTOP_ENGINE, stray, zsh('-l'), LOGIN, TERMINAL, LAUNCHD]
+        self.assertIsNone(self.runs('claude-desktop', procs))
+        self.assertEqual(self.runs('claude-cli', procs), 1)
+
+    def test_desktop_looks_only_at_the_nearest_engine(self):
+        # A child `claude -p` under a desktop engine: the nearest engine's parent is a shell.
+        self.assertIsNone(self.runs('claude-desktop', CHAINS['claude -p under claude desktop']))
+
+    def test_t3_needs_the_backend_as_the_engines_parent(self):
+        procs = [zsh(), CODEX_TUI, zsh('-l'), T3_BACKEND, LAUNCHD]           # a terminal shell inside T3, not its engine
+        self.assertIsNone(self.runs('t3', procs))
+        self.assertEqual(self.runs('codex', procs), 1)
+        linux_backend = proc('t3code', '/opt/t3code/t3code', '/opt/t3code/t3code', '/opt/t3code/resources/backend/main.js')
+        self.assertEqual(self.runs('t3', [zsh(), T3_CODEX, linux_backend, Proc(1, 'systemd', '/usr/lib/systemd/systemd', [])]), 1)
+
+    def test_codex_release_binaries_and_the_code_mode_host_count_as_codex(self):
+        release = HOME + '/.cache/codex/codex-aarch64-apple-darwin'
+        for item in (proc('codex-aarch64-ap', release, release, 'exec', 'check'), proc('', release, release),
+                     proc('codex-aarch64-ap', '', 'codex'), CODEX_CODE_MODE):
+            with self.subTest(name=item.name, path=item.path):
+                self.assertTrue(anc.is_codex(item))
+        for item in (proc('codexer', '/usr/local/bin/codexer'), proc('node', '/usr/bin/node', 'node', 'codex.js'),
+                     proc('mycodex', '/opt/mycodex')):
+            with self.subTest(name=item.name, path=item.path):
+                self.assertFalse(anc.is_codex(item))
+
+    def test_t3_backend_is_matched_by_path_or_its_first_two_arguments_only(self):
+        self.assertTrue(anc.is_t3_backend(T3_BACKEND))
+        self.assertTrue(anc.is_t3_backend(proc('t3code', '/opt/t3code/t3code')))
+        self.assertTrue(anc.is_t3_backend(Proc(9, 'electron', '', ['electron', '/opt/T3Code/resources/backend.js'])))
+        self.assertTrue(anc.is_t3_backend(Proc(9, 'node', '', ['/opt/t3code/node'])))
+        self.assertFalse(anc.is_t3_backend(Proc(9, 'zsh', '/bin/zsh', ['/bin/zsh', '-c', 'cd ~/code/t3code && make'])))
+        self.assertFalse(anc.is_t3_backend(Proc(9, 'node', '/usr/bin/node',
+                                                ['node', '/srv/app/main.js', '--project', HOME + '/code/t3code-fork'])))
+        # A shell started inside a t3code folder, between an engine and its real parent, is not T3.
+        shell = Proc(9, 'zsh', '/bin/zsh', ['/bin/zsh', '-c', 'codex exec --cd ' + HOME + '/code/t3code check'])
+        self.assertIsNone(self.adapter('t3').runs([zsh(), CODEX_EXEC, shell, zsh('-l'), LOGIN, TERMINAL, LAUNCHD]))
+
+    def test_runs_on_an_empty_chain_finds_nothing(self):
+        for adapter in hosts.load():
+            with self.subTest(host=adapter.name):
+                self.assertIsNone(adapter.runs([]))
+
+
+class AntigravitySubagentGuardTests(AncestryFixtures):
+    """Spec case 11: GetConversation's metadata marks a subagent's conversation."""
+
+    def test_a_subagent_conversation_is_skipped_and_a_top_level_one_proceeds(self):
+        cases = {'parent set': ({'parentConversationId': 'conv-parent', 'rootConversationId': 'conv-parent'}, False),
+                 'parent alone': ({'parentConversationId': 'conv-parent'}, False),
+                 'root is another conversation': ({'rootConversationId': 'conv-root'}, False),
+                 'root is this conversation': ({'rootConversationId': 'conv-ag'}, True),
+                 'empty parent and root': ({'parentConversationId': '', 'rootConversationId': ''}, True),
+                 'other metadata only': ({'createTime': '2026-12-13T06:20:00Z', 'projectId': 'p-1'}, True),
+                 'no metadata': (None, True)}
+        for case, (metadata, proceeds) in cases.items():
+            with self.subTest(case=case):
+                shutil.rmtree(self.root / '.session-title', ignore_errors=True)
+                http = FakeHttp(title='', metadata=metadata)
+                out = self.run_env(self.antigravity_env(), 'active', 'recent video', http=http,
+                                   ancestry=chain('antigravity desktop shell'))
+                methods = [call[0].rsplit('/', 1)[1] for call in http.calls]
+                if proceeds:
+                    self.assertEqual((out['result'], methods), ('applied', ['GetConversation', 'UpdateConversation']))
+                else:
+                    self.assertEqual((out['result'], out['title'], methods), ('skipped', None, ['GetConversation']))
+                    self.assertIn('subagent', out['reason'].lower())
+                    self.assertFalse((self.root / '.session-title/ledger.json').exists())
+                self.assertNotIn(self.TOKEN, json.dumps(out))
+
+    def test_the_not_found_path_still_skips(self):
+        http = FakeHttp(fail='HTTP 404')
+        out = self.run_env(self.antigravity_env(), 'active', 'recent video', http=http, ancestry=chain('antigravity desktop shell'))
+        self.assertEqual((out['result'], out['host']), ('skipped', 'antigravity'))
+
+
+class ProbeAndOutputTests(AncestryFixtures):
+    """Spec case 14: `set` always carries passed_over; probe reports ancestry, detected and passed_over."""
+
+    def probe(self, env, ancestry):
+        ctx = st.Context(env=env, home=self.home, http=self.no_http, stdio=self.no_stdio, ancestry=ancestry)
+        out = st.run_probe(self.root, ctx)
+        for key in ('ancestry', 'detected', 'passed_over', 'host'):
+            self.assertIn(key, out)
+        self.assertIsInstance(out['detected'], list)
+        self.assertIsInstance(out['passed_over'], list)
+        return out
+
+    def test_probe_reports_the_chain_state_detected_hosts_and_the_choice(self):
+        env = self.codex_env(**self.antigravity_env(), **STALE_CODEX)
+        cases = {'read': (chain('antigravity desktop shell'), 'antigravity', ['codex']),
+                 'partial': (chain_of(zsh(), AG_LS, complete=False), 'antigravity', ['codex']),
+                 'unreadable': (unreadable, None, ['codex', 'antigravity'])}
+        for state, (ancestry, host, passed_over) in cases.items():
+            with self.subTest(ancestry=state):
+                out = self.probe(env, ancestry)
+                self.assertEqual((out['ancestry'], out['detected'], out['host'], out['passed_over']),
+                                 (state, ['codex', 'antigravity'], host, passed_over))
+        out = self.probe(self.codex_env(**STALE_CODEX), chain('app launched from a codex shell'))
+        self.assertEqual((out['ancestry'], out['detected'], out['host'], out['passed_over']), ('read', ['codex'], None, ['codex']))
+        out = self.probe({'TERM': 'xterm'}, chain('app launched from a codex shell'))
+        self.assertEqual((out['detected'], out['host'], out['passed_over']), ([], None, []))
+        self.assertFalse((self.root / '.session-title').exists())          # probe writes nothing
+
+    def test_probe_prints_no_process_details(self):
+        env = self.codex_env(**self.antigravity_env(), **STALE_CODEX)
+        text = json.dumps(self.probe(env, chain('antigravity desktop shell')))
+        for leak in ('/Applications/', '--override_ide_name', 'language_server', HOME):
+            self.assertNotIn(leak, text)
+
+    def test_set_carries_passed_over_on_every_path(self):
+        (self.root / 'config.json').write_text(json.dumps({'schema': 1, 'session_title': {'enabled': False}}))
+        self.assertEqual(self.run_env(self.codex_env(), 'active', 'x')['passed_over'], [])          # off
+        (self.root / 'config.json').write_text('{broken')
+        self.assertEqual(self.run_env(self.codex_env(), 'active', 'x')['passed_over'], [])          # unreadable config
+        (self.root / 'config.json').unlink()
+        self.assertEqual(self.run_env({'TERM': 'xterm'}, 'active', 'x')['passed_over'], [])          # no host
+        with unittest.mock.patch.object(hosts, 'load', side_effect=HostError('session_title_host_codex (SyntaxError)')):
+            self.assertEqual(self.run_env(self.codex_env(), 'active', 'x')['passed_over'], [])      # adapters broken
+
+
+class AncestryReaderTests(unittest.TestCase):
+    """Spec case 13: the reader itself."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.proc = Path(self.temp.name)
+
+    def fake(self, pid, ppid, comm, exe=None, cmdline=None, stat_name=None):
+        """One /proc/<pid> folder: stat (with the name in parentheses), comm, an exe link and cmdline."""
+        folder = self.proc / str(pid)
+        folder.mkdir()
+        (folder / 'stat').write_text('%d (%s) S %d %d %d 0 -1 4194560 1234 0 0 0 5 3 0 0 20 0 1 0 100 1000 200\n'
+                                     % (pid, stat_name if stat_name is not None else comm, ppid, pid, pid))
+        if comm is not None:
+            (folder / 'comm').write_text(comm + '\n')
+        if exe:
+            os.symlink(exe, folder / 'exe')
+        if cmdline is not None:
+            (folder / 'cmdline').write_bytes(b''.join(arg.encode() + b'\0' for arg in cmdline))
+
+    def read(self, pid=500):
+        return anc.read(pid=pid, proc_root=str(self.proc), platform='linux')
+
+    def test_linux_proc_parsing(self):
+        self.fake(500, 400, 'python3', '/usr/bin/python3.12', ['python3', '.director/session_title.py', 'set'])
+        self.fake(400, 300, 'zsh', '/usr/bin/zsh', ['/bin/zsh', '-c', 'python3 .director/session_title.py set'])
+        # A name with spaces and parentheses, and one that looks like more stat fields: the parent comes after the last ")".
+        self.fake(300, 250, 'Code Helper (Pl', '/opt/code/Code Helper (Plugin)', ['/opt/code/Code Helper (Plugin)', '--type=utility'],
+                  stat_name='Code Helper (Plugin)')
+        self.fake(250, 1, 'evil) S 999 (x', '/opt/evil', [], stat_name='evil) S 999 (x')
+        self.fake(1, 0, 'systemd', None, ['/sbin/init', 'splash'])
+        chain, complete = self.read()
+        self.assertTrue(complete)
+        self.assertEqual([p.pid for p in chain], [400, 300, 250, 1])         # the parent first, never the helper itself
+        self.assertEqual(chain[0], Proc(400, 'zsh', '/usr/bin/zsh', ['/bin/zsh', '-c', 'python3 .director/session_title.py set']))
+        self.assertEqual((chain[1].name, chain[1].path, chain[1].args),
+                         ('Code Helper (Pl', '/opt/code/Code Helper (Plugin)', ['/opt/code/Code Helper (Plugin)', '--type=utility']))
+        self.assertEqual((chain[2].name, chain[2].args), ('evil) S 999 (x', []))
+        self.assertEqual((chain[3].name, chain[3].path, chain[3].args), ('systemd', '', ['/sbin/init', 'splash']))
+
+    def test_linux_name_falls_back_to_stat_without_comm(self):
+        self.fake(500, 400, 'python3')
+        self.fake(400, 0, None, '/opt/t3/backend', ['backend'], stat_name='T3 Code (Beta)')
+        chain, complete = self.read()
+        self.assertEqual(([p.name for p in chain], complete), (['T3 Code (Beta)'], True))
+
+    def test_a_loop_stops_the_walk(self):
+        self.fake(500, 400, 'python3')
+        self.fake(400, 300, 'zsh')
+        self.fake(300, 400, 'zsh')                                          # 300's parent is 400 again
+        chain, complete = self.read()
+        self.assertEqual(([p.pid for p in chain], complete), ([400, 300], False))
+        self.fake(600, 600, 'self-parent')
+        self.assertEqual(self.read(pid=600), ([], False))
+
+    def test_the_walk_stops_at_64_hops(self):
+        self.fake(500, 1000, 'python3')
+        for pid in range(1000, 1100):
+            self.fake(pid, pid + 1, 'sh')
+        chain, complete = self.read()
+        self.assertEqual((len(chain), complete), (64, False))
+        self.assertEqual([p.pid for p in chain], list(range(1000, 1064)))
+
+    def test_a_walk_that_fails_part_way_keeps_what_it_read(self):
+        self.fake(500, 400, 'python3')
+        self.fake(400, 300, 'zsh')                                          # 300 is gone
+        self.assertEqual([(p.pid, complete) for chain, complete in [self.read()] for p in chain], [(400, False)])
+        (self.proc / '400' / 'stat').write_text('garbage without a parent')
+        self.assertEqual(self.read(), ([], False))
+
+    def test_unreadable_systems_and_starts_give_none(self):
+        self.assertEqual(self.read(), (None, False))                         # no /proc/500 at all
+        self.assertEqual(anc.read(pid=500, proc_root=str(self.proc / 'missing'), platform='linux'), (None, False))
+        self.fake(500, 400, 'python3')
+        self.fake(400, 1, 'zsh')
+        self.fake(1, 0, 'init')
+        for platform in ('win32', 'cygwin', 'freebsd14'):
+            with self.subTest(platform=platform):
+                self.assertEqual(anc.read(pid=500, proc_root=str(self.proc), platform=platform), (None, False))
+        self.assertEqual([p.pid for p in self.read()[0]], [400, 1])
+
+    def test_a_process_shown_without_path_or_arguments_makes_the_chain_partial(self):
+        # As under a sandbox that shows parent links but hides the rest: a host could be hiding there.
+        records = {500: (400, 'python3', '/usr/bin/python3', ['python3']), 400: (300, 'zsh', '/bin/zsh', ['zsh']),
+                   300: (1, 'hidden', '', []), 1: (0, 'launchd', '/sbin/launchd', ['/sbin/launchd'])}
+        chain, complete = anc.walk(500, records.get)
+        self.assertEqual(([p.pid for p in chain], complete), ([400, 300, 1], False))
+        # PID 1 itself shown bare (its path is often refused) still completes the walk.
+        records.update({300: (1, 'zsh', '/bin/zsh', []), 1: (0, 'launchd', '', [])})
+        self.assertEqual(anc.walk(500, records.get)[1], True)
+        # A path alone or arguments alone is enough.
+        records.update({300: (1, 'node', '', ['node', 'server.js'])})
+        self.assertEqual(anc.walk(500, records.get)[1], True)
+        # A bare process above which PID 1 cannot be read, or whose parent is 0, still leaves the chain partial.
+        bare = {500: (400, 'python3', '/usr/bin/python3', ['python3']), 400: (1, 'hidden', '', [])}
+        self.assertEqual(anc.walk(500, bare.get), ([Proc(400, 'hidden', '', [])], False))
+        bare[400] = (0, 'hidden', '', [])
+        self.assertEqual(anc.walk(500, bare.get), ([Proc(400, 'hidden', '', [])], False))
+
+    @staticmethod
+    def procargs(argc, exe, args, env=(), padding=3):
+        return (argc.to_bytes(4, sys.byteorder, signed=True) + exe.encode() + b'\0' * (1 + padding)
+                + b''.join(a.encode() + b'\0' for a in args) + b''.join(e.encode() + b'\0' for e in env))
+
+    def test_procargs_keeps_argv_and_never_the_environment(self):
+        env = ('HOME=/home/u', 'SLACK_BOT_TOKEN=xoxb-FAKE-4242', 'CODEX_THREAD_ID=thread-stale', 'PATH=/usr/bin:/bin')
+        raw = self.procargs(4, '/bin/zsh', ['/bin/zsh', '', '-c', 'echo hi'], env)
+        self.assertEqual(anc.parse_procargs(raw), ('/bin/zsh', ['/bin/zsh', '', '-c', 'echo hi']))
+        for argc in (0, 1, 2):
+            with self.subTest(argc=argc):
+                exe, argv = anc.parse_procargs(self.procargs(argc, '/bin/zsh', ['/bin/zsh', '', '-c', 'echo hi'][:argc], env))
+                self.assertEqual(argv, ['/bin/zsh', '', '-c', 'echo hi'][:argc])
+                self.assertFalse(set(argv) & set(env))
+        # A count larger than the strings present (a truncated reply) still answers without an error.
+        exe, argv = anc.parse_procargs(self.procargs(3, '/bin/zsh', ['/bin/zsh']))
+        self.assertEqual((exe, argv[:1]), ('/bin/zsh', ['/bin/zsh']))
+        self.assertFalse(set(argv) & set(env))
+
+    def test_procargs_short_or_odd_buffers_answer_empty(self):
+        for raw in (b'', b'\x01', b'\x01\x00\x00', (2).to_bytes(4, sys.byteorder), (-1).to_bytes(4, sys.byteorder, signed=True)):
+            with self.subTest(raw=raw):
+                self.assertEqual(anc.parse_procargs(raw), ('', []))
+        exe, argv = anc.parse_procargs((-1).to_bytes(4, sys.byteorder, signed=True) + b'/bin/zsh\0\0zsh\0HOME=/x\0')
+        self.assertEqual(argv, [])                                          # a negative count takes nothing
+
+    def test_kinfo_fields_reads_parent_and_name_at_their_offsets(self):
+        raw = bytearray(648)
+        raw[560:564] = (4242).to_bytes(4, sys.byteorder, signed=True)
+        raw[243:243 + 9] = b'language_'                                     # p_comm is 17 bytes, NUL-terminated
+        raw[243 + 9:243 + 17] = b'server\0\0'
+        self.assertEqual(anc.kinfo_fields(bytes(raw)), (4242, 'language_server'))
+        full = bytearray(raw)
+        full[243:260] = b'0123456789abcdefX'                                # no NUL inside the field: 17 bytes at most
+        self.assertEqual(anc.kinfo_fields(bytes(full))[1], '0123456789abcdefX')
+        for size in (0, 492, 647, 649, 1024):                               # any other size is an unknown layout
+            with self.subTest(size=size):
+                self.assertIsNone(anc.kinfo_fields(bytes(size)))
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'the macOS reader checks its struct layout against this process')
+    def test_the_macos_reader_refuses_a_layout_that_misreads_its_own_parent(self):
+        # If the struct offsets were wrong for this system, our own parent as read would not be the one the OS reports;
+        # the reader must then answer unreadable rather than walk a chain of misread records.
+        if anc.read()[0] is None:
+            self.skipTest('the process chain cannot be read here')
+        with unittest.mock.patch.object(anc, 'kinfo_fields', lambda raw: (0, 'misread') if len(raw) == 648 else None):
+            self.assertEqual(anc.read(), (None, False))
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'the macOS reader reads KERN_PROCARGS2')
+    def test_the_macos_reader_keeps_no_environment_string_of_a_real_parent(self):
+        # A parent with a known environment value starts a child that reads its own chain: the parent's entry must hold
+        # its argv only, never `NAME=value` strings from its environment.
+        canary = 'QUAIL_ENV_CANARY=canary-%d-%d' % (os.getpid(), time.monotonic_ns())
+        child = ('import json,sys; sys.path.insert(0, sys.argv[1]); import session_title_ancestry as a; '
+                 'chain, complete = a.read(); print(json.dumps(None if chain is None else '
+                 '[chain[0].pid, chain[0].args, [p.args for p in chain]]))')
+        parent = 'import subprocess,sys; sys.exit(subprocess.run([sys.executable, "-B", "-c", sys.argv[1], sys.argv[2]]).returncode)'
+        env = {**os.environ, canary.split('=', 1)[0]: canary.split('=', 1)[1]}
+        result = subprocess.run([sys.executable, '-B', '-c', parent, child, str(PAYLOAD)], capture_output=True, text=True,
+                                env=env, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        found = json.loads(result.stdout)
+        if found is None or not found[1]:
+            self.skipTest('the process chain or its arguments could not be read here')
+        self.assertIn('-c', found[1])
+        self.assertEqual(found[1][-1], str(PAYLOAD))                       # argv ends at its last argument
+        environment = {'%s=%s' % item for item in env.items()}
+        for args in found[2]:
+            self.assertFalse(environment & set(args), args)
+        self.assertNotIn(canary, json.dumps(found))
+
+    def test_the_real_reader_answers_without_raising(self):
+        chain, complete = st.Context(env={}).ancestry()
+        self.assertIsInstance(complete, bool)
+        if chain is None:
+            self.assertFalse(complete)
+            return
+        self.assertIsInstance(chain, list)                                 # empty when run as PID 1 or the parent is unreadable
+        self.assertLessEqual(len(chain), 64)
+        if chain:
+            self.assertEqual(chain[0].pid, os.getppid())                  # it starts at the caller's parent
+        self.assertNotIn(os.getpid(), [p.pid for p in chain])
+        for item in chain:
+            self.assertIsInstance(item, Proc)
+            self.assertIsInstance(item.pid, int)
+            self.assertIsInstance(item.name, str)
+            self.assertIsInstance(item.path, str)
+            self.assertIsInstance(item.args, list)
+            self.assertTrue(all(isinstance(arg, str) for arg in item.args))
 
 
 class BrokenInstallTests(unittest.TestCase):
@@ -970,7 +1786,9 @@ class BrokenInstallTests(unittest.TestCase):
     BREAKS = {'adapter list missing': ('session_title_hosts.py', None),
               'adapter list broken': ('session_title_hosts.py', 'def broken(:\n'),
               'adapter missing': ('session_title_host_codex.py', None),
-              'adapter broken': ('session_title_host_antigravity.py', 'raise RuntimeError("broken")\n')}
+              'adapter broken': ('session_title_host_antigravity.py', 'raise RuntimeError("broken")\n'),
+              'ancestry module missing': ('session_title_ancestry.py', None),
+              'ancestry module broken': ('session_title_ancestry.py', 'raise RuntimeError("broken")\n')}
 
     @contextlib.contextmanager
     def broken(self, name, text):
@@ -1016,6 +1834,17 @@ class StaticTests(unittest.TestCase):
         card = flat(CARD.read_text())
         self.assertIn('If no tool by that name is available to you, skip it.', card)
         self.assertIn('leave the title alone, and do not ask again in this conversation unless the user asks.', card)
+
+    def test_the_card_tells_the_user_about_a_subagents_or_childs_skip_and_otherwise_skips_quietly(self):
+        # Spec case 15 (3.24): a skip is quiet, unless its reason says it is a subagent's or child's run while the
+        # reader is a Director in its own conversation.
+        card = flat(CARD.read_text())
+        self.assertIn('- `applied` or `off`: nothing more.', card)
+        self.assertIn('- `skipped`: nothing more, unless its `reason` says this is a subagent\'s or child\'s run while you are '
+                      'a Director in your own conversation; then tell the user in one plain line, quoting the reason.', card)
+        self.assertNotIn('`applied`, `skipped` or `off`', card)
+        self.assertIn('Apart from that `skipped` case, when nothing works, skip quietly;', card)
+        self.assertEqual(card.count('skip quietly'), 1)
 
     def test_the_card_fits_its_budget_and_ends_with_its_end_line(self):
         raw = CARD.read_text()

@@ -3,11 +3,13 @@
 Both run a local language server whose address and CSRF token the host gives
 the agent's shell. The conversation service reads and writes the title
 (annotations.title); the write sets that field alone. The host records no author
-for a title, so the core's ledger decides who owns it.
+for a title, so the core's ledger decides who owns it. A subagent's conversation
+(metadata names a parent, or a root other than itself) is left alone.
 """
 import re
 import urllib.parse
 
+from session_title_ancestry import basename, nearest
 from session_title_hosts import HostError
 
 SERVICE = "/product.v1.ConversationService/"
@@ -38,6 +40,24 @@ def _base(env):
     return url.rstrip("/")
 
 
+def _is_server(proc):
+    """The host's process that runs agent shells: the desktop app's language_server (named or run as
+    antigravity; a language_server without that is some other product's), or the agy CLI, which has
+    the server built in."""
+    names = (proc.name, basename(proc))
+    if any(n.startswith("language_server") for n in names):
+        return "antigravity" in " ".join([proc.path, *proc.args]).lower()
+    return "agy" in names
+
+
+def _subagent(metadata, sid):
+    """True when the conversation's metadata names a parent, or a root that is not this conversation."""
+    if not isinstance(metadata, dict):
+        return False
+    parent, root = metadata.get("parentConversationId"), metadata.get("rootConversationId")
+    return (isinstance(parent, str) and bool(parent)) or (isinstance(root, str) and bool(root) and root != sid)
+
+
 def _failure(message):
     """A reason for a failed read: not found, refused, or not reached."""
     if message.startswith("HTTP 404"):
@@ -50,9 +70,13 @@ def _failure(message):
 
 class Antigravity:
     name = "antigravity"
+    embeds = ()
 
     def detect(self, env):
         return env.get("ANTIGRAVITY_AGENT") == "1" or bool(env.get("ANTIGRAVITY_LS_ADDRESS"))
+
+    def runs(self, chain):
+        return nearest(chain, _is_server)
 
     def session_id(self, env):
         value = env.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
@@ -72,6 +96,8 @@ class Antigravity:
             return {"title": None, "set_by": "unknown", "note": "the current title could not be read (no local service address or token)"}
         except HostError as error:
             return {"skip": _failure(str(error))}
+        if _subagent(reply.get("metadata") if isinstance(reply, dict) else None, sid):
+            return {"skip": "a subagent's conversation (only a Director's own conversation shows its state)"}
         annotations = reply.get("annotations") if isinstance(reply, dict) else None
         title = annotations.get("title") if isinstance(annotations, dict) else None
         return {"title": title if isinstance(title, str) else "", "set_by": "unknown"}

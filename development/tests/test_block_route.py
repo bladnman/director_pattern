@@ -1069,8 +1069,8 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.23)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.23')
+        self.assertIn("The manifest's `starter_revision` (now 3.24)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.24')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1304,7 +1304,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.23')
+        self.assertEqual(receipt['starter_revision'], '3.24')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -2639,7 +2639,8 @@ def migrations_gaps(raw):
     heading = '## From 3.17 or earlier: move local edits out, then replace'
     if heading not in text:
         return gaps + [heading]
-    # The entry is its own section only; entries for later revisions may follow it, in revision order (3.23 added one).
+    # The entry is its own section only; entries for later revisions may follow it, in revision order (3.23 and 3.24
+    # each added one).
     section = raw[raw.index(heading):]
     end = section.find('\n## ')
     entry, after = flat(section if end < 0 else section[:end]), ('' if end < 0 else section[end:])

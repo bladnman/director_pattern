@@ -8,6 +8,7 @@ threads and non-interactive runs are left alone.
 """
 import shutil
 
+from session_title_ancestry import is_codex, nearest
 from session_title_hosts import HostError
 
 TIMEOUT = 5
@@ -24,9 +25,14 @@ def _binary(env):
 
 class Codex:
     name = "codex"
+    embeds = ()
 
     def detect(self, env):
         return bool(env.get("CODEX_THREAD_ID", "").strip())
+
+    def runs(self, chain):
+        # The nearest codex process: the desktop app's app-server, the TUI or `codex exec`.
+        return nearest(chain, is_codex)
 
     def session_id(self, env):
         return env.get("CODEX_THREAD_ID", "").strip() or None

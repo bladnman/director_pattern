@@ -5,10 +5,17 @@
     python3 .director/session_title.py probe
 
 `set` prints one JSON object: result (applied, use_host_tool, skipped, unsupported
-or off), title, host, tool and reason. `use_host_tool` carries the exact tool name
+or off), title, host, tool, reason and passed_over (hosts whose markers were present
+but which do not run this conversation). `use_host_tool` carries the exact tool name
 and arguments for the Director to call. `probe` prints what this host offers. Both
 always exit 0 (argument errors aside), call no model and reach no network beyond
 the host's own local service.
+
+Host markers in the environment are inherited by child processes, so a detected
+host counts only when its own process is among this helper's ancestors; the nearest
+such host wins. Where the process chain cannot be read, the first detected host is
+used only when the other markers are ones it carries with its own; otherwise the
+answer is unsupported, as it is when no detected host runs this process.
 
 Formats, with the animal fixed per conversation: active `🐺 RECENT VIDEO`, waiting
 `🐺❓ RECENT VIDEO`, done `🐺 Recent Video`. A title the user wrote keeps their exact
@@ -43,6 +50,10 @@ try:
     import session_title_hosts  # noqa: E402
 except Exception:  # noqa: BLE001 - a missing or broken adapter list still answers in JSON
     session_title_hosts = None
+try:
+    import session_title_ancestry  # noqa: E402
+except Exception:  # noqa: BLE001 - never a crash here; the adapters import it too, so their loading then
+    session_title_ancestry = None  # fails and the helper answers unsupported
 # A host call failed; the message never carries a secret.
 HostError = getattr(session_title_hosts, "HostError", None) or type("HostError", (Exception,), {})
 
@@ -171,12 +182,20 @@ class StdioSession:
                 self.process.wait(timeout=1)
 
 
+def read_ancestry():
+    """(chain, complete): this process's parents, nearest first; (None, False) when unreadable."""
+    if session_title_ancestry is None:
+        return None, False
+    return session_title_ancestry.read()
+
+
 class Context:
-    def __init__(self, env=None, home=None, http=None, stdio=None):
+    def __init__(self, env=None, home=None, http=None, stdio=None, ancestry=None):
         self.env = dict(os.environ if env is None else env)
         self.home = Path(home) if home else Path(self.env.get("HOME") or Path.home())
         self.http_post = http or http_post
         self.open_stdio = stdio or StdioSession
+        self.ancestry = ancestry or read_ancestry
         self.cache = {}
 
 
@@ -355,8 +374,56 @@ def decide(reading, entry, given):
     return words, "user", "kept the title as the user's words" + ("; --title not used" if given else "")
 
 
+INHERITED = "the host markers here were inherited from another program; no known host runs this process"
+AMBIGUOUS = "markers of several hosts are present and the helper cannot tell which one runs this conversation"
+
+
+def chain_of(ctx):
+    """(chain, complete) from ctx.ancestry(), read once per run; anything malformed counts as unreadable."""
+    if "ancestry" not in ctx.cache:
+        value = safe(ctx.ancestry)
+        chain, complete = value if isinstance(value, tuple) and len(value) == 2 else (None, False)
+        if not isinstance(chain, list):
+            chain, complete = None, False
+        ctx.cache["ancestry"] = (chain, complete is True)
+    return ctx.cache["ancestry"]
+
+
+def runs_at(adapter, chain):
+    """The chain index at which this adapter's host runs the helper, or None (also for an adapter without runs)."""
+    runs = getattr(adapter, "runs", None)
+    index = safe(runs, chain) if callable(runs) else None
+    return index if type(index) is int and 0 <= index < len(chain) else None
+
+
+def choose(adapters, env, ctx):
+    """(adapter or None, passed_over names, outcome) for this process.
+
+    outcome: "chosen" (an adapter is returned), "none" (no host's markers are present), "inherited" (the
+    whole chain was read and no detected host runs this process) or "ambiguous" (the chain could not be
+    read, or not to its top, and markers of several hosts are present that the first does not embed).
+    """
+    detected = [a for a in adapters if safe(a.detect, env)]
+    if not detected:
+        return None, [], "none"
+    chain, complete = chain_of(ctx)
+    if chain is not None:
+        found = [(index, order, a) for order, a in enumerate(detected) if (index := runs_at(a, chain)) is not None]
+        if found:
+            winner = min(found, key=lambda item: item[:2])[2]     # nearest process; ADAPTERS order at a tie
+            return winner, [a.name for a in detected if a is not winner], "chosen"
+        if complete:
+            return None, [a.name for a in detected], "inherited"
+    # The chain cannot be read (or stops short of a host): environment order, only where the markers fit together.
+    first, others = detected[0], [a.name for a in detected[1:]]
+    embeds = getattr(first, "embeds", ()) or ()
+    if all(name in embeds for name in others):
+        return first, others, "chosen"
+    return None, [a.name for a in detected], "ambiguous"
+
+
 def run_set(state, title, root, ctx):
-    out = {"result": "skipped", "title": None, "host": None, "tool": None, "reason": None}
+    out = {"result": "skipped", "title": None, "host": None, "tool": None, "reason": None, "passed_over": []}
     enabled, problem = read_config(root)
     if enabled is False:
         return {**out, "result": "off", "reason": 'conversation titles are off for this project (config.json "session_title")'}
@@ -365,7 +432,14 @@ def run_set(state, title, root, ctx):
     adapters, problem = load_adapters()
     if problem:
         return {**out, "result": "unsupported", "reason": problem}
-    adapter = next((a for a in adapters if safe(a.detect, ctx.env)), None)
+    adapter, passed_over, outcome = choose(adapters, ctx.env, ctx)
+    out["passed_over"] = passed_over
+    if outcome == "inherited":
+        return {**out, "result": "unsupported", "reason": INHERITED}
+    # unsupported leaves the rename to the Director's own harness, which names the Director's conversation
+    # directly rather than through markers a process inherited.
+    if outcome == "ambiguous":
+        return {**out, "result": "unsupported", "reason": AMBIGUOUS}
     if adapter is None:
         return {**out, "result": "unsupported", "reason": "no known host; use your own rename ability if you have one"}
     out["host"] = adapter.name
@@ -426,7 +500,8 @@ def run_set(state, title, root, ctx):
 def run_probe(root, ctx):
     enabled, problem = read_config(root)
     adapters, load_problem = load_adapters()
-    adapter = next((a for a in adapters if safe(a.detect, ctx.env)), None)
+    adapter, passed_over, _ = choose(adapters, ctx.env, ctx)
+    chain, complete = chain_of(ctx)
     sid = safe(adapter.session_id, ctx.env) if adapter else None
     facts = safe(adapter.probe, ctx, sid) if adapter else None
     return {"host": adapter.name if adapter else None,
@@ -434,6 +509,9 @@ def run_probe(root, ctx):
             "config": "on" if enabled else ("off" if enabled is False else f"unknown: {problem}"),
             "ledger": str(root / LEDGER_DIR / LEDGER_FILE),
             "adapters": [a.name for a in adapters],
+            "ancestry": "unreadable" if chain is None else ("read" if complete else "partial"),
+            "detected": [a.name for a in adapters if safe(a.detect, ctx.env)],
+            "passed_over": passed_over,
             "facts": facts if not load_problem else load_problem}
 
 
@@ -473,7 +551,7 @@ def main(argv=None):
         result = run_set(args.state, args.title, root, ctx) if args.command == "set" else run_probe(root, ctx)
     except BaseException as error:  # noqa: BLE001 - always one JSON object and exit 0
         result = {"result": "skipped", "title": None, "host": None, "tool": None,
-                  "reason": f"internal error ({type(error).__name__}); left the title alone"}
+                  "reason": f"internal error ({type(error).__name__}); left the title alone", "passed_over": []}
     emit(result)
     return 0
 

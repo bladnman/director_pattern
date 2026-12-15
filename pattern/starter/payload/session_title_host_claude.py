@@ -1,12 +1,16 @@
 """Claude Code hosts: the desktop app's Code tab, then the terminal CLI.
 
 Desktop: the app keeps the title and who set it in its own session record, read
-here and never written; a title change is a call to the app's own tool. CLI: a
-sidecar records who set a custom title; no route lets a helper rename it.
+here and never written; a title change is a call to the app's own tool. A `claude`
+run started from a desktop conversation's shell keeps that conversation's desktop
+markers but has its own session id, so it is left alone. CLI: a sidecar records who
+set a custom title; no route lets a helper rename it.
 """
 import json
 from pathlib import Path
 import re
+
+from session_title_ancestry import engine_under, is_claude_desktop_launcher, is_claude_engine, nearest
 
 SAFE_ID = re.compile(r"[A-Za-z0-9_.-]{1,200}")
 MAX_RECORD = 32_000_000
@@ -31,10 +35,16 @@ def _json_file(path, limit):
 class Desktop:
     name = "claude-desktop"
     records_author = True
+    embeds = ("claude-cli",)
 
     def detect(self, env):
         return (env.get("CLAUDE_CODE_HOST_SESSION_ID", "").startswith("local_")
                 or env.get("CLAUDE_CODE_ENTRYPOINT") == "claude-desktop")
+
+    def runs(self, chain):
+        # The nearest Claude engine, started by the desktop app itself. A nearest engine whose parent is a
+        # shell is a `claude` run started from a conversation's shell, not the desktop conversation.
+        return engine_under(chain, is_claude_engine, is_claude_desktop_launcher)
 
     def session_id(self, env):
         return _id(env.get("CLAUDE_CODE_HOST_SESSION_ID"))
@@ -54,6 +64,10 @@ class Desktop:
             record = None
         if record is None or not isinstance(record.get("title", ""), str):
             return {"title": None, "set_by": "unknown", "note": "the current title could not be read (no readable session record)"}
+        own, here = record.get("cliSessionId"), ctx.env.get("CLAUDE_CODE_SESSION_ID", "").strip()
+        if isinstance(own, str) and own and here and own != here:
+            return {"skip": "a child run started from a desktop conversation's shell "
+                            "(only that conversation's own Director shows its state)"}
         source = record.get("titleSource")
         return {"title": record.get("title") or "",
                 "set_by": DESKTOP_SET_BY.get(source, "unknown") if isinstance(source, str) else "unknown"}
@@ -65,7 +79,7 @@ class Desktop:
     def probe(self, ctx, sid):
         path = self.record_path(ctx, sid) if sid else None
         reading = self.read(ctx, sid) if path else {"title": None}
-        return {"surface": "desktop", "title_readable": reading["title"] is not None,
+        return {"surface": "desktop", "title_readable": reading.get("title") is not None,
                 "set_by_recorded": reading.get("set_by", "unknown") != "unknown",
                 "write": "use_host_tool " + DESKTOP_TOOL}
 
@@ -73,9 +87,14 @@ class Desktop:
 class Cli:
     name = "claude-cli"
     records_author = True
+    embeds = ()
 
     def detect(self, env):
         return env.get("CLAUDECODE") == "1"
+
+    def runs(self, chain):
+        # The nearest Claude engine, whoever started it.
+        return nearest(chain, is_claude_engine)
 
     def session_id(self, env):
         return _id(env.get("CLAUDE_CODE_SESSION_ID"))
