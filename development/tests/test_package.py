@@ -289,17 +289,20 @@ class PackageBoundaryTests(unittest.TestCase):
         updates, learning, api, operations = map(read, ("UPDATES.md", "LEARNING.md", "API.md", "OPERATIONS.md"))
         self.assertNotIn("answer greeting-only requests without network", updates)
         self.assertNotIn("next active project-work step", updates)
-        self.assertIn("runs a tiny metadata check on the first turn of an active session when due or unknown (including greetings and discussion) and once 24 hours pass in a long session", updates)
-        self.assertIn("run `update_check.py` once before replying—including on a greeting or discussion—either directly or through a supported background route, so the first reply of the day can include any update notice right away.", updates)
+        # Revision 3.25: the check runs at session events (first reply, after a break, on request), not on a clock.
+        self.assertIn("The Project Director runs a tiny metadata check at its first reply of a session and after each break (a compaction or session resume), including on greetings and discussion, and whenever the user asks to check for updates.", updates)
+        self.assertIn("run `update_check.py` once before replying—including on a greeting or discussion—either directly or through a supported background route, so that reply can include any update notice.", updates)
         self.assertIn("If it cannot run yet, retain the due check in context and run it at the next opportunity; do not invent execution.", updates)
         self.assertIn("Run the command on the project section's `Update check` line. When the section has none, run the default below; it defaults `--root` to its own `.director` directory and `--receipt` to `.director/install.json` (pass `--receipt` from `Check command` if that line names another record, and pass `--root` when invoking from another path).", updates)
         self.assertIn("https://director.metal-sole.com/version.json", updates)
         self.assertIn("https://github.com/bladnman/director_pattern/info/refs?service=git-upload-pack", updates)
         self.assertIn("zero `api.github.com` calls", updates)
-        self.assertIn("at most once per rolling 24 hours", updates)
+        self.assertIn("it gates nothing, and every check reads the metadata", updates)
+        self.assertNotIn("at most once per rolling 24 hours", updates)
         self.assertIn("python3 .director/update_check.py check", updates)
         self.assertIn("python3 .director/update_check.py set-policy automatic", updates)
-        self.assertIn("subject to its existing daily window", updates)
+        self.assertIn("discovery then runs at the next session or break as usual", updates)
+        self.assertNotIn("daily window", updates)
         self.assertIn("Do not reinstall, reset the cache or promote acceptance", updates)
         self.assertIn("Never select it as knowledge, even when a decision accepted it; a new acceptance requires a supported kind", learning)
         self.assertIn("Do not infer a kind from wording or edit the note", learning)
@@ -403,7 +406,7 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_starter_manifest_records_revision_and_format_number(self):
         # Static manifest check only; the installer's receipt is checked in test_flat_starter.
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["starter_revision"], "3.24")
+        self.assertEqual(manifest["starter_revision"], "3.25")
         self.assertEqual(manifest["starter_version"], 3)
 
     # Revision 3.18: pattern/starter/hashes.json lists the published bytes an update classifies by. It is generated

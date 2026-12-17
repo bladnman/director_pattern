@@ -1,4 +1,4 @@
-"""Daily discovery fixtures: no actual updater or real project state is executed."""
+"""Update discovery fixtures: no actual updater or real project state is executed, and no live network is read."""
 import concurrent.futures
 import email.message
 import hashlib
@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -53,7 +54,7 @@ def manifest_payload(revision="3.13", fmt="director-flat-starter"):
     return {"format": fmt, "starter_version": 3, "starter_revision": revision}
 
 
-class DailyCheckTests(unittest.TestCase):
+class UpdateCheckTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -113,23 +114,23 @@ class DailyCheckTests(unittest.TestCase):
         self.assertEqual(result["upstream_revision"], "3.13")
         self.assertEqual(result["source_sha"], OLD)
         self.assertEqual(result["upstream_sha"], NEW)
-        self.assertEqual(result["next_check_at"], 100_000 + CHECK.DAY)
+        self.assertNotIn("next_check_at", result)
         self.assertEqual(result["message"],
                          'Director Pattern 3.13 is available (you have 3.12). Say "update director pattern" to update.')
 
-    def test_absent_policy_defaults_to_notify_exact_message_and_daily_window(self):
+    def test_absent_policy_defaults_to_notify_exact_message_on_every_check(self):
         result = self.run_check()
         self.assertEqual(result["action"], "notify")
         self.assertEqual(result["message"], CHECK.format_notice("3.12", "3.13"))
         self.assertEqual(result["upstream_sha"], NEW)
         self.assertEqual(len(self.calls), 1)
-        for now in (100_001, 100_000 + CHECK.DAY - 1, 90_000):
-            throttled = self.run_check(now)
-            self.assertEqual(throttled["status"], "throttled")
-            self.assertEqual(throttled["next_check_at"], 100_000 + CHECK.DAY)
-        self.assertEqual(len(self.calls), 1)
-        self.assertEqual(self.run_check(100_000 + CHECK.DAY)["action"], "notify")
-        self.assertEqual(len(self.calls), 2)
+        # Revision 3.25: no window. A second later, a day less a second later, or with the clock set back, the check
+        # reads again and gives the same notice (known-bad 3.24: `throttled` with a next_check_at).
+        for count, now in enumerate((100_001, 100_000 + 24 * 60 * 60 - 1, 90_000), 2):
+            again = self.run_check(now)
+            self.assertEqual(again["action"], "notify")
+            self.assertNotIn("next_check_at", again)
+            self.assertEqual(len(self.calls), count)
         self.assertFalse((self.root / "update-policy.json").exists())
 
     def test_github_fallback_handles_primary_failures_and_pkt_line_variants(self):
@@ -373,15 +374,16 @@ class DailyCheckTests(unittest.TestCase):
                 cache_path = self.root / ".update-check.json"
                 cache_path.write_text(json.dumps({"schema_version": 1, "last_attempt": 100_000, "baseline": baseline}))
                 self.calls.clear()
-                self.assertEqual(self.run_check(now=100_010)["status"], "throttled")
-                self.assertEqual(self.calls, [])
-                result = self.run_check(now=100_000 + CHECK.DAY)
+                result = self.run_check(now=100_010)
+                self.assertEqual(self.calls, [CHECK.VERSION_URL])
                 self.assertEqual(result["status"], "available")
                 self.assertEqual(result["action"], "notify")
+                self.assertNotIn("cache_error", result)
                 saved = json.loads(cache_path.read_text())
                 self.assertEqual(saved["baseline"], {"source_sha": OLD})
+                self.assertEqual(saved["last_attempt"], 100_010)
 
-    def test_failure_and_interrupted_attempt_throttle_and_do_not_advance_receipt(self):
+    def test_failure_and_interrupted_attempt_do_not_suppress_the_next_check_or_advance_receipt(self):
         original = self.receipt.read_bytes()
 
         def offline(url):
@@ -389,59 +391,83 @@ class DailyCheckTests(unittest.TestCase):
             raise OSError("fixture offline")
 
         self.assertEqual(self.run_check(fetch=offline)["status"], "error")
-        self.assertEqual(self.run_check()["status"], "throttled")
-        self.assertEqual(self.calls, [CHECK.VERSION_URL, CHECK.GIT_REFS_URL])
+        # Revision 3.25: the next check, a second later, reads again (known-bad 3.24: `throttled` for 24 hours).
+        self.assertEqual(self.run_check(100_001)["action"], "notify")
+        self.assertEqual(self.calls, [CHECK.VERSION_URL, CHECK.GIT_REFS_URL, CHECK.VERSION_URL])
         self.assertEqual(original, self.receipt.read_bytes())
         cache = json.loads((self.root / ".update-check.json").read_text())
-        cache["result"] = "checking"  # Process disappeared after reserving the attempt.
+        cache["result"] = "checking"  # A 3.24 process disappeared after reserving its attempt.
         (self.root / ".update-check.json").write_text(json.dumps(cache))
-        self.assertEqual(self.run_check()["status"], "throttled")
-        self.assertEqual(self.run_check(100_000 + CHECK.DAY)["action"], "notify")
+        self.assertEqual(self.run_check(100_002)["action"], "notify")
+        self.assertEqual(len(self.calls), 4)
+        self.assertEqual(json.loads((self.root / ".update-check.json").read_text())["result"]["status"], "available")
+        self.assertEqual(original, self.receipt.read_bytes())
 
-    def test_automatic_off_notify_persist_and_same_day_policy_change_does_not_retry(self):
+    def test_automatic_off_notify_persist_and_a_policy_change_applies_at_the_next_check(self):
         self.run_check()
+        calls = len(self.calls)
         CHECK.set_policy(self.root, "automatic", "sources/UR-fixture: always update director pattern", now=100_001)
+        self.assertEqual(len(self.calls), calls)  # saving a preference makes no read
         self.assertEqual(CHECK.policy(self.root)["mode"], "automatic")
-        self.assertEqual(self.run_check(100_002)["status"], "throttled")
-        auto = self.run_check(100_000 + CHECK.DAY)
+        # Revision 3.25: the next check, a second later, applies it (known-bad 3.24: `throttled` until the window ends).
+        auto = self.run_check(100_002)
         self.assertEqual(auto["action"], "request_safe_update")
         self.assertEqual(auto["upstream_sha"], NEW)
         self.assertNotIn("message", auto)
+        self.assertEqual(len(self.calls), calls + 1)
         CHECK.set_policy(self.root, "off", "sources/UR-fixture: stop update checks")
         calls = len(self.calls)
-        self.assertEqual(self.run_check(100_000 + CHECK.DAY * 2)["status"], "off")
+        self.assertEqual(self.run_check(100_003)["status"], "off")
         self.assertEqual(len(self.calls), calls)
         CHECK.set_policy(self.root, "notify", "sources/UR-fixture: notify me")
-        self.assertEqual(self.run_check(100_000 + CHECK.DAY * 2)["action"], "notify")
-        # A fresh process reads the same policy, independent of helper module memory.
-        cache_path = self.root / ".update-check.json"
-        cache = json.loads(cache_path.read_text())
-        cache["last_attempt"] = time.time()
-        cache_path.write_text(json.dumps(cache))
+        self.assertEqual(self.run_check(100_004)["action"], "notify")
+        # A fresh process reads the same policy, independent of helper module memory. Off keeps it off the network.
+        CHECK.set_policy(self.root, "off", "sources/UR-fixture: stop update checks")
         output = subprocess.run(
-            [sys.executable, str(CHECK.__file__), "--root", str(self.root), "check", "--receipt", ".director/receipts/current.json"],
+            [sys.executable, "-B", str(CHECK.__file__), "--root", str(self.root), "check", "--receipt", ".director/receipts/current.json"],
             capture_output=True, text=True, check=True,
         )
-        self.assertEqual(json.loads(output.stdout)["status"], "throttled")
+        self.assertEqual(json.loads(output.stdout), {"status": "off", "action": "none"})
 
-    def test_corrupt_or_unknown_cache_fails_closed_without_network_or_repair(self):
+    def test_unreadable_or_unknown_cache_never_blocks_the_check_and_keeps_its_bytes(self):
+        # Revision 3.25: the cache gates nothing, so one the helper cannot read or does not understand does not stop
+        # the check. It is never written or reset, and the result names it in `cache_error`. Known-bad (3.24): `error`
+        # with no read.
+        path = self.root / ".update-check.json"
         bad_caches = (
             "{bad",
+            "",
             '{"schema_version":2}',
-            '{"schema_version":1,"last_attempt":"yesterday"}',
-            '{"schema_version":1,"last_attempt":NaN}',
+            '{"last_attempt":1}',
+            "[]",
+            '"cache"',
             json.dumps({"schema_version": 1, "last_attempt": 1, "baseline": {"source_sha": OLD, "pattern_tree_sha": "corrupt"}}),
             '{"schema_version":1,"baseline":false}',
+            json.dumps({"schema_version": 1, "baseline": {"source_sha": "not-a-sha"}}),
+            json.dumps({"schema_version": 1, "pad": "x" * 2_000_001}),
         )
         for content in bad_caches:
-            with self.subTest(content=content):
-                path = self.root / ".update-check.json"
+            with self.subTest(content=content[:60]):
                 path.write_text(content)
-                self.assertEqual(self.run_check()["status"], "error")
+                self.calls.clear()
+                result = self.run_check()
+                self.assertEqual((result["status"], result["action"]), ("available", "notify"))
+                self.assertEqual(self.calls, [CHECK.VERSION_URL])
+                self.assertIn(".update-check.json", result["cache_error"])
                 self.assertEqual(path.read_text(), content)
-                self.assertEqual(self.calls, [])
+        # A symlinked cache is not followed, read or replaced.
+        path.unlink()
+        outside = Path(self.tmp.name) / "outside-cache.json"
+        outside.write_text("private fixture")
+        path.symlink_to(outside)
+        self.calls.clear()
+        result = self.run_check()
+        self.assertEqual((result["status"], self.calls), ("available", [CHECK.VERSION_URL]))
+        self.assertIn("cache_error", result)
+        self.assertTrue(path.is_symlink())
+        self.assertEqual(outside.read_text(), "private fixture")
 
-    def test_corrupt_policy_and_missing_authorization_fail_closed_and_throttle(self):
+    def test_corrupt_policy_and_missing_authorization_fail_closed_without_network_each_time(self):
         for value in ({"schema_version": 2, "mode": "automatic"}, {"schema_version": 1, "mode": "automatic"}):
             with self.subTest(value=value):
                 path = self.root / "update-policy.json"
@@ -449,14 +475,17 @@ class DailyCheckTests(unittest.TestCase):
                 cache = self.root / ".update-check.json"
                 cache.unlink(missing_ok=True)
                 before = path.read_bytes()
-                self.assertEqual(self.run_check()["status"], "error")
-                self.assertEqual(self.run_check()["status"], "throttled")
+                for now in (100_000, 100_001):
+                    result = self.run_check(now)
+                    self.assertEqual(result["status"], "error")
+                    self.assertNotIn("next_check_at", result)
+                self.assertEqual(json.loads(cache.read_text())["result"]["status"], "error")
                 self.assertEqual(path.read_bytes(), before)
                 self.assertEqual(self.calls, [])
                 with self.assertRaises(CHECK.CheckError):
                     CHECK.set_policy(self.root, "notify", "fixture instruction")
 
-    def test_concurrent_checks_make_one_attempt_and_notification(self):
+    def test_overlapping_checks_get_busy_without_a_read_and_a_later_check_reads_again(self):
         entered, release = threading.Event(), threading.Event()
 
         def slow(url):
@@ -474,15 +503,19 @@ class DailyCheckTests(unittest.TestCase):
             release.set()
             self.assertEqual(first.result(timeout=3)["action"], "notify")
         self.assertEqual(self.calls, [CHECK.VERSION_URL])
-        self.assertEqual(self.run_check()["status"], "throttled")
+        # Revision 3.25: once the first has finished, another chat's check reads the metadata itself.
+        self.assertEqual(self.run_check(100_001)["action"], "notify")
+        self.assertEqual(self.calls, [CHECK.VERSION_URL] * 2)
 
     def test_only_explicit_receipt_is_used_and_legacy_missing_source_needs_review(self):
         (self.root / "receipts/newer.json").write_text('{"source":{"sha":"wrong"}}')
         self.assertEqual(self.run_check()["source_sha"], OLD)
         (self.root / ".update-check.json").unlink()
         self.receipt.write_text('{"source_sha":"' + OLD + '"}')
+        calls = len(self.calls)
         self.assertEqual(self.run_check()["status"], "error")
-        self.assertEqual(self.run_check()["status"], "throttled")
+        self.assertEqual(self.run_check(100_001)["status"], "error")
+        self.assertEqual(len(self.calls), calls)
 
         # Outside-.director or symlinked receipts are refused before network.
         outside = Path(self.tmp.name) / "outside-receipt.json"
@@ -504,7 +537,7 @@ class DailyCheckTests(unittest.TestCase):
         self.receipt.write_text(json.dumps(value))
         self.assertEqual(CHECK.installed_source(self.root, ".director/receipts/current.json"), (NEW, CHANGED))
         self.calls.clear()
-        self.assertEqual(self.run_check(100_000 + CHECK.DAY)["status"], "current")
+        self.assertEqual(self.run_check(100_001)["status"], "current")
         self.assertEqual(self.calls, [CHECK.VERSION_URL])
 
     def test_candidate_keeps_published_base_no_fake_promotion_and_all_project_state_is_untouched(self):
@@ -546,11 +579,14 @@ class DailyCheckTests(unittest.TestCase):
             ))
             self.assertEqual(result["status"], "error")
 
+        # Revision 3.25: a symlinked cache is reported and left alone, and does not stop the check.
         (self.root / ".update-check.json").unlink()
         outside = Path(self.tmp.name) / "outside.json"
         outside.write_text("private fixture")
         (self.root / ".update-check.json").symlink_to(outside)
-        self.assertEqual(self.run_check()["status"], "error")
+        result = self.run_check()
+        self.assertEqual(result["status"], "available")
+        self.assertIn("Refusing symlink", result["cache_error"])
         self.assertEqual(outside.read_text(), "private fixture")
 
     def test_http_get_enforces_https_only_no_redirect_timeout_and_max_bytes(self):
@@ -615,17 +651,19 @@ class DailyCheckTests(unittest.TestCase):
         installed_script = self.root / "update_check.py"
         installed_script.write_bytes((ROOT / "pattern/starter/payload/update_check.py").read_bytes())
 
-        # Subprocess with no --root and no --receipt uses self.root's cache.
+        # Subprocess with no --root and no --receipt uses self.root's policy (off here, so no live network read).
         cache_path = self.root / ".update-check.json"
         cache_path.write_text(json.dumps({"schema_version": 1, "last_attempt": time.time(), "baseline": {"source_sha": OLD}}))
-        throttled = subprocess.run(
+        CHECK.set_policy(self.root, "off", "fixture instruction")
+        off = subprocess.run(
             [sys.executable, "-B", str(installed_script), "check"],
             cwd=self.root.parent,
             capture_output=True,
             text=True,
             check=True,
         )
-        self.assertEqual(json.loads(throttled.stdout)["status"], "throttled")
+        self.assertEqual(json.loads(off.stdout)["status"], "off")
+        (self.root / "update-policy.json").unlink()
 
         # Subprocess with no cache and missing install.json fails closed naming .director/install.json.
         cache_path.unlink()
@@ -742,6 +780,177 @@ class DailyCheckTests(unittest.TestCase):
                          ("available", "3.12", "3.13"))
         (self.root / "receipts/RECEIPT_setup.json").write_text(json.dumps(dict(setup, source=source)))
         self.assertIsNone(CHECK.installed_revision(self.root, relative))
+
+
+    # --- Revision 3.25 (December 17, 2026): no 24-hour throttle; the cache is a diagnostic record -------------------
+    # Regression oracle from the R11 December 17 entry. Each known-bad case is what the 3.24 helper did.
+
+    def offline(self, url):
+        self.calls.append(url)
+        raise OSError("fixture offline")
+
+    def cache(self):
+        return json.loads((self.root / ".update-check.json").read_text())
+
+    def test_back_to_back_checks_each_read_the_metadata_and_none_is_throttled(self):
+        # Known-bad (3.24): the second call returned `throttled` with no read.
+        for fetch_value, status in ((version_payload(), "available"), (version_payload(sha_value=OLD, revision="3.12"), "current")):
+            with self.subTest(status=status):
+                self.calls.clear()
+
+                def fetch(url, _value=fetch_value):
+                    self.calls.append(url)
+                    if url == CHECK.VERSION_URL:
+                        return _value
+                    raise AssertionError(f"Unexpected URL: {url}")
+
+                results = [self.run_check(now=now, fetch=fetch) for now in (100_000, 100_000, 100_001)]
+                self.assertEqual(self.calls, [CHECK.VERSION_URL] * 3)
+                for result in results:
+                    self.assertEqual(result["status"], status)
+                    self.assertNotIn("next_check_at", result)
+                    self.assertNotIn("last_attempt", result)
+                    self.assertNotIn("cache_error", result)
+                saved = self.cache()
+                self.assertEqual((saved["last_attempt"], saved["last_success"], saved["result"]["status"]),
+                                 (100_001, 100_001, status))
+                self.assertEqual(saved["baseline"], {"source_sha": OLD})
+
+    def test_a_cache_left_by_the_3_24_helper_still_lets_the_check_read_and_is_then_updated(self):
+        # Any last_attempt (a second ago, in the future, not a number, NaN, negative) and a 3.24 reservation
+        # (`result: "checking"`, `next_check_at`) gate nothing. Known-bad (3.24): `throttled`, or `error` with no read.
+        written_by_324 = {"schema_version": 1, "last_attempt": 99_999, "result": "checking", "next_check_at": 99_999 + 86_400,
+                          "last_success": 90_000, "baseline": {"source_sha": OLD, "pattern_tree_sha": TREE}, "project_note": "kept"}
+        variants = {"reserved a second ago": written_by_324,
+                    "future": dict(written_by_324, last_attempt=10 ** 12),
+                    "not a number": dict(written_by_324, last_attempt="yesterday"),
+                    "negative": dict(written_by_324, last_attempt=-1)}
+        path = self.root / ".update-check.json"
+        for name, cache in list(variants.items()) + [("NaN", None)]:
+            with self.subTest(cache=name):
+                if cache is None:
+                    path.write_text('{"schema_version":1,"last_attempt":NaN}')
+                else:
+                    path.write_text(json.dumps(cache))
+                self.calls.clear()
+                result = self.run_check(now=100_000)
+                self.assertEqual((result["status"], result["action"]), ("available", "notify"))
+                self.assertEqual(self.calls, [CHECK.VERSION_URL])
+                self.assertNotIn("cache_error", result)
+                saved = self.cache()
+                self.assertEqual(saved["schema_version"], 1)
+                self.assertEqual((saved["last_attempt"], saved["last_success"]), (100_000, 100_000))
+                self.assertEqual(saved["result"]["status"], "available")
+                self.assertEqual(saved["result"]["upstream_revision"], "3.13")
+                self.assertEqual(saved["baseline"], {"source_sha": OLD})
+                if cache is not None:
+                    self.assertEqual(saved["project_note"], "kept")  # unknown fields are preserved
+
+    def test_off_reads_nothing_and_writes_nothing(self):
+        CHECK.set_policy(self.root, "off", "fixture instruction")
+        path = self.root / ".update-check.json"
+        # No cache: none is created.
+        self.assertEqual(self.run_check(), {"status": "off", "action": "none"})
+        self.assertFalse(path.exists())
+        # A readable cache keeps its bytes; an unreadable one too, and is named.
+        for content in (json.dumps({"schema_version": 1, "last_attempt": 1}), "{bad"):
+            with self.subTest(content=content):
+                path.write_text(content)
+                result = self.run_check(now=100_000 + 10 ** 6)
+                self.assertEqual((result["status"], result["action"]), ("off", "none"))
+                self.assertEqual(path.read_text(), content)
+                self.assertEqual("cache_error" in result, content == "{bad")
+        self.assertEqual(self.calls, [])
+
+    def test_offline_twice_in_a_row_both_read_and_neither_suppresses_the_next(self):
+        original = self.receipt.read_bytes()
+        attempt = [CHECK.VERSION_URL, CHECK.GIT_REFS_URL]
+        for count, now in enumerate((100_000, 100_001), 1):
+            result = self.run_check(now=now, fetch=self.offline)
+            self.assertEqual((result["status"], result["action"]), ("error", "none"))
+            self.assertNotIn("next_check_at", result)
+            self.assertEqual(self.calls, attempt * count)
+            saved = self.cache()
+            self.assertEqual((saved["last_attempt"], saved["result"]["status"]), (now, "error"))
+            self.assertNotIn("last_success", saved)
+        # Back online, the very next check reads and finds the revision.
+        self.assertEqual(self.run_check(now=100_002)["action"], "notify")
+        self.assertEqual(self.calls, attempt * 2 + [CHECK.VERSION_URL])
+        self.assertEqual(self.cache()["last_success"], 100_002)
+        self.assertEqual(self.receipt.read_bytes(), original)
+
+    def test_a_failed_cache_write_is_reported_and_not_fatal(self):
+        with mock.patch.object(CHECK, "atomic_json", side_effect=OSError("fixture disk full")):
+            result = self.run_check()
+        self.assertEqual((result["status"], result["action"]), ("available", "notify"))
+        self.assertEqual(self.calls, [CHECK.VERSION_URL])
+        self.assertIn("not written", result["cache_error"])
+        self.assertIn("fixture disk full", result["cache_error"])
+        self.assertFalse((self.root / ".update-check.json").exists())
+        # The next check is not affected by the failed write.
+        self.assertEqual(self.run_check(now=100_001)["action"], "notify")
+        self.assertEqual(self.cache()["last_attempt"], 100_001)
+
+    def test_helper_source_has_no_time_gate(self):
+        # Exact patterns: a `DAY =` constant, a day written out in seconds, or the retired result fields.
+        gate = re.compile(r"^\s*DAY\s*=|\b24\s*\*\s*60\s*\*\s*60\b|\b86_?400\b|\bthrottled\b|\bnext_check_at\b", re.M)
+        source = (ROOT / "pattern/starter/payload/update_check.py").read_text(encoding="utf-8")
+        self.assertIsNone(gate.search(source))
+        self.assertFalse(hasattr(CHECK, "DAY"))
+        # The detector catches the 3.24 shapes, and not an unrelated word such as DAYS or TODAY.
+        for bad in ("DAY = 24 * 60 * 60", "    DAY=86400", 'return {"status": "throttled"}', '"next_check_at": now'):
+            self.assertIsNotNone(gate.search(bad), bad)
+        for fine in ("TODAY = 1", "DAYS_OLD = 2", "x = 24 * 60"):
+            self.assertIsNone(gate.search(fine), fine)
+
+    # A nesting depth far past any interpreter's recursion limit, still under every size cap the helpers apply
+    # (64,000 bytes for the startup check's policy read, 65,536 for a metadata response).
+    DEPTH = 30_000
+
+    def nested(self):
+        return "[" * self.DEPTH + "]" * self.DEPTH
+
+    def test_a_deeply_nested_cache_does_not_stop_the_check_and_keeps_its_bytes(self):
+        path = self.root / ".update-check.json"
+        path.write_text(self.nested())
+        before = path.read_bytes()
+        result = self.run_check()
+        self.assertEqual((result["status"], result["action"]), ("available", "notify"))
+        self.assertEqual(self.calls, [CHECK.VERSION_URL])
+        self.assertIn(".update-check.json", result["cache_error"])
+        self.assertIn("nested", result["cache_error"])
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_a_deeply_nested_policy_gives_an_error_result_without_network(self):
+        path = self.root / "update-policy.json"
+        path.write_text(self.nested())
+        before = path.read_bytes()
+        result = self.run_check()
+        self.assertEqual((result["status"], result["action"]), ("error", "none"))
+        self.assertIn("nested", result["error"])
+        self.assertEqual(self.calls, [])
+        self.assertEqual(path.read_bytes(), before)
+        # The same through the CLI: a JSON error result, no traceback.
+        output = subprocess.run(
+            [sys.executable, "-B", str(CHECK.__file__), "--root", str(self.root), "check", "--receipt", ".director/receipts/current.json"],
+            capture_output=True, text=True,
+        )
+        self.assertNotIn("Traceback", output.stderr)
+        self.assertEqual(json.loads(output.stdout)["status"], "error")
+
+    def test_a_deeply_nested_primary_response_falls_back(self):
+        nested = self.nested().encode()
+        self.assertLessEqual(len(nested), CHECK.MAX_RESPONSE_BYTES)
+
+        def fetch(url):
+            if url == CHECK.VERSION_URL:
+                self.calls.append(url)
+                return nested
+            return self.fetch(url)
+
+        result = self.run_check(fetch=fetch)
+        self.assertEqual((result["status"], result["metadata_source"]), ("available", "github-raw"))
+        self.assertEqual(self.calls, [CHECK.VERSION_URL, CHECK.GIT_REFS_URL, CHECK.RAW_MANIFEST_URL.format(sha=NEW)])
 
 
 if __name__ == "__main__":

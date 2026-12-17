@@ -124,7 +124,7 @@ acceptance/unfinished commitment. A sent message never proves transfer or livene
 initiation/recovery. [OPERATIONS.md](OPERATIONS.md) specifies installation
 evidence and the check's structures; [cards/staffing.md](cards/staffing.md) covers
 role/display identity, staffing/effort/verification and role upkeep.
-[UPDATES.md](UPDATES.md) covers daily update discovery, preferences and pinned
+[UPDATES.md](UPDATES.md) covers update discovery, preferences and pinned
 updates.
 
 After a store-replacement or configuration-fence rejection, reopen the current

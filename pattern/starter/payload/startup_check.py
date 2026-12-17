@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import re
 import sys
-import time
 
 MAX_JSON = 512_000
 MAX_FILE = 1_000_000
@@ -182,24 +181,19 @@ def project_section(text, source='AGENTS.md'):
 
 
 def update_discovery(root):
-    """Local cache only: says whether the daily metadata check is due. Never blocks."""
+    """Policy only: 'off' when the project turned checks off, 'unknown' when its policy
+    cannot be read, otherwise 'due'. Reads no cache and never blocks."""
     try:
         policy = root / 'update-policy.json'
-        if policy.is_file() and not policy.is_symlink() and policy.stat().st_size <= 64_000:
-            if json.loads(policy.read_bytes()).get('mode') == 'off':
-                return 'off'
-        cache = root / '.update-check.json'
-        if not cache.exists():
+        if not policy.exists() and not policy.is_symlink():
             return 'due'
-        if cache.is_symlink() or not cache.is_file() or cache.stat().st_size > 64_000:
+        if policy.is_symlink() or not policy.is_file() or policy.stat().st_size > 64_000:
             return 'unknown'
-        last = json.loads(cache.read_bytes()).get('last_attempt')
-        if last is None:
-            return 'due'
-        if type(last) not in (int, float):
-            return 'unknown'
-        return 'due' if time.time() - last >= 24 * 60 * 60 else 'not_due'
-    except (OSError, ValueError, AttributeError):
+        mode = json.loads(policy.read_bytes()).get('mode')
+        if mode == 'off':
+            return 'off'
+        return 'due' if mode in ('notify', 'automatic') else 'unknown'
+    except (OSError, ValueError, AttributeError, RecursionError):
         return 'unknown'
 
 

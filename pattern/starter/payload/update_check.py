@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Project-local daily discovery. No payload downloads, installation, or request-store I/O."""
+"""Project-local update discovery: each check reads the published metadata once.
+
+No payload downloads, installation, or request-store I/O."""
 import argparse
 import contextlib
 import fcntl
@@ -18,7 +20,6 @@ VERSION_URL = "https://director.metal-sole.com/version.json"
 GIT_REFS_URL = "https://github.com/bladnman/director_pattern/info/refs?service=git-upload-pack"
 RAW_MANIFEST_URL = "https://raw.githubusercontent.com/bladnman/director_pattern/{sha}/pattern/starter/manifest.json"
 SOURCE = "https://github.com/bladnman/director_pattern"
-DAY = 24 * 60 * 60
 TIMEOUT = 4
 MAX_RESPONSE_BYTES = 65_536
 USER_AGENT = "Director-Pattern-update-check"
@@ -26,6 +27,7 @@ MODES = {"notify", "automatic", "off"}
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 REVISION = re.compile(r"[0-9A-Za-z._-]{1,32}\Z")
 PKT_LEN = re.compile(r"[0-9a-fA-F]{4}\Z")
+CACHE = ".update-check.json"
 
 
 class CheckError(ValueError):
@@ -67,7 +69,10 @@ def read_json(path, default=None):
         return default
     if path.stat().st_size > 2_000_000:
         raise CheckError(f"Oversized local metadata: {path.name}")
-    value = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except RecursionError:
+        raise CheckError(f"Too deeply nested: {path.name}") from None
     if not isinstance(value, dict):
         raise CheckError(f"Expected object: {path.name}")
     return value
@@ -128,7 +133,6 @@ def set_policy(root, mode, authorization, now=None):
         value = dict(existing, schema_version=1, mode=mode,
                      authorization=authorization, changed_at=time.time() if now is None else now)
         atomic_json(root / "update-policy.json", value)
-        # Deliberately do not reset last_attempt or launch a same-day retry.
         return {"status": "policy_saved", "mode": mode, "action": "none"}
 
 
@@ -167,7 +171,10 @@ def _fetch_json(getter, url):
     if isinstance(raw, dict):
         _bounded_bytes(json.dumps(raw))
         return raw
-    value = json.loads(_bounded_bytes(raw).decode("utf-8"))
+    try:
+        value = json.loads(_bounded_bytes(raw).decode("utf-8"))
+    except RecursionError:
+        raise CheckError("Too deeply nested metadata response") from None
     if not isinstance(value, dict):
         raise CheckError("Unexpected JSON metadata response")
     return value
@@ -372,8 +379,43 @@ def installed_revision(root, receipt_path=None):
     return None
 
 
+def read_cache(root):
+    """Return (cache, None) for a readable schema-1 cache, else (None, reason).
+
+    The cache is a diagnostic record of the last attempt and result; it gates nothing.
+    A cache this helper cannot read or does not understand is left untouched for review."""
+    try:
+        cache = read_json(root / CACHE, {"schema_version": 1})
+        if cache.get("schema_version") != 1:
+            raise CheckError("unsupported schema")
+        if "baseline" in cache:
+            baseline = cache["baseline"]
+            if not isinstance(baseline, dict):
+                raise CheckError("invalid baseline")
+            sha(baseline.get("source_sha"))
+            if "pattern_tree_sha" in baseline:
+                sha(baseline.get("pattern_tree_sha"))
+    except (CheckError, OSError, ValueError) as error:
+        return None, f"{CACHE} left untouched for review: {error}"
+    return cache, None
+
+
+def record(root, cache, now, result):
+    """Record the attempt in a usable cache; return a write failure's reason instead of raising."""
+    if cache is None:
+        return None
+    cache.update(last_attempt=now, result=result)
+    if result["status"] in ("available", "current"):
+        cache.update(last_success=now, baseline={"source_sha": result["source_sha"]})
+    try:
+        atomic_json(root / CACHE, cache)
+    except (CheckError, OSError, ValueError) as error:
+        return f"{CACHE} not written: {error}"
+    return None
+
+
 def check(root, receipt_path=None, *, now=None, fetch=None):
-    """Run the rolling 24-hour update discovery check and return a bounded JSON-ready dict."""
+    """Read the published metadata once and return a bounded JSON-ready dict."""
     root = Path(root).resolve(strict=True)
     now = time.time() if now is None else now
     if not isinstance(now, (int, float)) or not math.isfinite(now) or now < 0:
@@ -382,31 +424,14 @@ def check(root, receipt_path=None, *, now=None, fetch=None):
     with lock(root) as acquired:
         if not acquired:
             return {"status": "busy", "action": "none"}
-        cache_usable = False
+        cache, cache_error = read_cache(root)
         try:
-            cache = read_json(root / ".update-check.json", {"schema_version": 1})
-            if cache.get("schema_version") != 1:
-                raise CheckError("Unsupported daily cache; preserve it for review")
-            if "baseline" in cache:
-                baseline = cache["baseline"]
-                if not isinstance(baseline, dict):
-                    raise CheckError("Invalid cached baseline; preserve cache for review")
-                sha(baseline.get("source_sha"))
-                if "pattern_tree_sha" in baseline:
-                    sha(baseline.get("pattern_tree_sha"))
-            last = cache.get("last_attempt")
-            if last is not None:
-                if not isinstance(last, (int, float)) or not math.isfinite(last) or last < 0:
-                    raise CheckError("Invalid last_attempt; preserve cache for review")
-                if now - last < DAY:
-                    return {"status": "throttled", "action": "none", "last_attempt": last, "next_check_at": last + DAY}
-            cache_usable = True
             mode = policy(root)["mode"]
             if mode == "off":
-                return {"status": "off", "action": "none"}
-            # Persist before network/receipt work; interruption/failure also consumes this window.
-            cache.update(last_attempt=now, result="checking")
-            atomic_json(root / ".update-check.json", cache)
+                result = {"status": "off", "action": "none"}
+                if cache_error:
+                    result["cache_error"] = cache_error
+                return result
             previous, _ = installed_source(root, receipt_path)
             current_revision = installed_revision(root, receipt_path)
             _check_stale_receipt_pointer(root, receipt_path, previous, current_revision)
@@ -426,26 +451,18 @@ def check(root, receipt_path=None, *, now=None, fetch=None):
                 "source_sha": previous,
                 "upstream_sha": main_sha,
                 "metadata_source": metadata_source,
-                "next_check_at": now + DAY,
             }
             if available:
                 if mode == "notify":
                     result.update(action="notify", message=format_notice(current_revision, upstream_rev))
                 else:
                     result["action"] = "request_safe_update"
-            cache["baseline"] = {"source_sha": previous}
-            cache.update(result=result, last_success=now)
-            atomic_json(root / ".update-check.json", cache)
-            return result
         except (CheckError, OSError, ValueError, TypeError, AttributeError) as error:
-            # Corrupt cache cannot safely establish a daily window: no network and no repair.
-            # If our attempt reservation succeeded, retain its timestamp and failure.
-            if cache_usable:
-                cache["last_attempt"] = now
-                cache["result"] = {"status": "error", "error": str(error)}
-                atomic_json(root / ".update-check.json", cache)
-            return {"status": "error", "action": "none", "error": str(error),
-                    "next_check_at": now + DAY if cache_usable else None}
+            result = {"status": "error", "action": "none", "error": str(error)}
+        cache_error = cache_error or record(root, cache, now, dict(result))
+        if cache_error:
+            result["cache_error"] = cache_error
+        return result
 
 
 def main():
@@ -453,8 +470,8 @@ def main():
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent,
                         help="Installed .director directory")
     commands = parser.add_subparsers(dest="command", required=True)
-    daily = commands.add_parser("check")
-    daily.add_argument("--receipt", default=None,
+    discover = commands.add_parser("check")
+    discover.add_argument("--receipt", default=None,
                        help="Exact receipt pointer from project section, relative to project root (defaults to <root>/install.json)")
     preference = commands.add_parser("set-policy")
     preference.add_argument("mode", choices=sorted(MODES))

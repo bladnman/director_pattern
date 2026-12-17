@@ -27,7 +27,7 @@ python3 .director/startup_check.py
 It reads only the install record `.director/install.json` (or the receipt its
 `--receipt` names), the installed
 WORKER/OPERATIONS/card/checker baselines, current AGENTS and explicit selected
-project guards, a bounded config header and the local update-check cache. It imports
+project guards, a bounded config header and the local update policy. It imports
 no tracker, scans no requests/sources/history, makes no
 network request and writes nothing. Read-only technical config/receipt/hash
 inspection is distinct from canonical request/source/history I/O; it does not
@@ -37,8 +37,8 @@ context; record it later only at an ordinary authorized checkpoint. Reuse unchan
 current-conversation facts; relevant changed startup bytes require recheck, and so do
 facts from before a compaction or session resume.
 
-Its output adds `next` (what to do and read next), `update_check` (`due`, `not_due`,
-`off` or `unknown`, from the local cache only), `director_block` (`unchanged`
+Its output adds `next` (what to do and read next), `update_check` (`due`, `off` or
+`unknown`, from the local update policy only), `director_block` (`unchanged`
 against the receipt's `director_block_sha256`) and
 `project_section` (its size in bytes, for information; no size limit applies). A
 block that differs from its recorded baseline blocks the check, because the block is managed text, and so does a

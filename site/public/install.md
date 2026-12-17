@@ -135,8 +135,10 @@ and reports its actual gaps. An update to a published revision is finished when
 those checks pass and the check command reports `evidence_matched` with
 `director_block: unchanged`. Fresh host trials are not part of a project's update.
 
-Daily discovery and the notify, automatic and off preferences continue under that
-guide. Automatic updates require the project's explicit standing authorization and
-the same comparison and verification. Do not reset the check's throttle or invent a
-scheduler. Do not migrate trackers or replace project identity as an update side
-effect. Publication and deployment remain separate authorized operations.
+Update discovery and the notify, automatic and off preferences continue under that
+guide. The Project Director checks on its first reply of a session, after a break
+(compaction or resume) and whenever the user asks, and mentions a new revision once
+per conversation. Automatic updates require the project's explicit standing
+authorization and the same comparison and verification. Do not add a clock or
+invent a scheduler for the check. Do not migrate trackers or replace project
+identity as an update side effect. Publication and deployment remain separate authorized operations.

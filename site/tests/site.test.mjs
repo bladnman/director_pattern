@@ -205,9 +205,30 @@ test('the human page and agent guide tell the current starter story, checked aga
   assert.match(html, /<p class="status-limit">[^<]*Project Director role[^<]*It does not certify behavior or tell you whether workers are currently running\.<\/p>/);
   assert.match(badge, /🎬 claims three things and nothing more/);
 
-  // Updates: the daily check, the three preferences, and no fresh trials in a project's update.
-  assert.match(html, /checks at most once a day/);
-  assert.match(updates, /at most once per\s+rolling 24 hours/);
+  // Updates: the check follows session events (first reply, a break, the user's request) with one notice per
+  // conversation, as the starter says; the three preferences; and no fresh trials in a project's update.
+  const updateCard = await repoText('pattern/starter/payload/cards/update-check.md');
+  const agree = [
+    ['first reply', /first reply in a session/, /first reply of a\s+session/, /first reply of a\s+session/, /first reply of a\s+session/],
+    ['a break', /when a conversation resumes or is compacted/, /after each break \(a compaction or session\s+resume\)/, /after a break: a compaction or resume/, /after a break\s+\(compaction or resume\)/],
+    ['on request', /whenever you ask/, /whenever the user asks to check for updates/, /whenever the user asks to check for updates/, /whenever the user asks/],
+    ['one notice per conversation', /it tells you once in that conversation/, /once per conversation for a given new revision/, /once per conversation for a given new revision/, /once\s+per conversation/],
+  ];
+  for (const [event, page, starter, card, agentGuide] of agree) {
+    assert.match(html, page, `page: ${event}`);
+    assert.match(updates, starter, `UPDATES.md: ${event}`);
+    assert.match(updateCard, card, `update-check card: ${event}`);
+    assert.match(guide, agentGuide, `agent guide: ${event}`);
+  }
+  // Neither the site nor the starter text states a once-a-day or 24-hour limit (known-bad: "checks at most once a day"
+  // on the page and "at most once per rolling 24 hours" in UPDATES.md).
+  const retiredWindow = /once a day|at most once|24[- ]?hours?|\b24h\b|\bdaily\b|\brolling\b|throttl|next_check_at|not_due/i;
+  for (const [name, text] of [['index.html', html], ['install.md', guide], ['llms.txt', llms], ['UPDATES.md', updates],
+    ['cards/update-check.md', updateCard], ['agents/block.md', block], ['pattern/starter/README.md', starterReadme]]) {
+    assert.doesNotMatch(text, retiredWindow, name);
+  }
+  assert.match('checks at most once a day', retiredWindow);
+  assert.match('at most once per rolling 24 hours', retiredWindow);
   for (const phrase of ['update director pattern', 'always update director pattern']) {
     assert.ok(html.includes(`“${phrase}”`), phrase);
     assert.ok(updates.includes(phrase), phrase);

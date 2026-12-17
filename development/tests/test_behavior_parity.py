@@ -286,7 +286,7 @@ class InstalledBehaviorParity(unittest.TestCase):
         self.new("newly captured obligation")
         self.command("status", "--offset", 2, "--at-snapshot", first["snapshot"], reject=True, error_contains="snapshot changed")
 
-    def test_installed_updater_failure_window_preferences_and_manifest_receipt(self):
+    def test_installed_updater_failures_preferences_and_manifest_receipt(self):
         updater = self.module("update_check")
         receipt = self.home / "install.json"
         value = json.loads(receipt.read_text())
@@ -309,16 +309,27 @@ class InstalledBehaviorParity(unittest.TestCase):
             raise OSError("controlled offline")
         before = receipt.read_bytes()
         run = lambda now, fetch: updater.check(self.home, ".director/fixture-published.json", now=now, fetch=fetch)
+        attempt = [updater.VERSION_URL, updater.GIT_REFS_URL]  # offline: the primary, then the fallback's first read
         self.assertEqual(run(100000, offline)["status"], "error")
+        self.assertEqual(calls, attempt)
+        # Saving a preference makes no read.
         updater.set_policy(self.home, "automatic", "synthetic explicit user authorization", now=100001)
-        self.assertEqual(run(100002, offline)["status"], "throttled")
-        self.assertEqual(run(100000 + updater.DAY - 1, offline)["status"], "throttled")
-        # Offline tries primary VERSION_URL then fallback GIT_REFS_URL once and throttles for 24h.
-        self.assertEqual(calls, [updater.VERSION_URL, updater.GIT_REFS_URL])
-        self.assertEqual(run(100000 + updater.DAY, offline)["status"], "error")
+        self.assertEqual(calls, attempt)
+        # Revision 3.25: no window. A failure does not suppress the next check, even seconds later; each one reads
+        # again and none is `throttled` (known-bad 3.24: `throttled` until 24 hours after the failed attempt).
+        for now in (100002, 100003):
+            result = run(now, offline)
+            self.assertEqual(result["status"], "error")
+            self.assertNotIn("next_check_at", result)
+        self.assertEqual(calls, attempt * 3)
+        cache = json.loads((self.home / ".update-check.json").read_text())
+        self.assertEqual((cache["last_attempt"], cache["result"]["status"]), (100003, "error"))
+        # Off makes no read and writes nothing.
         updater.set_policy(self.home, "off", "synthetic stop instruction")
-        self.assertEqual(run(100000 + 2 * updater.DAY, offline)["status"], "off")
-        self.assertEqual(calls, [updater.VERSION_URL, updater.GIT_REFS_URL] * 2)
+        cache_bytes = (self.home / ".update-check.json").read_bytes()
+        self.assertEqual(run(100004, offline)["status"], "off")
+        self.assertEqual(calls, attempt * 3)
+        self.assertEqual((self.home / ".update-check.json").read_bytes(), cache_bytes)
         updater.set_policy(self.home, "notify", "synthetic notification instruction")
         def same(url):
             calls.append(url)
@@ -326,11 +337,11 @@ class InstalledBehaviorParity(unittest.TestCase):
                 return {"schema_version": 1, "source": updater.SOURCE,
                         "source_sha": "a" * 40, "starter_revision": value["starter_revision"]}
             raise AssertionError(f"Unexpected fallback URL: {url}")
-        result = run(100000 + 2 * updater.DAY, same)
+        result = run(100005, same)
         self.assertEqual(result["status"], "current")
         self.assertEqual(result["metadata_source"], "cloudflare")
         self.assertEqual(result["current_revision"], value["starter_revision"])
-        self.assertEqual(calls, [updater.VERSION_URL, updater.GIT_REFS_URL] * 2 + [updater.VERSION_URL])
+        self.assertEqual(calls, attempt * 3 + [updater.VERSION_URL])
         self.assertEqual(receipt.read_bytes(), before)
         self.assertEqual(self.command("validate"), {"valid": 0})
 

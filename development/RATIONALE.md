@@ -1,6 +1,6 @@
 # Why the Director Pattern has this shape
 
-Living design rationale · updated December 14, 2026. This repository authors a
+Living design rationale · updated December 17, 2026. This repository authors a
 candidate pattern; it has not automatically adopted or installed that pattern.
 This document explains the current reasoning, tradeoffs, and revisit triggers.
 It is not an activity log or a claim that every design direction is approved.
@@ -37,7 +37,7 @@ delegated work is out, the Director reports when something changes, not on a clo
 An installation is updated from its own project against one pinned public commit,
 swapping the block and payload files whole for published bytes: a locally edited one
 is set aside and reported, project values live on the section's lines and in
-`.director/LOCAL.md`, and the daily check compares `starter_revision`. From 3.19 an
+`.director/LOCAL.md`, and the update check compares `starter_revision`. From 3.19 an
 installed `.director/update.py` plans and applies that swap, reading the incoming
 revision as data; from 3.20 `.director/update_check.py` defaults to
 `.director/install.json` and fails closed on stale receipt pointers; and from 3.21
@@ -52,7 +52,10 @@ section alone, so text elsewhere in AGENTS.md does not block it, and a setup rec
 and R11, December 9). From 3.23 a Director shows its state (active, waiting, done) in
 its own conversation title where the host allows it, keeping a title the user wrote
 in their words, and from 3.24 the helper counts a host only when that host's own
-process runs it (R9, December 14).
+process runs it (R9, December 14). From 3.25 (decided December 17, implemented and
+fixture-tested and independently approved, not published) the update check has no 24-hour throttle: the Project
+Director runs it at its first reply of a session, after a break and when the user
+asks (R11, December 17).
 
 **Where earlier versions live.** Installed and startup-route text states only the
 current rule. Steps that depend on the revision an installation comes from are in
@@ -1938,6 +1941,12 @@ or discuss or plan a Director Pattern update anywhere", with "UPDATES.md to `END
 page`" in its read column; "(or once 24h pass)" left it. The 24-hour re-check is
 unchanged in meaning: it stays in the block's check paragraph ("on a later turn once
 24 hours pass since the last check") and in the update-check card (R11, December 5).
+*December 17 addition:* starter revision 3.25 removes that 24-hour clause from the
+check paragraph and the card. The trigger becomes the check itself: the startup check runs before the first
+reply and again after a break, and reports the update check `due` unless checks are
+off or the preference cannot be read
+([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state),
+December 17).
 
 **November 15 — the agent that starts a session names a worker one (starter revision
 3.9; handles the cost recorded for 3.8 in the entry below):** Starter 3.8 made any
@@ -3263,6 +3272,203 @@ correction establishes universal host compliance.
 
 ## R11 — Update from a pinned public source without replacing project state
 
+**December 17 — the update check runs at session events, with no 24-hour throttle
+(starter revision 3.25; supersedes the rolling 24-hour `last_attempt` window that the
+October 23 entry introduced and the November 1 and November 30 entries kept, and the
+November 30 re-check once 24 hours pass in a long session; decided by the
+maintainer, implemented in the working tree, tested by fixtures and independently
+reviewed and approved; not committed when this was written, not published):**
+
+*Context.* The window was sized for GitHub's REST API. On October 23 the helper read
+`api.github.com` without authentication, which allows 60 requests an hour per
+address, so it reserved one attempt per rolling 24 hours, before any network read,
+and kept that reservation when the attempt failed. On November 30 (3.13) every
+`api.github.com` read was removed: the check reads `/version.json` from the site's
+Worker, which caches it at the edge for 60 seconds
+([site notes](../site/README.md#version-metadata-endpoint)), and falls back to Git's
+smart-HTTP `info/refs` and a raw manifest pinned by commit. The window was kept
+unchanged then. With no API read left, the limit it was sized for applies to nothing
+the check does. The window still had costs: a new session within 24 hours of the last
+attempt did not see a revision published in between, one failed attempt suppressed
+the check for a day, `startup_check.py` read the cache to say `due` or `not_due`, and
+a cache the helper could not read stopped the check.
+
+*Decision.* On December 17, 2026 the maintainer decided to drop the client-side
+throttle. The plan was always that clients read a secondary location the maintainers
+update, the website, rather than GitHub; with that in place the client has no limit
+to protect.
+
+*What changes (decided and implemented in the working tree).*
+
+- **When.** The Project Director runs the update check at session events: before its
+  first reply of a session, after a break (a compaction or resume, when its startup
+  check runs again), and whenever the user asks. There is no clock and no
+  next-check time to carry between turns.
+- **`update_check.py check`** reads the published metadata on every call, unless
+  checks are off or another check holds the lock.
+- **`startup_check.py`** reports `update_check` from the preference file only: `off`,
+  `unknown` when the preference cannot be read, otherwise `due`. `not_due` is gone,
+  and the startup check no longer reads the cache.
+- **The cache** (`.update-check.json`) becomes a record of the last attempt and its
+  result that gates nothing. A cache an earlier revision wrote, with `last_attempt`,
+  keeps working; its stale fields, such as `next_check_at`, are kept as unknown
+  fields and gate nothing. One the helper cannot read never blocks the check and is
+  never reset; it is left for review, and the result reports it as `cache_error`, as
+  it does a failed cache write.
+- **A policy the check cannot use.** A policy with a valid mode but an unsupported
+  schema, or `automatic` without an authorization, gives `due` at startup and `error`
+  from the check, which fails quietly once and says why. This is the change's own
+  design choice, kept for simplicity and open to the maintainer's review.
+- **Notices.** A notice for a given new revision is given once per conversation.
+
+*What stays.* The nonblocking lock and its `busy` result; `off`, which makes no
+network read; HTTPS only, no redirects, the 4-second per-read timeout and the
+65,536-byte cap; no code execution or payload download; the `error` result, never a
+claimed check; notify, automatic and off with their saved authorization, and saving a
+preference makes no network read; the `starter_revision` comparison and receipt
+resolution (November 30 and December 9); and `startup_check.py` staying local and
+read-only.
+
+**Dated supersessions and design-intent dispositions.**
+
+- *Stay under GitHub's unauthenticated API limit* (October 23; the reason for the
+  window). **Retired.** No read the check makes goes to `api.github.com`. The primary
+  read is served from the Worker's 60-second edge cache, so upstream reads grow with
+  edge locations and minutes, not with clients. The fallback reads Git smart-HTTP and
+  raw content, not the REST API. *Hypothesis, unmeasured:* checks at session events do
+  not approach those endpoints' own limits; the case to watch is a site outage that
+  sends every client to the fallback at once.
+- *No fetch or model work on every turn* (October 23: "The Director retains the next
+  eligible time so same-day turns do not invoke another model/helper merely to read a
+  timestamp"). **Preserved by the trigger.** The check runs only at the session events
+  above, which already run the startup check; an ordinary turn runs nothing and reads
+  no timestamp. The cost moves from once per machine per day to once per session
+  start or break.
+- *No repeated notices* (October 23; the update-check card's "Do not repeat it on
+  later turns within that 24h window"). **Preserved, scoped to the conversation.** A
+  later check in the same conversation that finds an already-announced revision adds
+  no notice. A new conversation gives it once more; the person there may not have
+  seen it. Across a break the rule is best effort: nothing carries "notice already
+  given" through a compaction, so a repeat after a break is likely. This change
+  accepts that cost for simplicity.
+- *Quiet failures* (October 23: "an offline failure suppresses retries for 24 hours";
+  November 1; November 30: "fail closed quickly once per 24-hour window").
+  **Preserved in part.** A failed check returns `error`, is noted once, is never
+  reported as a check that ran, does not delay the user's work and is not retried on
+  later turns; it runs again only at the next session event. **Changed:** an offline or
+  blocked machine now pays the bounded reads at each session start and break instead
+  of once a day. Each read has a 4-second socket timeout, which bounds each socket
+  operation, not a whole read, and does not bound name resolution (DNS); offline runs
+  in the tests made two reads.
+- *An automatic update that stops for the owner is not retried each time*
+  (October 23: the window capped retries of an automatic update that stopped for the
+  owner's decision at once a day). **Preserved, by a rule instead of the clock.** Such
+  an update is not attempted again for that revision until the owner decides; its
+  open request or recorded gap holds it, and a newer revision is a new attempt
+  (UPDATES, automatic mode, and the update-check card). Added after independent
+  review; the wording in the card and UPDATES is pinned by
+  `test_an_automatic_update_held_for_the_owner_is_not_retried_for_that_revision`
+  (`test_block_route.py`).
+- *Two chats racing* (October 23: "only one reserves the daily check"). **Preserved
+  for overlap; suppression retired.** A check that overlaps another still gets
+  `busy`. A chat that checks after another has finished reads the metadata itself.
+- *A corrupt cache is never reset and success is never fabricated* (October 23;
+  November 30, "fail-closed checks on corrupt cache"). **Purpose preserved, blocking
+  retired.** The cache decides nothing now, so stopping the check on it protected
+  nothing. It is still never reset, and nothing claims a check that did not run. A
+  preference file that cannot be read gives `unknown` at startup; no mode is guessed.
+  A `cache_error` that persists has a stated way out: after review the owner may move
+  the cache aside, and the next check writes a fresh one.
+- *A long session re-checks once 24 hours pass* (November 30, third cause and its
+  fix). **Retired with the clock; the gap it closed reopens as an accepted cost.** A
+  conversation that runs for days with no break sees a newer revision only when the
+  user asks or after its next break. *Hypothesis, unmeasured:* long sessions usually
+  pass through a compaction or resume, which reruns the check.
+- *Window cases* (October 23 fixtures: clock rollback; enabling automatic within the
+  window does not force another check). **Retired.** Nothing is computed from time; a
+  changed preference applies at the next check.
+
+*Affected contracts.* [agents/block.md](../pattern/starter/agents/block.md) (the 🎬
+and check paragraph and the update-check row of its table),
+[cards/update-check.md](../pattern/starter/payload/cards/update-check.md),
+[UPDATES](../pattern/starter/payload/UPDATES.md#update-discovery-and-project-preference)
+(the section is now "Update discovery and project preference"), `MIGRATIONS.md`
+("From before 3.25", one mechanical entry),
+[startup_check.py](../pattern/starter/payload/startup_check.py) (`update_discovery`),
+[update_check.py](../pattern/starter/payload/update_check.py) (`check`) and
+[manifest.json](../pattern/starter/manifest.json) (3.25). The site's source copy is
+being changed separately; its deployment keeps its own authorization. The
+[parity matrix](BEHAVIOR_PARITY.md#update-check-on-session-events-no-24-hour-throttle--december-17-2026)
+holds each obligation's disposition and oracle.
+
+*Tradeoff.* Clients learn of a new revision at the next session event instead of up
+to a day later, and the startup check no longer depends on a timestamp file. In
+exchange, an offline machine pays the bounded reads at each session start and break
+(a 4-second socket timeout per operation; name resolution is not bounded by it), a
+session with no break goes unchecked until asked, a notice may repeat after a
+compaction because nothing carries it across the break, and the site's edge cache
+and the fallback carry every check. These costs are accepted for simplicity.
+
+**Regression cases and oracles** (fixture tests by a separate test author, in
+`development/tests/`):
+- Two checks seconds apart both read the metadata and neither returns `throttled` or a
+  next-check time: `test_back_to_back_checks_each_read_the_metadata_and_none_is_throttled`
+  in `UpdateCheckTests` (`test_update_check.py`; the class was `DailyCheckTests`), and
+  `test_helper_source_has_no_time_gate`. Known-bad: the second call is suppressed.
+- The startup check reports `due`, `off` or `unknown` from the policy alone and never
+  `not_due`, and does not guess a mode: in `test_startup_check.py`,
+  `test_update_discovery_prompt_in_next_matches_due_unknown_and_off`,
+  `test_update_discovery_hint_reads_only_the_policy_and_ignores_the_cache` and
+  `test_unreadable_policy_is_unknown_and_no_mode_is_guessed`.
+- A cache left by 3.24 does not stop the check and is then updated; a cache the
+  helper cannot read does not stop it and keeps its bytes; a failed cache write is
+  reported and not fatal:
+  `test_a_cache_left_by_the_3_24_helper_still_lets_the_check_read_and_is_then_updated`,
+  `test_unreadable_or_unknown_cache_never_blocks_the_check_and_keeps_its_bytes`,
+  `test_a_failed_cache_write_is_reported_and_not_fatal`.
+- Offline twice in a row gives two `error` results, each after its reads, and neither
+  suppresses the next; `off` reads and writes nothing:
+  `test_offline_twice_in_a_row_both_read_and_neither_suppresses_the_next`,
+  `test_off_reads_nothing_and_writes_nothing`, and in the installed project
+  `test_installed_updater_failures_preferences_and_manifest_receipt`
+  (`test_behavior_parity.py`).
+- Shipped text names the session events and one notice per conversation and carries
+  no 24-hour, daily, throttle, `next_check_at` or `not_due` wording, with a known-bad
+  read of the 3.24 files; the move from 3.24 is one mechanical migration entry:
+  `UpdateDiscoverySessionEventsRevision325Tests` in `test_block_route.py`. The site
+  test of the human page and agent guide checks that the page, UPDATES, the card and
+  `install.md` agree.
+- Known-bad: with the 3.24 helpers in place these tests fail (61 failures and 1
+  error), and each of eight deliberate breaks of the new helpers fails at least one
+  ([validation notes](DESIGN_NOTES.md#update-checks-at-session-events-no-24-hour-throttle-starter-325--december-17-2026)).
+- Live, not scriptable: a conversation gives the notice for a revision once; after a
+  compaction its check finds the same revision and adds no notice; a long conversation
+  with no break runs no check until the user asks, and asking runs it.
+
+**Status.** Decided by the maintainer on December 17, 2026. Implemented in the working
+tree as starter revision 3.25; not committed when this was written; not published.
+Fixture-tested by a separate test author. Live, against the site, twice: two
+back-to-back checks from a scratch project each fetched `/version.json` and returned
+`current` from the primary route, neither `throttled`; the second time with the final
+helper and a 3.24-shaped cache whose `last_attempt` was 5 seconds old, which the
+3.24 helper would have throttled ([validation notes](DESIGN_NOTES.md#update-checks-at-session-events-no-24-hour-throttle-starter-325--december-17-2026)).
+Independent review: done, verdict "approve with minor fixes"; the fixes are applied
+(the automatic-update retry rule above, the read bound and repeat-notice wording
+here, the stated way out for a persistent `cache_error`, and `RecursionError` on
+deeply nested files turned into an ordinary failure: a nested cache gives
+`cache_error`, a nested policy an `error` result and `unknown` at startup, and a
+nested primary response falls back). After the fixes the test author's run gave 543
+tests OK and the site 18 of 18; with the `RecursionError` handling removed, all four
+nested-file tests error. The independent re-review of the fixes gave "approve": each
+fix correct and complete, the earlier confirmations still holding. The Project
+Director's final rerun after the last edit: 543 tests OK, the site 18 of 18, the hash
+check passed. Open follow-up, not fixed in 3.25: a cache moved aside but left inside `.director/` is not ignored by `.gitignore`. Fresh
+host trials: none run, so one notice per conversation, the check after a compaction,
+an offline first reply's wait and fallback load during a site outage are unverified,
+and the live GitHub fallback has not run.
+Installed projects keep the window until each updates, since their installed helper
+and block still carry it.
+
 **December 9 — a generated project's starting revision is read from its setup
 receipt's `source` (starter revision 3.22; drafted in the working tree, not committed
 or published):** A generated project's check reads its setup receipt, which carries
@@ -3290,7 +3496,8 @@ as "unrecorded"; nothing is guessed.
   where it expects 3.21. The swap-page wording test in `test_block_route.py`
   pins step 1's text. For `update_check.py`,
   `test_a_generated_setup_receipt_gives_its_revision_from_source` in
-  `development/tests/test_update_check.py` (`DailyCheckTests`): a setup-receipt-shaped
+  `development/tests/test_update_check.py` (`DailyCheckTests`; *December 17:* now
+  `UpdateCheckTests`): a setup-receipt-shaped
   record with only
   `source.starter_revision` gives that revision, the top level wins when both exist,
   neither (or a source that is not a map) gives none, and `installed_revision` and
@@ -4032,7 +4239,8 @@ been exercised by an agent-run update:
 - **The block's update row.** "(or once 24h pass)" left the row; the 24-hour
   re-check stays in the block's check paragraph and the update-check card
   ([R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes),
-  November 30, December 5 note).
+  November 30, December 5 note). *December 17 addition:* starter revision 3.25 removes
+  the 24-hour re-check from both (R11, December 17).
 
 **Second review round, later on December 5 (still uncommitted).** A re-review of
 the fixes above returned "accept with fixes" again, with one blocking finding and
@@ -4444,7 +4652,7 @@ Six causes converged:
   to `next` whenever `update_check` is `due` or `unknown`. In
   [agents/block.md](../pattern/starter/agents/block.md), `🎬 and the check` and
   `Reading` row 5—paired with `cards/update-check.md` and starter
-  [UPDATES](../pattern/starter/payload/UPDATES.md#daily-discovery-and-project-preference)—have
+  [UPDATES](https://github.com/bladnman/director_pattern/blob/71f0e74/pattern/starter/payload/UPDATES.md#daily-discovery-and-project-preference)—have
   the Project Director read `cards/update-check.md` and run `update_check.py` once
   before replying (including on a greeting or discussion) when `update_check` is `due`
   or `unknown`, and on a later turn once `next_check_at` / 24 hours pass in a long
@@ -4526,6 +4734,16 @@ and interrupted checks), `.update-check.lock` nonblocking locking, atomic JSON w
 corrupt cache/policy/symlinks/redirects/non-HTTPS URLs, no unattended block moves, no
 code execution or payload downloads by `update_check.py`, and `startup_check.py` staying
 local and read-only.
+*December 17 addition:* superseded in part by starter revision 3.25. The rolling
+24-hour `last_attempt` window, the re-check once 24 hours pass in a long session,
+`not_due`, and stopping the check on a cache it cannot read are retired; the check
+runs at the Project Director's first reply of a session, after a break and when the
+user asks, and reads the metadata each time. The lock, preferences, bounded reads,
+the non-API metadata route and a local, read-only `startup_check.py` stand (R11,
+December 17). The oracles below were renamed with it:
+`test_update_discovery_prompt_in_next_matches_due_unknown_and_off`,
+`test_update_discovery_hint_reads_only_the_policy_and_ignores_the_cache`, and
+`UpdateCheckTests` for `DailyCheckTests`.
 
 **Regression cases and concrete oracles:**
 - *Startup active trigger and 24-hour long-session re-check:* `startup_check.py`
@@ -5028,6 +5246,9 @@ plus unchanged failure throttle and preference behavior.
 `update_check.py` once before replying—including on a greeting or discussion—so the
 first reply of the day carries any update notice immediately (`startup_check.py` itself
 remains local and read-only; see R11, November 30).
+*December 17 addition:* the "rolling 24-hour failure throttling" preserved above is
+retired by starter revision 3.25; a failed check is noted once and runs again only at
+the next session event (R11, December 17).
 
 **October31 starter correction:** These preservation/discovery obligations apply to
 the flat foundation too, through its deferred UPDATES guide and reused deterministic
@@ -5208,6 +5429,12 @@ with non-API GitHub `info/refs` and SHA-pinned `raw.githubusercontent.com` fallb
 uses a 4-second per-read timeout, compares `starter_revision` rather than the `pattern/`
 Git tree SHA, resolves `installed_revision` across receipts, and emits a revision-aware
 notify string; see R11, November 30).
+*December 17 addition:* superseded in part by starter revision 3.25. "No more than
+once per rolling 24 hours", the last-attempt reservation, and the regression cases
+that one racing chat, an offline failure or a preference change is held off for the
+window are retired: with no `api.github.com` read left, the window protects nothing.
+The check runs at session events; a notice is given once per conversation; the lock,
+preferences and no cache reset stand (R11, December 17).
 
 **Clarified, later October 23 — acceptance and pending trials:** An accepted
 installation, the current conversation's setup check, and a pending behavioral
@@ -6685,6 +6912,17 @@ history and unrun acceptance gates. Static edits can establish preservation and
 reachability; the next actual selected use must establish uptake.
 
 ## R18 — Start flat and make learning an explicit bounded loop
+
+**December 17 — update discovery is no longer throttled to once a day
+(cross-reference; starter revision 3.25):** The October 31 correction below restored
+"R11 real active-session 24h failure-throttled discovery" to the flat starter.
+Revision 3.25 keeps real discovery in active sessions and the preferences, and
+retires the 24-hour throttle: the Project Director runs the check at its first reply
+of a session, after a break and when the user asks
+([R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state),
+December 17, which records the reason and what the throttle's other purposes rest on
+now). This adds no actor, scheduler or service. Decided, implemented and
+fixture-tested and independently approved; host trials pending.
 
 **December 5 — the look-back asks what won and what the user fixed, starts from the
 retro role, and opens its report with what it found (starter revision 3.17):** A second field

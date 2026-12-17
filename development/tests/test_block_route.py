@@ -66,7 +66,7 @@ RETIRED_CADENCE = (
     '**📋 SitRep** ·',
 )
 # Any wording that would bring a clock back under other words. In the 3.15 text these appear only in the
-# sentences that say there is none (NO_CLOCK below), and "due" only for the daily update check.
+# sentences that say there is none (NO_CLOCK below), and "due" only for the update check.
 CLOCK_WORDS = re.compile(r'\b(timers?|clocks?|cadences?|intervals?|schedules?|scheduled|overdue|minutes?|timestamps?|'
                          r'periodic\w*|proactive\w*)\b', re.I)
 NO_CLOCK_BLOCK = 'A quiet stretch needs no report, clock or timer.'
@@ -105,7 +105,7 @@ def published_block(block, markers=STANDARD_MARKERS):
 def record_example():
     """The update-written install record exactly as UPDATES.md shows it."""
     text = (PAYLOAD / 'UPDATES.md').read_text()
-    section = text[text.index('## The install record and published hashes'):text.index('## Daily discovery')]
+    section = text[text.index('## The install record and published hashes'):text.index('## Update discovery and project preference')]
     return json.loads(section.split('```json\n', 1)[1].split('```', 1)[0])
 
 
@@ -395,9 +395,9 @@ class BlockTextTests(unittest.TestCase):
                        'supervise delegated work, evaluate a return, or end a turn with work out',
                        # Revision 3.4: holding or briefing a retro reaches the knowledge card's look-back questions.
                        'look up knowledge, record a correction, close an outcome, or hold or brief a retro',
-                       # Revision 3.18: the 24-hour re-check is stated once, in the check paragraph
-                       # (UpdateDiscoveryRevision313Tests); the row names the trigger to read the card.
-                       'as Project Director, run a due or unknown daily update check, or discuss or plan a Director Pattern update anywhere',
+                       # Revision 3.25: when the check runs is stated once, in the check paragraph
+                       # (UpdateDiscoveryRevision313Tests); the row names any update check as the trigger to read the card.
+                       'as Project Director, run an update check, or discuss or plan a Director Pattern update anywhere',
                        'capture the first exact source, or change what Git tracks',
                        'handle a failed check, or change the check command or how this project loads instructions',
                        # Revision 3.23: a Director's state changes reach the conversation-title card.
@@ -551,7 +551,8 @@ class CardAndManualTests(unittest.TestCase):
         for phrase in ('Before planning any Director Pattern update, in this or another project, read the swap page that opens [UPDATES](../UPDATES.md) completely, and each section it sends you to.',
                        "Another installation is updated by its own project's Director (or, without a working one, an agent the user directs there) in its own conversation, apart from the outside swap UPDATES allows at the user's request.",
                        "Never patch another installation's files from outside otherwise.",
-                       "the startup check's `update_check` value is `due` or `unknown` (and on a later turn in a long session once `next_check_at` or 24 hours passes), run the check once before replying—**including on a greeting or discussion**—so the first reply of the day can include any update notice right away.",
+                       # Revision 3.25: the check follows session events and the user's request, not a clock.
+                       "When: the startup check's `update_check` value is `due` or `unknown` (at your first reply of a session and after a break: a compaction or resume), and whenever the user asks to check for updates. Run it once before replying—**including on a greeting or discussion**—so that reply can include any update notice. `off` needs no action.",
                        "the command on the project section's `Update check` line. When the section has none, run the default below (it reads `.director/install.json` by default; if `Check command` names another `--receipt`, pass that `--receipt`)",
                        "You are this project's Project Director. The user asks: update director pattern."):
             self.assertIn(phrase, updates)
@@ -1069,8 +1070,8 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.24)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.24')
+        self.assertIn("The manifest's `starter_revision` (now 3.25)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.25')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1127,7 +1128,7 @@ class EventDrivenReportingDecember3Tests(unittest.TestCase):
         # card name no timer, clock, cadence, interval, schedule, minutes or overdue report.
         self.assertIsNone(CLOCK_WORDS.search(self.block.replace(NO_CLOCK_BLOCK, '')))
         self.assertIsNone(CLOCK_WORDS.search(supervision.replace(NO_CLOCK_CARD, '')))
-        # "due" survives in the block only for the daily update check, and nowhere on the card.
+        # "due" survives in the block only for the update check, and nowhere on the card.
         self.assertEqual(len(re.findall(r'\bdue\b', self.block)), self.block.count('due or unknown'))
         self.assertNotRegex(supervision, r'\bdue\b')
         # The detector does catch the retired wording: the frozen 3.3 block and card both trip it.
@@ -1170,7 +1171,7 @@ class EventDrivenReportingDecember3Tests(unittest.TestCase):
         # evidence is never rewritten) and replaces its means: the record sits at one fixed path that the installer and
         # every update rewrite whole, so no project-owned file holds a pointer an update must change.
         updates = flat((PAYLOAD / 'UPDATES.md').read_text())
-        record = updates[updates.index('## The install record and published hashes'):updates.index('## Daily discovery and project preference')]
+        record = updates[updates.index('## The install record and published hashes'):updates.index('## Update discovery and project preference')]
         for phrase in (
             '`.director/install.json` is the one install record, at a fixed path. The installer writes it and every update '
             "replaces it whole; the previous copy stays in that update's backup, and the section's commands name the same "
@@ -1304,7 +1305,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.24')
+        self.assertEqual(receipt['starter_revision'], '3.25')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -2475,9 +2476,10 @@ class InstallAndUpdateTests(unittest.TestCase):
 
 
 class UpdateDiscoveryRevision313Tests(unittest.TestCase):
-    """Revision 3.13 wording and routing pins: active first-turn check (including greetings/discussion),
-    24h re-check in long sessions, active --receipt lookup from project section, and Cloudflare + non-API
-    GitHub metadata discovery. Static text checks only; live host uptake remains unverified."""
+    """Revision 3.13 wording and routing pins, as revision 3.25 changed them: the check runs at the first reply of a
+    session (including greetings/discussion), after a break and on request, with no 24-hour re-check; active --receipt
+    lookup from the project section; Cloudflare + non-API GitHub metadata discovery. Static text checks only; live host
+    uptake remains unverified."""
 
     def setUp(self):
         self.block = flat(installer.BLOCK)
@@ -2485,24 +2487,28 @@ class UpdateDiscoveryRevision313Tests(unittest.TestCase):
         self.updates = flat((PAYLOAD / 'UPDATES.md').read_text())
         self.readme = flat((STARTER / 'README.md').read_text())
 
-    def test_block_check_paragraph_and_table_route_first_turn_and_24h_checks(self):
+    def test_block_check_paragraph_and_table_route_session_start_checks(self):
         check = self.block[self.block.index('**🎬 and the check (Project Director only).**'):self.block.index('**Recovery (Directors only).**')]
-        trigger = ('When the check reports update_check as due or unknown (and on a later turn once 24 hours pass since '
-                   'the last check), read cards/update-check.md and run the update check once—even on a greeting—so your '
-                   'reply includes any update notice.')
+        trigger = ('When the check reports update_check as due or unknown, read cards/update-check.md and run the update '
+                   'check once—even on a greeting—so your reply includes any update notice.')
         self.assertEqual(check.count(trigger), 1)
         self.assertLess(check.index('after any first-use step it lists.'), check.index(trigger))
         self.assertLess(check.index(trigger), check.index('If it reports evidence_matched'))
-        # Revision 3.18: the 24-hour re-check is stated once, in the paragraph above; the row routes to the card and
+        # Revision 3.25: the row routes any update check (the startup trigger or the user's request) to the card, and
         # to UPDATES.md through the swap page's end line.
-        self.assertIn('| as Project Director, run a due or unknown daily update check, '
+        self.assertIn('| as Project Director, run an update check, '
                       'or discuss or plan a Director Pattern update anywhere | cards/update-check.md; before planning, '
                       'UPDATES.md to `END swap page` |', self.block)
-        self.assertEqual(self.block.count('24 hours'), 1)
+        # Known-bad (3.24): a later-turn re-check once 24 hours pass, and a "due or unknown daily" row.
+        self.assertNotIn('24 hours', self.block)
+        self.assertNotIn('daily', self.block)
 
-    def test_update_check_card_pins_first_turn_24h_and_project_section_receipt_lookup(self):
+    def test_update_check_card_pins_session_events_and_project_section_receipt_lookup(self):
         for phrase in (
-            "the startup check's `update_check` value is `due` or `unknown` (and on a later turn in a long session once `next_check_at` or 24 hours passes), run the check once before replying—**including on a greeting or discussion**—so the first reply of the day can include any update notice right away.",
+            # Revision 3.25: the startup check's due/unknown (first reply, after a break) and the user's request.
+            "When: the startup check's `update_check` value is `due` or `unknown` (at your first reply of a session and "
+            'after a break: a compaction or resume), and whenever the user asks to check for updates. Run it once before '
+            'replying—**including on a greeting or discussion**—so that reply can include any update notice. `off` needs no action.',
             # Revision 3.18: the section's Update check line is the command; the default reads the fixed record.
             "Run it yourself or through a supported background route: the command on the project section's `Update check` line. "
             "When the section has none, run the default below (it reads `.director/install.json` by default; if `Check command` "
@@ -2510,7 +2516,10 @@ class UpdateDiscoveryRevision313Tests(unittest.TestCase):
             'python3 .director/update_check.py check',
             'https://director.metal-sole.com/version.json',
             'automatic GitHub non-API fallback',
-            'do not repeat it on later turns within that 24h window',
+            # Revision 3.25: one read per run; no throttled result to skip; one notice per conversation per revision.
+            'each time it runs: `current`, `off` and `busy` need no action.',
+            'Tell them once per conversation for a given new revision; do not repeat it on later turns.',
+            "`error`: note it once; do not retry each turn or delay the user's work. The next session or break checks again.",
         ):
             self.assertEqual(self.card.lower().count(phrase.lower()), 1, phrase)
 
@@ -2530,8 +2539,11 @@ class UpdateDiscoveryRevision313Tests(unittest.TestCase):
                       "(pass `--receipt` from `Check command` if that line names another record, and pass `--root` when invoking from another path).",
                       self.updates)
         self.assertIn('never select or guess a receipt by filename, timestamp, or directory order', self.updates)
-        self.assertIn('runs a tiny metadata check on the first turn of an active session when due or unknown (including greetings and discussion) and once 24 hours pass in a long session',
-                      self.updates)
+        # Revision 3.25: session events and the user's request, not a rolling window.
+        self.assertIn('The Project Director runs a tiny metadata check at its first reply of a session and after each break '
+                      '(a compaction or session resume), including on greetings and discussion, and whenever the user asks '
+                      'to check for updates.', self.updates)
+        self.assertIn('covers metadata discovery at each session start and break', self.readme)
         self.assertIn('any newer commit on `main` raises it until an update records the revision', flat(MIGRATIONS.read_text()))
 
     def test_stale_3_12_discovery_and_github_api_strings_are_absent_from_shipped_files(self):
@@ -2550,6 +2562,131 @@ class UpdateDiscoveryRevision313Tests(unittest.TestCase):
             content = flat(path.read_text(encoding='utf-8'))
             for phrase in stale:
                 self.assertNotIn(phrase, content, (path.relative_to(ROOT).as_posix(), phrase))
+
+
+# --- Revision 3.25 (December 17, 2026): update checks follow sessions, not a clock ----------------------------------
+# The published 3.24 commit, the last with the rolling 24-hour window; read with `git show` as the known-bad text.
+LAST_3_24 = '71f0e74fff4666286b4d180795f7a1e98d6ea7a7'
+# Wording that would bring the window back. MIGRATIONS.md, read only during an update, may name it as history.
+# A time gate in the helper's source: a `DAY` constant, or a day written out in seconds.
+RETIRED_GATE_SOURCE = re.compile(r'^\s*DAY\s*=|\b24\s*\*\s*60\s*\*\s*60\b|\b86_?400\b|\bthrottled\b|\bnext_check_at\b', re.M)
+RETIRED_WINDOW = re.compile(r'24[- ]?h(ours?)?\b|\brolling\b|\bdaily\b|once a day|same-day|\bthrottl|next_check_at|not_due', re.I)
+
+
+class UpdateDiscoverySessionEventsRevision325Tests(unittest.TestCase):
+    """Revision 3.25 wording: the update check runs at the first reply of a session, after a break and whenever the user
+    asks, with no 24-hour throttle; the startup check reports `due`, `off` or `unknown` from the policy alone; the cache
+    is a diagnostic record. Static text and source checks only (the helpers' behavior is in test_update_check and
+    test_startup_check); none of this shows a host running the check at those moments."""
+
+    def shipped(self):
+        texts = {'agents/block.md': installer.BLOCK,
+                 'agents/project-section.md': (STARTER / 'agents/project-section.md').read_text(),
+                 'starter/README.md': (STARTER / 'README.md').read_text(),
+                 'pattern/README.md': (ROOT / 'pattern/README.md').read_text(),
+                 'pattern/INSTALL.md': (ROOT / 'pattern/INSTALL.md').read_text()}
+        for path in sorted(PAYLOAD.glob('*.md')) + sorted((PAYLOAD / 'cards').glob('*.md')):
+            texts['payload/' + path.relative_to(PAYLOAD).as_posix()] = path.read_text()
+        return {name: flat(text) for name, text in texts.items()}
+
+    def last_324(self, relative):
+        result = subprocess.run(['git', '-C', str(ROOT), 'show', LAST_3_24 + ':' + relative], capture_output=True, text=True)
+        if result.returncode:
+            self.skipTest('the published 3.24 commit is not in this checkout')
+        return flat(result.stdout)
+
+    def test_no_shipped_text_carries_a_24_hour_window_throttle_or_next_check_time(self):
+        shipped = self.shipped()
+        self.assertIn('payload/cards/update-check.md', shipped)
+        self.assertIn('payload/UPDATES.md', shipped)
+        for name, text in shipped.items():
+            with self.subTest(file=name):
+                self.assertIsNone(RETIRED_WINDOW.search(text))
+        # Known-bad: the detector trips on the 3.24 block, card and guide.
+        for relative in ('pattern/starter/agents/block.md', 'pattern/starter/payload/cards/update-check.md',
+                         'pattern/starter/payload/UPDATES.md'):
+            with self.subTest(known_bad=relative):
+                self.assertIsNotNone(RETIRED_WINDOW.search(self.last_324(relative)))
+
+    def test_the_check_runs_at_each_session_start_and_break_and_on_request(self):
+        block = flat(installer.BLOCK)
+        card = flat((PAYLOAD / 'cards/update-check.md').read_text())
+        updates = flat((PAYLOAD / 'UPDATES.md').read_text())
+        # The block's route: the first-reply check carries the trigger, and a break repeats that startup.
+        self.assertIn('Before your first reply, even to a greeting, read the files the project section lists for the first '
+                      'reply and run its check command', block)
+        self.assertIn('When the check reports update_check as due or unknown, read cards/update-check.md and run the update '
+                      'check once', block)
+        self.assertIn(REENTRY, block)
+        self.assertIn("This startup: the Project Director's first-reply reads and check", block)
+        # The card and the guide name the same events, and the user's request.
+        self.assertIn('at your first reply of a session and after a break: a compaction or resume), and whenever the user '
+                      'asks to check for updates.', card)
+        self.assertIn('runs a tiny metadata check at its first reply of a session and after each break (a compaction or '
+                      'session resume), including on greetings and discussion, and whenever the user asks to check for updates.',
+                      updates)
+        # A notice is given once per conversation for a given revision, in both.
+        for text in (card, updates):
+            self.assertEqual(text.count('Tell them once per conversation for a given new revision; do not repeat it on later turns.'), 1)
+
+    def test_startup_check_reports_due_off_or_unknown_from_the_policy_alone(self):
+        operations = flat((PAYLOAD / 'OPERATIONS.md').read_text())
+        updates = flat((PAYLOAD / 'UPDATES.md').read_text())
+        self.assertIn('`update_check` (`due`, `off` or `unknown`, from the local update policy only)', operations)
+        self.assertIn('a bounded config header and the local update policy', operations)
+        self.assertIn('It reports `update_check` from the project\'s policy alone: `off` when checks are off, `unknown` when '
+                      'the policy cannot be read, otherwise `due`.', updates)
+        # The checker's source names no cache and no not_due (its behavior is pinned in test_startup_check).
+        source = (PAYLOAD / 'startup_check.py').read_text()
+        self.assertNotIn('.update-check.json', source)
+        self.assertNotIn('not_due', source)
+
+    def test_helper_results_and_the_cache_record_gate_nothing(self):
+        updates = flat((PAYLOAD / 'UPDATES.md').read_text())
+        self.assertIn('The helper returns JSON: `current`, `available`, `off`, `busy`, or `error`,', updates)
+        self.assertIn('plus `cache_error` when the cache was left untouched or could not be written.', updates)
+        for phrase in ('The ignored `.update-check.json` is a diagnostic record, schema 1:',
+                       'it gates nothing, and every check reads the metadata.',
+                       'does not stop the check: the helper leaves it untouched for review and reports `cache_error`.',
+                       # Never reset automatically; the owner may move it aside after review, and a fresh one follows.
+                       'Mention that once and never reset the cache automatically.',
+                       'After review the owner may move the unreadable cache aside; the next check writes a fresh one.'):
+            self.assertEqual(updates.count(phrase), 1, phrase)
+        self.assertIsNone(re.search(r'\b(delete|reset|remove)s? (the|an unreadable) cache to (clear|force)', updates))
+        source = (PAYLOAD / 'update_check.py').read_text()
+        self.assertIsNone(RETIRED_GATE_SOURCE.search(source))
+        # The detector does catch the 3.24 helper's gate.
+        self.assertIsNotNone(RETIRED_GATE_SOURCE.search(
+            subprocess.run(['git', '-C', str(ROOT), 'show', LAST_3_24 + ':pattern/starter/payload/update_check.py'],
+                           capture_output=True, text=True).stdout or 'DAY = 24 * 60 * 60'))
+
+    def test_an_automatic_update_held_for_the_owner_is_not_retried_for_that_revision(self):
+        # Discovery runs at every session event, so an automatic update that stopped for the owner's decision must not
+        # be attempted again for that revision until the owner decides; a newer revision is a new attempt.
+        card = flat((PAYLOAD / 'cards/update-check.md').read_text())
+        updates = flat((PAYLOAD / 'UPDATES.md').read_text())
+        bullet = card[card.index('`available` with `action: "request_safe_update"`'):]
+        bullet = bullet[:bullet.index(' - ')]
+        self.assertIn("If it stops for the owner's decision, do not attempt that revision again until the owner decides; "
+                      'its open request or recorded gap holds it, and a newer revision is a new attempt.', bullet)
+        self.assertEqual(updates.count(
+            "An automatic update that stopped for the owner's decision is not attempted again for that revision until the "
+            'owner decides; its open request or recorded gap holds it, and a newer revision is a new attempt.'), 1)
+        # It sits with the automatic-mode authority it limits, before the fresh host trials section.
+        automatic = updates[updates.index('**Automatic** mode authorizes the swap at the pinned SHA'):updates.index('### Fresh host trials')]
+        self.assertIn('is not attempted again for that revision until the owner decides', automatic)
+
+    def test_the_move_from_3_24_is_one_mechanical_migration_entry(self):
+        heading = 'From before 3.25: update checks follow sessions, not a clock'
+        manifest = json.loads((STARTER / 'manifest.json').read_text())
+        self.assertEqual(manifest['starter_revision'], '3.25')
+        self.assertEqual([m for m in manifest['migrations'] if m['heading'] == heading],
+                         [{'heading': heading, 'before': '3.25', 'mechanical': True}])
+        raw = MIGRATIONS.read_text()
+        entry = raw[raw.index('## ' + heading):]
+        entry = flat(entry if entry.find('\n## ', 1) < 0 else entry[:entry.find('\n## ', 1)])
+        self.assertIn('The swap alone carries this entry.', entry)
+        self.assertIn('Leave `.director/.update-check.json` as it is.', entry)
 
 
 # --- Revision 3.18 (December 5, 2026): an update is a swap ------------------------------------------------------
@@ -2621,7 +2758,7 @@ def swap_page_gaps(raw):
         # step 10: conditional review
         'If a file was set aside, anything was merged, a migration needed judgment, or the store or its schema changed, get '
         'the independent review ("Who updates, and when to review"). Otherwise the update is finished on these checks.',
-        'Stop here when every step went cleanly. Read a section below only when a step sends you there, or for daily discovery.',
+        'Stop here when every step went cleanly. Read a section below only when a step sends you there, or for update discovery.',
     ))
 
 

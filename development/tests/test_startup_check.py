@@ -276,63 +276,121 @@ class StartupCheckTests(unittest.TestCase):
                                         'DIRECTOR.md':'8de2c7a1b1996d9f7a07d1f65c42d5d21545e384af5a6bbe3c4f98a690d29f75'})
         for name,data in STUBS.items():self.assertTrue(data.startswith(MARKER),name)
 
-    def test_update_discovery_hint_reads_only_the_local_cache(self):
-        cases=[(None,None,'due'),({'schema_version':1,'last_attempt':time.time()-10},None,'not_due'),
-               ({'schema_version':1,'last_attempt':time.time()-90000},None,'due'),
-               ({'schema_version':1,'last_attempt':'yesterday'},None,'unknown'),
-               ({'schema_version':1,'last_attempt':time.time()-90000},{'schema_version':1,'mode':'off'},'off')]
-        for cache,policy,expected in cases:
-            with self.subTest(expected=expected,cache=cache):
-                for name,value in (('.update-check.json',cache),('update-policy.json',policy)):
-                    path=self.root/name
-                    if value is None:path.unlink(missing_ok=True)
-                    else:path.write_text(json.dumps(value))
-                before=self.tree();r=self.run_check()
-                self.assertEqual(r['status'],'evidence_matched');self.assertEqual(r['update_check'],expected)
-                self.assertEqual(before,self.tree())
-        (self.root/'update-policy.json').unlink();(self.root/'.update-check.json').write_text('{not json')
-        self.assertEqual(self.run_check()['update_check'],'unknown')
+    def test_update_discovery_hint_reads_only_the_policy_and_ignores_the_cache(self):
+        # Revision 3.25: `due` unless the policy turns checks off (`off`) or cannot be read (`unknown`); the cache is never
+        # read, so a fresh, future, 3.24-shaped, garbage or symlinked cache changes nothing. Known-bad (3.24): `not_due`
+        # from a recent last_attempt, `unknown` from a malformed cache.
+        now = time.time()
+        outside = Path(self.temp.name) / 'outside-cache.json'
+        outside.write_text(json.dumps({'schema_version': 1, 'last_attempt': now}))
+        caches = {'absent': None,
+                  'one second old': json.dumps({'schema_version': 1, 'last_attempt': now - 1}),
+                  'written by 3.24': json.dumps({'schema_version': 1, 'last_attempt': now - 1, 'result': 'checking',
+                                                 'next_check_at': now + 86_399, 'baseline': {'source_sha': 'a' * 40}}),
+                  'future': json.dumps({'schema_version': 1, 'last_attempt': now + 10 ** 6}),
+                  'non-numeric': json.dumps({'schema_version': 1, 'last_attempt': 'yesterday'}),
+                  'malformed': '{not json',
+                  'other schema': json.dumps({'schema_version': 2}),
+                  'symlink': outside}
+        policies = {'absent': (None, 'due'),
+                    'notify': (json.dumps({'schema_version': 1, 'mode': 'notify'}), 'due'),
+                    'automatic': (json.dumps({'schema_version': 1, 'mode': 'automatic', 'authorization': 'fixture'}), 'due'),
+                    'off': (json.dumps({'schema_version': 1, 'mode': 'off'}), 'off')}
+        cache_path, policy_path = self.root / '.update-check.json', self.root / 'update-policy.json'
+        for policy_name, (policy, expected) in policies.items():
+            for cache_name, cache in caches.items():
+                with self.subTest(policy=policy_name, cache=cache_name):
+                    for path, value in ((cache_path, cache), (policy_path, policy)):
+                        if path.is_symlink() or path.exists():
+                            path.unlink()
+                        if isinstance(value, Path):
+                            path.symlink_to(value)
+                        elif value is not None:
+                            path.write_text(value)
+                    before = self.tree()
+                    r = self.run_check()
+                    self.assertEqual(r['status'], 'evidence_matched')
+                    self.assertEqual(r['update_check'], expected)
+                    self.assertEqual(before, self.tree())
+        # The checker's source names no cache at all.
+        self.assertNotIn('.update-check.json', (self.root / 'startup_check.py').read_text())
 
-    def test_update_discovery_prompt_in_next_matches_due_unknown_not_due_and_off(self):
+    def test_unreadable_policy_is_unknown_and_no_mode_is_guessed(self):
+        cache_path, policy_path = self.root / '.update-check.json', self.root / 'update-policy.json'
+        cache_path.write_text(json.dumps({'schema_version': 1, 'last_attempt': time.time()}))
+        outside = Path(self.temp.name) / 'outside-policy.json'
+        outside.write_text(json.dumps({'schema_version': 1, 'mode': 'off'}))
+        cases = {'malformed': '{not json',
+                 'not an object': json.dumps(['off']),
+                 'unknown mode': json.dumps({'schema_version': 1, 'mode': 'weekly'}),
+                 'no mode': json.dumps({'schema_version': 1}),
+                 'oversized': json.dumps({'schema_version': 1, 'mode': 'off', 'pad': 'x' * 64_001}),
+                 'symlink to an off policy': outside,
+                 'dangling symlink': Path(self.temp.name) / 'missing-policy.json',
+                 'directory': 'dir',
+                 # Nested past any recursion limit, under the 64,000-byte read cap.
+                 'deeply nested': '[' * 30_000 + ']' * 30_000}
+        for name, value in cases.items():
+            with self.subTest(policy=name):
+                if policy_path.is_symlink() or policy_path.is_file():
+                    policy_path.unlink()
+                elif policy_path.is_dir():
+                    policy_path.rmdir()
+                if isinstance(value, Path):
+                    policy_path.symlink_to(value)
+                elif value == 'dir':
+                    policy_path.mkdir()
+                else:
+                    policy_path.write_text(value)
+                before = self.tree()
+                r = self.run_check()
+                self.assertEqual(r['status'], 'evidence_matched')
+                self.assertEqual(r['update_check'], 'unknown')
+                self.assertEqual(before, self.tree())
+
+    def test_update_discovery_returns_unknown_for_a_deeply_nested_policy_without_raising(self):
+        spec = importlib.util.spec_from_file_location('startup_check_nested', self.root / 'startup_check.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        policy = '[' * 30_000 + ']' * 30_000
+        self.assertLessEqual(len(policy), 64_000)
+        (self.root / 'update-policy.json').write_text(policy)
+        self.assertEqual(module.update_discovery(self.root), 'unknown')
+        # Known-bad: json.loads on it raises RecursionError, which the check must not let through.
+        with self.assertRaises(RecursionError):
+            json.loads(policy)
+
+    def test_update_discovery_prompt_in_next_matches_due_unknown_and_off(self):
         cache_path = self.root / '.update-check.json'
         policy_path = self.root / 'update-policy.json'
         due_prompt = 'Update discovery is due: read .director/cards/update-check.md and run the update check once.'
         unknown_prompt = 'Update discovery is unknown: read .director/cards/update-check.md and run the update check once.'
-        # Missing cache -> due.
-        cache_path.unlink(missing_ok=True)
-        policy_path.unlink(missing_ok=True)
-        due = self.run_check()
-        self.assertEqual(due['update_check'], 'due')
-        self.assertIn(due_prompt, due['next'])
-        self.assertIn('Recovery steps in the AGENTS.md Director block', due['next'])
-        # Corrupt or non-numeric last_attempt -> unknown.
-        for bad in ('{not json', json.dumps({'schema_version': 1, 'last_attempt': 'yesterday'})):
-            cache_path.write_text(bad)
-            unknown = self.run_check()
-            self.assertEqual(unknown['update_check'], 'unknown')
-            self.assertIn(unknown_prompt, unknown['next'])
-        # Symlink cache -> unknown.
-        cache_path.unlink()
-        outside = Path(self.temp.name) / 'outside-cache.json'
-        outside.write_text(json.dumps({'schema_version': 1, 'last_attempt': time.time()}))
-        cache_path.symlink_to(outside)
-        symlink_unknown = self.run_check()
-        self.assertEqual(symlink_unknown['update_check'], 'unknown')
-        self.assertIn(unknown_prompt, symlink_unknown['next'])
-        cache_path.unlink()
-        # Recent attempt -> not_due, no update-check prompt in next.
-        cache_path.write_text(json.dumps({'schema_version': 1, 'last_attempt': time.time() - 10}))
-        not_due = self.run_check()
-        self.assertEqual(not_due['update_check'], 'not_due')
-        self.assertNotIn('Update discovery is', not_due['next'])
-        self.assertNotIn('update-check.md', not_due['next'])
-        # Policy off -> off, no update-check prompt in next even when stale.
+        seen = set()
+        # No policy -> due, whatever the cache holds: none, or an attempt a second ago.
+        for cache in (None, {'schema_version': 1, 'last_attempt': time.time() - 1}):
+            cache_path.unlink(missing_ok=True)
+            if cache is not None:
+                cache_path.write_text(json.dumps(cache))
+            due = self.run_check()
+            seen.add(due['update_check'])
+            self.assertEqual(due['update_check'], 'due')
+            self.assertIn(due_prompt, due['next'])
+            self.assertIn('Recovery steps in the AGENTS.md Director block', due['next'])
+        # A policy that cannot be read -> unknown, with the same instruction to run the check once.
+        policy_path.write_text('{not json')
+        unknown = self.run_check()
+        seen.add(unknown['update_check'])
+        self.assertEqual(unknown['update_check'], 'unknown')
+        self.assertIn(unknown_prompt, unknown['next'])
+        # Policy off -> off, no update-check prompt in next, even with a cache a day old.
         cache_path.write_text(json.dumps({'schema_version': 1, 'last_attempt': time.time() - 90000}))
         policy_path.write_text(json.dumps({'schema_version': 1, 'mode': 'off'}))
         off = self.run_check()
+        seen.add(off['update_check'])
         self.assertEqual(off['update_check'], 'off')
         self.assertNotIn('Update discovery is', off['next'])
         self.assertNotIn('update-check.md', off['next'])
+        self.assertEqual(seen, {'due', 'unknown', 'off'})
 
     def test_claude_entrypoint_that_only_imports_agents_passes_with_one_marked_block(self):
         # November 9 update layout: CLAUDE.md is exactly the import, AGENTS.md holds the only block.

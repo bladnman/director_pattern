@@ -16,7 +16,7 @@ before the action the block's table names. The block's source is
 checks and the installer do not show that an agent follows the block after a
 compaction.
 
-The manifest's `starter_revision` (now 3.24) is a readable revision number bumped
+The manifest's `starter_revision` (now 3.25) is a readable revision number bumped
 with each published payload change; `starter_version` stays the install-format
 number. An installed project updates through [UPDATES](payload/UPDATES.md): the block
 and every payload file are swapped whole for the pinned published bytes, checked
@@ -64,7 +64,7 @@ for a different project. UUID event IDs support distinct cross-machine operation
 
 The manifest includes the worker foundation, the eight action cards, deferred
 operational/record/learning guides, the request-store backend and its CLI,
-canonical-note learning, daily discovery, the update tool and the conversation-title
+canonical-note learning, update discovery, the update tool and the conversation-title
 helper with its host adapters. Code on disk is not startup model context. `plan`
 reports exact per-file and total bytes, the standing block and project-section bytes
 and each card's bytes, for information; no size limit applies to a project's
@@ -107,7 +107,7 @@ This local check does not prove native-host behavior or broader acceptance.
 Mature projects state their exact receipt/config/selected-guard command in the
 project section, with the structures in OPERATIONS;
 a project with its own tracker uses its authoritative known contract, not invented JSON state.
-The check also reports whether daily update discovery is due, whether the block still
+The check also reports whether update discovery is due, whether the block still
 matches its recorded baseline, and what to do next. An edited block, or a missing or
 empty project section or one without a check command, blocks the check.
 
@@ -165,8 +165,8 @@ is a separate closure duty even when no learning review is due.
 [OPERATIONS](payload/OPERATIONS.md) owns the check's structures and the context-budget
 preflight; the cards own staffing, requests, supervision, knowledge, update
 discovery, privacy, the badge and conversation titles.
-[UPDATES](payload/UPDATES.md) covers rolling 24-hour active-session metadata discovery
-including failures; notify(default), explicit automatic, and off choices; exact
+[UPDATES](payload/UPDATES.md) covers metadata discovery at each session start and
+break, including failures; notify(default), explicit automatic, and off choices; exact
 published pins, backups, the swap with set-aside of local edits, schema/privacy
 preservation, rollback and the install record. The deterministic helper only checks
 metadata/saves preferences; automatic application is actual scoped owner/worker work,

@@ -325,3 +325,23 @@ The swap alone carries this entry.
   card now tells a Director to mention, in one line, a `skipped` result whose reason
   names a subagent's or child's run.
 - **Nothing to do.** The config switch and the ledger folder stay as they are.
+
+## From before 3.25: update checks follow sessions, not a clock
+
+The swap alone carries this entry.
+
+- **What changes.** `.director/update_check.py` reads the published metadata each
+  time it runs: it no longer waits 24 hours between checks, and its results no longer
+  carry `throttled` or `next_check_at`. `.director/startup_check.py` reports
+  `update_check` from the update policy alone (`due`, `off` or `unknown`; `not_due`
+  is gone) and no longer reads the cache. The block and the update-check card run the
+  check at the first reply of a session, after each break and whenever the user
+  asks, with no 24-hour re-check.
+- **The old cache needs no step.** Leave `.director/.update-check.json` as it is. The
+  helper keeps it as a record of the last check, whatever its `last_attempt` says.
+  A cache the helper cannot read or does not understand is left untouched and
+  reported as `cache_error`; it no longer blocks the check.
+- **Nothing else moves.** No file is added, removed or renamed, and the project
+  section, including an `Update check` line, is unchanged. Project text that restates
+  the old 24-hour rule (in PROJECT, a role file or a template's docs) is the kind of
+  restated rule the swap page asks you to report.

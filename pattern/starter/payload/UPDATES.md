@@ -143,7 +143,7 @@ docs. A byte swap cannot catch that. When you meet one, report it to the Directo
 with file and line; do not keep it silently or rewrite it yourself.
 
 Stop here when every step went cleanly. Read a section below only when a step sends
-you there, or for daily discovery.
+you there, or for update discovery.
 
 END swap page
 
@@ -301,8 +301,10 @@ missing payload file counts as upstream, except a held one), not arbitrary incom
 instructions or destructive conflict resolution, and not a migration entry that asks
 for the owner's go-ahead. Unknown provenance, new dependencies, expanded authority or
 a store or schema change keeps the prior revision and goes to the owner for an
-explicit decision. Do not attempt a failed update again on every
-turn; the daily discovery window already limits retries. Never run incoming
+explicit decision. An automatic update that stopped for the owner's decision is not
+attempted again for that revision until the owner decides; its open request or
+recorded gap holds it, and a newer revision is a new attempt. Do not retry any failed
+update on every turn. Never run incoming
 downloaded helper code as an unattended installer.
 
 ### Fresh host trials
@@ -457,39 +459,39 @@ installed path (`.director/<name>`) in the current `payload` or `removed` list t
 list of hashes. A file whose hash appears under its path for any revision holds
 published bytes, whichever revision it came from.
 
-## Daily discovery and project preference
+## Update discovery and project preference
 
-The Project Director runs a tiny metadata check on the first turn of an active
-session when due or unknown (including greetings and discussion) and once 24 hours
-pass in a long session, at most once per rolling 24 hours, and defaults to notifying
-the user. No worker, optional outcome Director, bootstrap, or global skill starts
-these checks. This adds no daemon, scheduler, runtime installation, dependency, or
-wakeup. Existing project and host permissions still apply.
+The Project Director runs a tiny metadata check at its first reply of a session and
+after each break (a compaction or session resume), including on greetings and
+discussion, and whenever the user asks to check for updates. It defaults to
+notifying the user. No worker, optional outcome Director, bootstrap, or global skill
+starts these checks. This adds no daemon, scheduler, runtime installation,
+dependency, or wakeup. Existing project and host permissions still apply.
 
-Keep `startup_check.py` itself local and read-only. When it reports `update_check` as
-`due` or `unknown` (and on a later turn in a long session once `next_check_at` / 24
-hours passes), run `update_check.py` once before replying—including on a greeting or
-discussion—either directly or through a supported background route, so the first reply
-of the day can include any update notice right away. (`not_due` and `off` need no
-action.) If it cannot run yet, retain the due check in context and run it at the next
-opportunity; do not invent execution.
+Keep `startup_check.py` itself local and read-only. It reports `update_check` from
+the project's policy alone: `off` when checks are off, `unknown` when the policy
+cannot be read, otherwise `due`. When it reports `due` or `unknown`, run
+`update_check.py` once before replying—including on a greeting or discussion—either
+directly or through a supported background route, so that reply can include any
+update notice. (`off` needs no action.) If it cannot run yet, retain the due check in
+context and run it at the next opportunity; do not invent execution.
 
 Once the swap's checks pass (`startup_check.py` reports `evidence_matched` with
 `director_block: unchanged` under [OPERATIONS](OPERATIONS.md#installation-evidence)),
 `.director/install.json` is the one install record for both the startup check and
-daily discovery—no separate acceptance receipt is needed, and a fresh host trial,
+update discovery—no separate acceptance receipt is needed, and a fresh host trial,
 pending or not, never holds discovery. A required check that has not passed keeps its
 gate. Discovery grants no update authorization.
 
 The absent `update-policy.json` means **notify**. With a new `starter_revision`
-available, tell the user once using the helper's `message`: **Director Pattern
+available, tell the user using the helper's `message`: **Director Pattern
 <new> is available (you have <current>). Say "update director pattern" to update.**
-Emit it once for that 24-hour window; do not repeat cached notices on each turn. A
-failed check is a quiet best-effort result, not a reason to delay
-the user's work or retry on every reply. Return errors once to the Director;
-explain an actionable persistent gap when relevant without repeating user alerts on
-each turn. No check runs while the project is inactive; "daily" means the next active
-interaction after 24 hours, not midnight or a background appointment.
+Tell them once per conversation for a given new revision; do not repeat it on later
+turns. A failed check is a quiet best-effort result, not a reason to delay the
+user's work or retry on every reply; the next session or break checks again. Return
+errors once to the Director; explain an actionable persistent gap when relevant
+without repeating user alerts on each turn. No check runs while the project is
+inactive.
 
 When the user says **“always update director pattern”**, preserve that source and
 use the existing authorized owner/execution route to save **automatic** for
@@ -526,17 +528,17 @@ Preserve unknown project fields; reject an unknown schema or malformed policy
 for review rather than resetting it. It is project configuration, not a new
 request-ledger schema, and is never a completed template seed.
 
-The ignored `.update-check.json` caches schema 1, UTC `last_attempt` (including
-failure/interruption), last success/result, and the published source baseline.
-A nonblocking `.update-check.lock` serializes cooperating local chats and preference
-writes; atomic replacement prevents partial JSON. Busy callers return quietly. Retain `next_check_at` in the active conversation
-so same-day turns skip the helper too; do not spawn a model merely to read the
-cache. A new conversation reuses the existing owner/tool route to read it.
-A policy change retains the daily attempt window. Clock rollback stays throttled
-until that timestamp plus 24 hours. Corrupt/unknown caches fail closed without
-network or automatic reset; preserve them for review. Do not delete/reset a cache
-to force another routine check. The cache/lock are local to one machine; separate
-checkouts can each check once a day. This is no cross-machine scheduler or lock.
+The ignored `.update-check.json` is a diagnostic record, schema 1: `last_attempt`
+(UTC Unix seconds), the last `result`, `last_success` and the published source
+`baseline`. It answers when the project last checked and what came back; it gates
+nothing, and every check reads the metadata. A nonblocking `.update-check.lock`
+serializes cooperating local chats and preference writes; atomic replacement
+prevents partial JSON. Busy callers return quietly. A cache the helper cannot read or
+does not understand (another schema, a symlink, malformed JSON) does not stop the
+check: the helper leaves it untouched for review and reports `cache_error`. Mention
+that once and never reset the cache automatically. After review the owner may move
+the unreadable cache aside; the next check writes a fresh one. The cache and lock are
+local to one machine.
 
 ### Concrete metadata source and response
 
@@ -545,7 +547,8 @@ The helper performs bounded HTTPS-only reads (no redirects, 4-second per-read ti
 installs do not hit GitHub's 60 req/hr/IP rate limit):
 
 1. **Primary (1 request):** `https://director.metal-sole.com/version.json` → validates
-   `schema_version: 1`, `source`, `source_sha`, and `starter_revision`.
+   `schema_version: 1`, `source`, `source_sha`, and `starter_revision`. The site
+   caches this response at its edge, so each check is one small read.
 2. **Automatic fallback (if the primary fails):**
    `https://github.com/bladnman/director_pattern/info/refs?service=git-upload-pack`
    (Git smart-HTTP pkt-line `refs/heads/main` → `upstream_sha`). If `upstream_sha`
@@ -568,16 +571,16 @@ revision). A record without them needs review and a
 correct install record at the next update; never guess or promote an unpublished
 SHA. Metadata equality alone never promotes source authority.
 
-The helper returns JSON: `current`, `available`, `throttled`, `off`, `busy`, or
-`error`, including `current_revision`, `upstream_revision`, `source_sha`,
-`upstream_sha`, `metadata_source` (`cloudflare`, `github-git`, or `github-raw`), and
-`next_check_at`. An available notify result has `action: "notify"` and the exact
+The helper returns JSON: `current`, `available`, `off`, `busy`, or `error`,
+including `current_revision`, `upstream_revision`, `source_sha`, `upstream_sha` and
+`metadata_source` (`cloudflare`, `github-git`, or `github-raw`), plus `cache_error`
+when the cache was left untouched or could not be written. An available notify result has `action: "notify"` and the exact
 `message`; an automatic result has `action: "request_safe_update"` and pinned
 `upstream_sha`.
 The Director entrusts that update through its existing bounded execution
 route, retaining the same SHA for staging and review. The helper only changes
 policy/cache, never contracts, source pointers, records, or project state. Cached
-results are diagnostic and never reissued as actions within the 24-hour window.
+results are diagnostic and never reissued as actions.
 An `available` automatic result is a real pending safe-update operation, not proof
 of application. Execute it only when the current host can perform the swap;
 otherwise retain the pinned pending operation and reason and inform the user of the
@@ -594,8 +597,8 @@ as accepted publication; the exact published base and an adapted or candidate
 payload stay separate, even if their trees later become equal.
 
 If no known published base exists, retain the provenance gap. At the next authorized
-update, the swap's pin and published hashes establish it; then run discovery subject
-to its existing daily window. Do not reinstall, reset the cache or promote
+update, the swap's pin and published hashes establish it; discovery then runs at the
+next session or break as usual. Do not reinstall, reset the cache or promote
 acceptance to satisfy the checker. If transport or comparison is
 unavailable, retain a visible pending gap with the actual failure and next
 opportunity. Do not retry each turn or hide a permanent no-check state. Explicit

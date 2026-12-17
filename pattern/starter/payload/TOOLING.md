@@ -249,15 +249,15 @@ host handles and partial artifacts before replacement work; state changes stop n
 agent. Neither files nor this helper provide continuous supervision or a wakeup.
 
 
-## Daily update discovery is separate from request storage
+## Update discovery is separate from request storage
 
 The base-payload [update_check.py](update_check.py) implements the
-[UPDATES daily check](UPDATES.md#daily-discovery-and-project-preference). It needs
+[UPDATES update discovery](UPDATES.md#update-discovery-and-project-preference). It needs
 no request store/config, so projects with their own tracker use the same discovery.
 Only the project Director arranges checks through the existing authorized
 execution route; no worker/owner startup invokes it automatically. It returns
 data and never updates contracts or request records. Runtime availability,
-metadata endpoints, policy commands, receipt schema, daily failure throttle,
+metadata endpoints, policy commands, receipt schema, the diagnostic cache,
 concurrency limits, and safe automatic-update handling are specified in UPDATES.
 
 END TOOLING.md

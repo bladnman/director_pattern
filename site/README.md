@@ -10,7 +10,7 @@ summarizes them and links there; it is not an installer. The page and the agent
 guide link only files that exist in this repository, and `tests/site.test.mjs`
 checks their copy against the starter's own files. The page shows no revision
 number: its badge links the starter README, which states the current
-`starter_revision`, and `/version.json` serves that number for the daily update
+`starter_revision`, and `/version.json` serves that number for the update
 check.
 Visitors paste requests into their existing project agent, rather than a terminal.
 The browser cannot inspect a local project or claim an installation is present.
@@ -117,8 +117,9 @@ The status example explains the four sparse markers and the **📋 SitRep** repo
 heading without claiming activity. That heading belongs to a labeled status report,
 given when several streams moved or the user asks and not on a clock, while the
 checked Project Director keeps its `🎬` reply prefix; workers and scoped child
-Directors use assigned emoji names. The update section summarizes daily discovery
-(while the project is active, at most once per rolling 24 hours, notify by default,
+Directors use assigned emoji names. The update section summarizes update discovery
+(on the Project Director's first reply of a session, after a break and whenever the
+user asks, with a new revision mentioned once per conversation; notify by default,
 “always update director pattern” for project-scoped standing authorization, or off),
 the backup and comparison of installed, current and incoming versions, what is
 managed and what stays project-owned, and that fresh host trials are the

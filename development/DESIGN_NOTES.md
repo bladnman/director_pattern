@@ -3860,3 +3860,157 @@ number) and regenerated `hashes.json`. The block is unchanged.
   Codex markers are present; if Claude Desktop's session record lags behind a new
   session id after a clear, the Desktop guard skips that conversation's own Director
   (unverified).
+
+## Update checks at session events, no 24-hour throttle (starter 3.25) — December 17, 2026
+
+These notes cover starter revision 3.25, drafted in the working tree on top of
+published 3.24 and recorded under
+[R11](RATIONALE.md#r11--update-from-a-pinned-public-source-without-replacing-project-state)
+(December 17), with cross-references in R10 and R18. The
+[matrix](BEHAVIOR_PARITY.md#update-check-on-session-events-no-24-hour-throttle--december-17-2026)
+holds the disposition of each purpose the throttle served. Changed in
+`pattern/starter/`: `payload/update_check.py` (`check` reads the metadata on every
+call; the cache becomes a record that gates nothing), `payload/startup_check.py`
+(`update_discovery` reads the update policy only), `agents/block.md` (the check
+paragraph and the update-check row), `payload/cards/update-check.md`,
+`payload/UPDATES.md` (the section is now
+[Update discovery and project preference](../pattern/starter/payload/UPDATES.md#update-discovery-and-project-preference)),
+wording in `payload/API.md`, `payload/OPERATIONS.md` and `payload/TOOLING.md`,
+`manifest.json` (`3.25` and one mechanical migration entry), `MIGRATIONS.md` ("From
+before 3.25"), `README.md` and regenerated `hashes.json`. The site's source copy
+(`site/public/index.html`, `site/public/install.md`, `site/README.md`) changed with
+it; its deployment keeps its own authorization and is not claimed here.
+
+### Regression cases it must keep
+
+- Two checks seconds apart both read the metadata; neither returns `throttled` or a
+  next-check time.
+- A cache left by the 3.24 helper (with `last_attempt`, a baseline and stale fields
+  such as `next_check_at`) does not stop the check; the stale fields are kept as
+  unknown fields and gate nothing, and the record is then updated.
+- A cache the helper cannot read or does not understand does not stop the check and
+  keeps its bytes; the result reports it as `cache_error`. A failed cache write is
+  reported the same way and is not fatal.
+- `off` reads nothing and writes nothing; a held lock gives `busy`; saving a
+  preference reads nothing.
+- Offline twice in a row: two `error` results, each after its reads; neither
+  suppresses the next.
+- The startup check reports `update_check` from the policy alone: `due`, `off`, or
+  `unknown` when the policy cannot be read (a symlinked policy is not followed); no
+  mode is guessed and `not_due` never appears. A policy with a valid mode but an
+  unsupported schema, or `automatic` without an authorization, gives `due` at
+  startup and `error` from the check: the check fails quietly once and says why.
+  This is the change's own design choice, kept for simplicity and open to the
+  maintainer's review.
+- Shipped text names the session events (first reply of a session, after a break,
+  on request) and one notice per conversation, and carries no 24-hour, daily,
+  throttle, `next_check_at` or `not_due` wording.
+
+### Checks and claim boundary
+
+- **Status:** decided; implemented in the working tree, tested by fixtures,
+  independently reviewed and approved (first verdict "approve with minor fixes";
+  after the fixes, "approve"); not committed when this was written; not published;
+  fresh host trials pending, none run; the live GitHub fallback not run.
+- **Fixes applied after independent review.** An automatic update that stopped for
+  the owner's decision is not attempted again for that revision until the owner
+  decides (its open request or recorded gap holds it; a newer revision is a new
+  attempt), which keeps the retry cap the window used to give; the card and UPDATES
+  say so. UPDATES states the way out for a persistent `cache_error`: after review the
+  owner may move the cache aside. `read_json` and `_fetch_json` in `update_check.py`
+  turn a `RecursionError` from a deeply nested file into an ordinary failure, so a
+  nested cache gives `cache_error`, a nested policy an `error` result and a nested
+  primary response falls back; `startup_check.py`'s `update_discovery` returns
+  `unknown` for a nested policy. The test that no time gate remains in the helper,
+  and `test_block_route.py`'s retired-gate pattern, are now exact regular
+  expressions. The review also corrected two claims in the rationale: the 4-second
+  timeout bounds each socket operation, not a whole read, and does not bound name
+  resolution; and a notice may repeat after a compaction, which is accepted for
+  simplicity.
+- **Tests for the fixes, by the test author.** In `UpdateCheckTests`:
+  `test_a_deeply_nested_cache_does_not_stop_the_check_and_keeps_its_bytes`,
+  `test_a_deeply_nested_policy_gives_an_error_result_without_network` and
+  `test_a_deeply_nested_primary_response_falls_back`. In `test_startup_check.py`:
+  `test_update_discovery_returns_unknown_for_a_deeply_nested_policy_without_raising`,
+  and a deeply nested case added to
+  `test_unreadable_policy_is_unknown_and_no_mode_is_guessed`. In
+  `UpdateDiscoverySessionEventsRevision325Tests`:
+  `test_an_automatic_update_held_for_the_owner_is_not_retried_for_that_revision`,
+  which pins the retry rule in the card and UPDATES. Known-bad: with the
+  `RecursionError` handling removed, all four nested-file tests error. The test
+  author's run after the fixes: the development suite ran 543 tests OK and `site/`
+  passed 18 of 18. The two 538-test runs below predate the fixes.
+- **Independent re-review of the fixes:** verdict "approve". The reviewer confirmed
+  each fix correct and complete and that the review's earlier confirmations still
+  hold, and ran the development suite (543 tests OK), `site/` (18 of 18), the hash
+  check (exit 0) and the nested-file cases at a depth of 100,000.
+- **Final rerun by the Project Director** after the last code and test edit,
+  December 17: the development suite ran 543 tests OK, `site/` ran 18 tests with 18
+  passing and 0 failing, and `python3 development/starter_hashes.py --check` exited
+  0.
+- **Open follow-up, not fixed in 3.25:** the reviewer's optional note that a cache moved aside but left inside `.director/` is not ignored by `.gitignore`.
+- **Fixture and static checks, by an independent test author.** The full suite ran
+  538 tests OK with
+  `PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s development/tests`
+  (after the pattern change and before the test updates it gave 45 failures and 10
+  errors). `site/` passed 18 of 18 under `npm test`, and
+  `python3 development/starter_hashes.py --check` exited 0.
+- **First rerun by the Project Director**, December 17, before the review fixes:
+  the development suite ran 538 tests OK, `site/` ran 18 tests with 18 passing and 0
+  failing, and `python3 development/starter_hashes.py --check` exited 0.
+- **Renamed tests.** `DailyCheckTests` is now `UpdateCheckTests`
+  (`test_update_check.py`);
+  `test_update_discovery_prompt_in_next_matches_due_unknown_not_due_and_off` is now
+  `test_update_discovery_prompt_in_next_matches_due_unknown_and_off` and
+  `test_update_discovery_hint_reads_only_the_local_cache` is now
+  `test_update_discovery_hint_reads_only_the_policy_and_ignores_the_cache`
+  (`test_startup_check.py`);
+  `test_installed_updater_failure_window_preferences_and_manifest_receipt` is now
+  `test_installed_updater_failures_preferences_and_manifest_receipt`
+  (`test_behavior_parity.py`).
+- **New tests.** In `UpdateCheckTests`:
+  `test_back_to_back_checks_each_read_the_metadata_and_none_is_throttled`,
+  `test_a_cache_left_by_the_3_24_helper_still_lets_the_check_read_and_is_then_updated`,
+  `test_unreadable_or_unknown_cache_never_blocks_the_check_and_keeps_its_bytes`,
+  `test_off_reads_nothing_and_writes_nothing`,
+  `test_offline_twice_in_a_row_both_read_and_neither_suppresses_the_next`,
+  `test_a_failed_cache_write_is_reported_and_not_fatal` and
+  `test_helper_source_has_no_time_gate`. In `test_startup_check.py`:
+  `test_unreadable_policy_is_unknown_and_no_mode_is_guessed`, beside the renamed hint
+  test. In `test_block_route.py`, `UpdateDiscoverySessionEventsRevision325Tests`
+  (five tests): no shipped 24-hour, daily, throttle, `next_check_at` or `not_due`
+  wording, with a known-bad read of the 3.24 files at `71f0e74`; the check runs at
+  each session start and break and on request; the startup check reports `due`,
+  `off` or `unknown` from the policy alone; helper results and the cache record gate
+  nothing; the move from 3.24 is one mechanical migration entry. In `site/`, the
+  existing test of the human page and agent guide now checks that the page, UPDATES,
+  the card and `install.md` agree on the first reply, after a break, on request and
+  once per conversation, and that none states a once-a-day, 24-hour, daily, rolling
+  or throttle limit.
+- **Known-bad comparisons, by the test author.** With the 3.24 helpers swapped into
+  a scratch clone, the update-check, startup-check and parity tests gave 61 failures
+  and 1 error. Eight deliberate breaks of the new helpers each failed at least one
+  test: `off` drops `cache_error`; an unreadable cache is reset; an unknown policy
+  mode reports `due`; an error result is not recorded; a failed cache write is fatal;
+  `off` writes the cache; a symlinked policy is followed; an unreadable cache blocks
+  the check.
+- **Live metadata, two calls against the site, by the Project Director:** the 3.25
+  `update_check.py` was copied into a scratch project with a published 3.24 install
+  record. Two back-to-back `check()` calls, with a counting wrapper around the real
+  fetcher, each fetched `https://director.metal-sole.com/version.json` (2 fetches in
+  all); both returned `status: current`, `metadata_source: cloudflare` and upstream
+  3.24, and neither was `throttled`. Two more back-to-back runs of the `check`
+  command also returned network results. The cache was written as a diagnostic record
+  (`last_attempt`, `last_success`, `result`, `baseline`). This shows the live primary
+  route without a throttle; it does not exercise the fallback or any host.
+- **Second live check, with the final helper, by the Project Director:** the scratch
+  project held a cache in the 3.24 shape whose `last_attempt` was 5 seconds old, with
+  `next_check_at` 24 hours ahead and `result: "checking"`, which the 3.24 helper
+  would have throttled. Two back-to-back `check()` calls each fetched
+  `https://director.metal-sole.com/version.json` (2 fetches in all), and both
+  returned `current` from `cloudflare`. Same limit: the fallback and host behavior
+  are not exercised.
+- **Not verified:** any live host behavior. One notice per conversation, the check
+  after a compaction, how long an offline first reply waits, and fallback load
+  during a site outage are all unobserved, and the live GitHub fallback has not run.
+  No installed project has updated to 3.25.
