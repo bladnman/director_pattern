@@ -32,7 +32,7 @@ spec = importlib.util.spec_from_file_location('update_tool_module', PAYLOAD / 'u
 update_tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(update_tool)
 
-NEXT = '3.26'                                                              # the fake next revision
+NEXT = '3.27'                                                              # the fake next revision
 AUTO = object()                                                            # the staged checkout's own HEAD
 TEMPLATE_STORE = '- Request store: the bundled store, with the card and manuals named above.'
 STORE_FILES = ('requests.py', 'request_store.py', 'API.md', 'RECORDS.md', 'TOOLING.md')

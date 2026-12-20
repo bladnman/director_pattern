@@ -267,7 +267,7 @@ class BlockTextTests(unittest.TestCase):
             'Delegate project investigations, reviews and changes to bounded subagents before doing the detailed work.',
             'Scope assignments, stay available to the user and evaluate returns.',
             'If subagents are unavailable or prohibited, report the gap and stop that work instead of doing it.',
-            'Choose tier and reasoning effort on every dispatch and set exposed host controls. Default: the strong tier at high effort (inheriting your model fits unless you know yours is lighter; pick a tier to step down or up, and set effort wherever exposed).',
+            "Choose and set tier and reasoning effort on every dispatch via exposed controls (separate or combined model-and-effort options); adopting this pattern is the user's standing explicit request where a tool gates options on user request. Default: the strong tier at high effort (a role or project override wins); for strong-tier work, inherit only if your model is not lighter and either effort matches, a separate control sets it, or only weaker presets exist.",
             'Capture each actionable request and later addition exactly before dependent work; split each separately finishable obligation into its own linked request.',
             'Discussion, greetings and simple replies need no capture or store manuals.',
             # Revision 3.15: duty 6 is event-driven; the five-minute SitRep clock is retired (EventDrivenReportingDecember3Tests).
@@ -1070,8 +1070,8 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.25)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.25')
+        self.assertIn("The manifest's `starter_revision` (now 3.26)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.26')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1305,7 +1305,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.25')
+        self.assertEqual(receipt['starter_revision'], '3.26')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -2679,7 +2679,7 @@ class UpdateDiscoverySessionEventsRevision325Tests(unittest.TestCase):
     def test_the_move_from_3_24_is_one_mechanical_migration_entry(self):
         heading = 'From before 3.25: update checks follow sessions, not a clock'
         manifest = json.loads((STARTER / 'manifest.json').read_text())
-        self.assertEqual(manifest['starter_revision'], '3.25')
+        self.assertEqual(manifest['starter_revision'], '3.26')
         self.assertEqual([m for m in manifest['migrations'] if m['heading'] == heading],
                          [{'heading': heading, 'before': '3.25', 'mechanical': True}])
         raw = MIGRATIONS.read_text()
@@ -2687,6 +2687,141 @@ class UpdateDiscoverySessionEventsRevision325Tests(unittest.TestCase):
         entry = flat(entry if entry.find('\n## ', 1) < 0 else entry[:entry.find('\n## ', 1)])
         self.assertIn('The swap alone carries this entry.', entry)
         self.assertIn('Leave `.director/.update-check.json` as it is.', entry)
+
+
+# --- Revision 3.26 (December 19, 2026): standing explicit request and 3-way inheritance guard ----------------------
+# The published 3.25 commit, the last with the 3.14 inheritance loophole; read with `git show` as known-bad text.
+LAST_3_25 = '775184695d8f3616eb1d736e1a3cfca5cb74e563'
+RETIRED_INHERITANCE_LOOPHOLE_314 = (
+    'inheriting your model fits unless you know yours is lighter',
+    'Inheriting your model fits strong-tier work unless yours is lighter',
+)
+PRIVATE_ID_326 = re.compile(r'\b(?:PROJ|REQ|UR)-[0-9a-f]{6,}\b', re.I)
+FORBIDDEN_STAFFING_ALIASES_326 = re.compile(
+    r'\b(codex|claude|cursor|antigravity|windsurf|copilot|openai|anthropic|google|'
+    r'opus|sonnet|haiku|fable|gemini|llama|mistral|deepseek|qwen|grok|'
+    r'gpt[-0-9a-z.]*|o[0-9](-mini)?|flash(_lite)?|pro|mini|nano)\b',
+    re.I,
+)
+
+
+def staffing_326_standing_request_gaps(block_text, staffing_text):
+    """Missing standing-explicit-request or user/host boundary clauses in block duty 3 and cards/staffing.md."""
+    gaps = []
+    block_clause = (
+        "Choose and set tier and reasoning effort on every dispatch via exposed controls "
+        "(separate or combined model-and-effort options); adopting this pattern is the user's "
+        "standing explicit request where a tool gates options on user request."
+    )
+    if block_clause not in block_text:
+        gaps.append('block.md missing standing explicit request clause')
+    if 'Preserve project, host and user authority' not in block_text:
+        gaps.append('block.md missing host/user authority boundary')
+    staffing_clause = (
+        "Adopting this pattern is the user's standing explicit request to set tier and effort on every "
+        "dispatch—including combined or undescribed options gated on user request or explicit instructions, "
+        "unless the user says otherwise or the host forbids it."
+    )
+    if staffing_clause not in staffing_text:
+        gaps.append('cards/staffing.md missing standing explicit request and user/host boundary clause')
+    if 'Omission falls back to the parent and is not a choice.' not in staffing_text:
+        gaps.append('cards/staffing.md missing omission warning')
+    return gaps
+
+
+def staffing_326_override_precedence_gaps(block_text, staffing_text):
+    """Missing role/project override precedence clauses in block duty 3 and cards/staffing.md."""
+    gaps = []
+    if 'Default: the strong tier at high effort (a role or project override wins);' not in block_text:
+        gaps.append('block.md missing role/project override precedence')
+    if ("Default: the strong tier at high effort, chosen at dispatch via separate or combined controls; "
+            "a role's suggested start, role file or project override wins.") not in staffing_text:
+        gaps.append('cards/staffing.md missing role/project override precedence')
+    return gaps
+
+
+def staffing_326_inheritance_guard_gaps(block_text, staffing_text):
+    """Missing 3-way inheritance guard or lingering 3.14/3.25 loophole in block duty 3 and cards/staffing.md."""
+    gaps = []
+    block_guard = (
+        'for strong-tier work, inherit only if your model is not lighter and either effort matches, '
+        'a separate control sets it, or only weaker presets exist.'
+    )
+    if block_guard not in block_text:
+        gaps.append('block.md missing 3-way inheritance guard')
+    staffing_guard = (
+        'For strong-tier work, inherit only if your model is not lighter and either effort matches, '
+        'a separate control sets it, or only weaker presets exist; otherwise pick a matching option, '
+        'not higher parent effort.'
+    )
+    if staffing_guard not in staffing_text:
+        gaps.append('cards/staffing.md missing 3-way inheritance guard')
+    for loophole in RETIRED_INHERITANCE_LOOPHOLE_314:
+        if loophole in block_text:
+            gaps.append('block.md carries retired 3.14/3.25 loophole: ' + loophole)
+        if loophole in staffing_text:
+            gaps.append('cards/staffing.md carries retired 3.14/3.25 loophole: ' + loophole)
+    return gaps
+
+
+class StaffingExplicitRequestAndInheritanceGuardRevision326Tests(unittest.TestCase):
+    """Revision 3.26 wording: adopting the pattern is the user's standing explicit request where a tool gates
+    options on user request (including combined or undescribed options) while preserving user-override and
+    host-forbids boundaries; role/project overrides win over the strong-high default; and strong-tier
+    inheritance requires the 3-way guard instead of the 3.14/3.25 'unless yours is lighter' loophole.
+    Static text checks only; none of this establishes live host dispatch behavior."""
+
+    def current_texts(self):
+        return flat(installer.BLOCK), flat((PAYLOAD / 'cards/staffing.md').read_text(encoding='utf-8'))
+
+    def last_325(self, relative):
+        result = subprocess.run(['git', '-C', str(ROOT), 'show', LAST_3_25 + ':' + relative], capture_output=True, text=True)
+        if result.returncode:
+            self.skipTest('the published 3.25 commit is not in this checkout')
+        return flat(result.stdout)
+
+    def test_adopting_pattern_is_standing_explicit_request_for_gated_options(self):
+        block, staffing = self.current_texts()
+        self.assertEqual(staffing_326_standing_request_gaps(block, staffing), [])
+        # Known-bad: the published 3.25 text did not frame adopting the pattern as the user's standing explicit request.
+        old_block = self.last_325('pattern/starter/agents/block.md')
+        old_staffing = self.last_325('pattern/starter/payload/cards/staffing.md')
+        old_gaps = staffing_326_standing_request_gaps(old_block, old_staffing)
+        self.assertTrue(any('block.md' in gap for gap in old_gaps), old_gaps)
+        self.assertTrue(any('cards/staffing.md' in gap for gap in old_gaps), old_gaps)
+
+    def test_role_and_project_overrides_win_over_strong_high_default(self):
+        block, staffing = self.current_texts()
+        self.assertEqual(staffing_326_override_precedence_gaps(block, staffing), [])
+        # Known-bad: the published 3.25 text did not state role/project override precedence in duty 3 or Tier and effort.
+        old_block = self.last_325('pattern/starter/agents/block.md')
+        old_staffing = self.last_325('pattern/starter/payload/cards/staffing.md')
+        old_gaps = staffing_326_override_precedence_gaps(old_block, old_staffing)
+        self.assertTrue(any('block.md' in gap for gap in old_gaps), old_gaps)
+        self.assertTrue(any('cards/staffing.md' in gap for gap in old_gaps), old_gaps)
+
+    def test_three_way_inheritance_guard_and_rejection_of_314_loophole(self):
+        block, staffing = self.current_texts()
+        self.assertEqual(staffing_326_inheritance_guard_gaps(block, staffing), [])
+        # Known-bad: the published 3.25 text carries the 3.14 'unless yours is lighter'-only loophole.
+        old_block = self.last_325('pattern/starter/agents/block.md')
+        old_staffing = self.last_325('pattern/starter/payload/cards/staffing.md')
+        old_gaps = staffing_326_inheritance_guard_gaps(old_block, old_staffing)
+        self.assertTrue(any('block.md missing 3-way' in gap for gap in old_gaps), old_gaps)
+        self.assertTrue(any('cards/staffing.md missing 3-way' in gap for gap in old_gaps), old_gaps)
+        self.assertTrue(any('block.md carries retired' in gap for gap in old_gaps), old_gaps)
+        self.assertTrue(any('cards/staffing.md carries retired' in gap for gap in old_gaps), old_gaps)
+
+    def test_no_concrete_model_vendor_host_aliases_or_private_ids_in_starter_text(self):
+        block, staffing = self.current_texts()
+        for label, text in (('agents/block.md', block), ('payload/cards/staffing.md', staffing)):
+            with self.subTest(alias_check=label):
+                self.assertIsNone(FORBIDDEN_STAFFING_ALIASES_326.search(text), FORBIDDEN_STAFFING_ALIASES_326.search(text))
+        starter_docs = [STARTER / 'agents/block.md', STARTER / 'agents/project-section.md', STARTER / 'README.md']
+        starter_docs += sorted(PAYLOAD.glob('*.md')) + sorted((PAYLOAD / 'cards').glob('*.md'))
+        for path in starter_docs:
+            with self.subTest(private_id_check=path.relative_to(ROOT).as_posix()):
+                self.assertIsNone(PRIVATE_ID_326.search(path.read_text(encoding='utf-8')))
 
 
 # --- Revision 3.18 (December 5, 2026): an update is a swap ------------------------------------------------------

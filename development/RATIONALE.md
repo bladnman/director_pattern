@@ -1,6 +1,6 @@
 # Why the Director Pattern has this shape
 
-Living design rationale · updated December 17, 2026. This repository authors a
+Living design rationale · updated December 19, 2026. This repository authors a
 candidate pattern; it has not automatically adopted or installed that pattern.
 This document explains the current reasoning, tradeoffs, and revisit triggers.
 It is not an activity log or a claim that every design direction is approved.
@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.24).** The pattern is the
+**The current design (starter revision 3.26).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -52,10 +52,16 @@ section alone, so text elsewhere in AGENTS.md does not block it, and a setup rec
 and R11, December 9). From 3.23 a Director shows its state (active, waiting, done) in
 its own conversation title where the host allows it, keeping a title the user wrote
 in their words, and from 3.24 the helper counts a host only when that host's own
-process runs it (R9, December 14). From 3.25 (decided December 17, implemented and
-fixture-tested and independently approved, not published) the update check has no 24-hour throttle: the Project
-Director runs it at its first reply of a session, after a break and when the user
-asks (R11, December 17).
+process runs it (R9, December 14). From 3.25 (December 17, published) the update
+check has no 24-hour throttle: the Project Director runs it at its first reply of a
+session, after a break and when the user asks (R11, December 17). From 3.26 (decided
+December 19, implemented and covered by static tests; independent re-review and
+publication pending) adopting the pattern is the user's standing explicit request to
+set tier and reasoning effort on every dispatch—including combined or undescribed
+model-and-effort options gated on user request—a role's suggested start, role file or
+project override wins over the strong-high default, and strong-tier dispatches inherit
+only when the parent is not lighter and either parent effort matches, a separate
+control sets it, or only weaker presets exist (R2, December 19).
 
 **Where earlier versions live.** Installed and startup-route text states only the
 current rule. Steps that depend on the revision an installation comes from are in
@@ -331,6 +337,121 @@ record mapping only; no live manager behavior has been observed
 
 ## R2 — Protect judgment and conversation from execution/bookkeeping
 
+**December 19, 2026 — adopting the pattern is the user's standing explicit request for
+dispatch controls, role/project overrides win, and combined-control hosts do not
+inherit higher parent effort onto routine strong-tier work (starter revision 3.26;
+narrows R2 December 2 / starter 3.14 and clarifies R2 November 7):** Two gaps
+interacted on hosts whose subagent tool exposes combined model-and-effort options (or
+undescribed options gated on user request or explicit instructions):
+
+1. **Tool gates on user request:** R2 November 7 already treated the pattern's
+   guidance as the explicit instruction on hosts that reserve effort for explicit
+   instructions, but that wording lived only on the staffing card and did not answer
+   tool descriptions that gate combined or undescribed model-and-effort options on an
+   explicit **user request**. A Director running at a higher parent effort (such as
+   top or extra-high effort) could treat those options as off-limits without a fresh
+   user prompt and fall back to inheriting the parent.
+2. **Combined-control inheritance loophole:** Starter `3.14` (December 2) allowed
+   strong-tier dispatches to inherit the parent model unless the parent is known to be
+   lighter, so a coarse-preset host whose named presets route below the parent would
+   not silently downgrade strong-tier work. On a host with **combined**
+   model-and-effort controls and no separate effort parameter, that unqualified
+   permission let a top-effort parent inherit itself for routine strong-tier work and
+   drag top effort onto every strong-tier worker instead of picking the matching
+   strong-high option.
+3. **Override precedence beside the default:** Neither Duty 3 nor the default bullet
+   on `cards/staffing.md` stated right beside the strong-high default that a role's
+   suggested start, role file, or project override wins over it while carrying the
+   same standing explicit request.
+
+**Implemented in starter `3.26`.** In
+[agents/block.md](../pattern/starter/agents/block.md) (Duty 3) and
+[cards/staffing.md](../pattern/starter/payload/cards/staffing.md)
+(`## Tier and effort`):
+
+- **Standing explicit request:** Adopting the pattern is the user's standing explicit
+  request to set tier and reasoning effort on every dispatch via exposed controls
+  (separate or combined model-and-effort options)—including combined or undescribed
+  options gated on user request or explicit instructions—unless the user says
+  otherwise or the host forbids it. Omission falls back to the parent and is not a
+  choice.
+- **Role and project overrides win:** The default stays the strong tier at high
+  effort, chosen at dispatch via separate or combined controls; a role's suggested
+  start, role file, or project override wins over the default and carries the same
+  standing explicit request.
+- **Narrowed strong-tier inheritance:** For strong-tier work, inherit only if your
+  model is not lighter **and** one of three conditions holds: parent effort matches, a
+  separate control sets effort, or only weaker presets exist. Otherwise pick a
+  matching option rather than dragging higher parent effort onto routine strong-tier
+  work.
+
+Preserved unchanged from `3.14` and November 7: coarse-preset downgrade protection
+(when only weaker presets exist and the parent is not lighter, strong-tier work still
+inherits rather than downgrading); surfacing noticeably weaker-model execution
+metadata mismatches plainly to the user and adjusting subsequent strong-tier
+dispatches; the occasional lighter-tier step-down for small, well-specified, easily
+checked work; top effort reserved for hard diagnosis, conflicting evidence, or
+consequential independent review; recording requested, selected, and effective (or
+`unknown`) settings with a one-line reason, host, and time; and the ban on concrete
+model names, vendors, or prices as defaults. Minor non-semantic phrasing trims on
+`cards/staffing.md` keep the card inside its 6,500-byte authoring budget.
+
+**Why/tradeoff:** Framing adoption of the pattern itself as the user's standing
+explicit request resolves the tension between host tool prompts that gate options on
+user request and a project-adopted delegation policy, without asking the user to
+repeat the preference in every chat—while still yielding immediately if the user says
+otherwise or the host genuinely forbids an option. Conditioning strong-tier
+inheritance on matching effort, a separate effort control, or weaker-only presets
+keeps `3.14`'s downgrade guard intact while closing the combined-control loophole that
+spread top parent effort across routine workers. Stating role/project override
+precedence beside the default keeps specialized roles and project policies from being
+flattened into strong-high. **Costs and hypotheses:** Duty 3 adds 209 bytes to the
+always-loaded block (8,848 to 9,057 bytes, under the 10,000-byte alarm) and leaves
+`cards/staffing.md` tight against its 6,500-byte authoring budget (6,485 bytes). That
+a Director starting at top/extra-high effort on a combined-control host will honor the
+standing explicit request and select a matching strong-high option instead of
+inheriting parent effort is a **hypothesis** until observed in a fresh post-install
+session trial.
+
+**Regression cases:**
+- A Director started at top/extra-high effort on a host with combined model-and-effort
+  controls (including undescribed options gated on user request) dispatches routine
+  strong-tier work with the matching strong-high option and a one-line reason, not by
+  inheriting parent top effort.
+- Hard diagnosis, conflicting evidence, or consequential independent review may still
+  use top effort with an explicit reason; small, well-specified, easily checked work
+  may step down to a lighter tier or medium effort with an explicit reason.
+- A role's suggested start, role file, or project override wins over the strong-high
+  default and still exercises the standing explicit request.
+- On a coarse-preset host where only weaker presets exist and the parent is not
+  lighter, strong-tier work still intentionally inherits the parent rather than
+  downgrading (`3.14` preserved), and noticeably weaker-model execution mismatches are
+  still surfaced plainly.
+- If the user explicitly says not to override a setting or the host genuinely forbids
+  the control, the Director honors that constraint and records it honestly with
+  effective or `unknown` settings; omission without a host constraint still fails
+  review.
+- Shipped guidance names no concrete model, vendor, or host.
+
+**Status:** Decided by the maintainer on December 19, 2026; implemented in
+[pattern/starter/agents/block.md](../pattern/starter/agents/block.md),
+[pattern/starter/payload/cards/staffing.md](../pattern/starter/payload/cards/staffing.md),
+[pattern/starter/manifest.json](../pattern/starter/manifest.json) (`3.26`),
+[pattern/starter/README.md](../pattern/starter/README.md), and
+[pattern/starter/hashes.json](../pattern/starter/hashes.json), and covered by static
+tests written by a separate test author
+(`StaffingExplicitRequestAndInheritanceGuardRevision326Tests` in
+`development/tests/test_block_route.py` with known-bad comparisons against published
+`3.25` `7751846`, updated `3.26` pins in `test_block_route.py`, `test_package.py`,
+`test_flat_starter.py`, and `test_update_tool.py`, plus `test_authoring_budgets.py`,
+`starter_hashes.py --check`, `547` `development/tests`, and `18` `site/tests`). Not
+committed when this was written; independent re-review and publication are pending.
+Live host behavior is unverified and requires a fresh post-install session trial
+started at top/extra-high effort on a combined-control host. See the
+[design-obligation disposition](BEHAVIOR_PARITY.md#standing-explicit-request-and-combined-control-inheritance--december-19-2026)
+and
+[validation notes](DESIGN_NOTES.md#standing-explicit-request-and-combined-control-inheritance-starter-326--december-19-2026).
+
 **December 2, 2026 (`2026-12-02`) — inheriting the parent model can be a valid
 strong-tier selection on coarse-preset hosts, and surface weaker-model mismatches
 (starter revision 3.14; clarifies R2 November 7):** On hosts whose subagent tool
@@ -370,7 +491,11 @@ user and adjusts subsequent strong-tier dispatches.
 [pattern/starter/agents/block.md](../pattern/starter/agents/block.md),
 [pattern/starter/payload/cards/staffing.md](../pattern/starter/payload/cards/staffing.md),
 and [pattern/starter/manifest.json](../pattern/starter/manifest.json) (`starter_revision`
-`3.14`); verified pending full suite.
+`3.14`); verified pending full suite. *December 19 addition:* starter revision `3.26`
+above narrows `3.14`'s strong-tier inheritance permission on combined-control hosts so
+a higher-effort parent inherits only when effort matches, a separate control sets it,
+or only weaker presets exist; coarse-preset downgrade protection and weaker-model
+mismatch surfacing are preserved.
 
 **November 13 — the direct-answer category is narrowed by domain (cross-reference):**
 The later November 1 entry below kept acceptance judgments among the Director's

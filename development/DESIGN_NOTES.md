@@ -4014,3 +4014,87 @@ it; its deployment keeps its own authorization and is not claimed here.
   after a compaction, how long an offline first reply waits, and fallback load
   during a site outage are all unobserved, and the live GitHub fallback has not run.
   No installed project has updated to 3.25.
+
+## Standing explicit request and combined-control inheritance (starter 3.26) — December 19, 2026
+
+These notes cover starter revision 3.26, built on top of published 3.25 (`7751846`)
+and recorded under
+[R2](RATIONALE.md#r2--protect-judgment-and-conversation-from-executionbookkeeping)
+(December 19). The
+[matrix](BEHAVIOR_PARITY.md#standing-explicit-request-and-combined-control-inheritance--december-19-2026)
+holds the design-intent disposition against 3.25's (`3.14`) wording. Changed in
+`pattern/starter/`: `agents/block.md` (Duty 3), `payload/cards/staffing.md`
+(`## Tier and effort` and minor phrasing tightening to stay within the card budget),
+`manifest.json` (`starter_revision` `3.26`; no new migration entry), `README.md`
+(`now 3.26`), and regenerated `hashes.json`.
+
+### Regression cases it must keep
+
+- **Standing explicit request on gated controls:** Where a host subagent tool gates
+  combined or undescribed model-and-effort options on user request or explicit
+  instructions, adopting the pattern supplies the user's standing explicit request to
+  set tier and effort on every dispatch unless the user says otherwise or the host
+  forbids it.
+- **No top-effort leakage on combined-control hosts:** A Director started at top or
+  extra-high effort on a host exposing combined model-and-effort options (with no
+  separate effort control) selects a matching strong-high option for routine
+  strong-tier work rather than inheriting parent top effort.
+- **Role and project override precedence:** A role's suggested start, role file, or
+  project override wins over the strong-high default while still carrying the same
+  standing explicit request.
+- **Coarse-preset downgrade protection preserved (`3.14`):** On a host where only weaker
+  named presets exist and the parent is not lighter, strong-tier work still
+  intentionally inherits the parent rather than downgrading; noticeably weaker-model
+  execution mismatches are still surfaced plainly to the user and subsequent
+  strong-tier dispatches adjusted.
+- **User opt-out, host constraint, and honest records:** Explicit user overrides and
+  genuine host prohibitions still win; leaving a control unset requires a host
+  constraint; requested, selected, and effective (or `unknown`) settings are recorded
+  with a one-line reason, host, and time.
+- **Portability and authoring budgets:** Shipped text names no concrete model, vendor,
+  or host, and stays within authoring budgets (`agents/block.md` under the 10,000-byte
+  alarm; `cards/staffing.md` under 6,500 bytes).
+
+### Live trial required (not yet run)
+
+- **Fresh post-install session at top/extra-high effort on a combined-control host:**
+  After `3.26` is published and installed in the maintainer workspace, start a fresh
+  Project Director session at top/extra-high effort on a host whose subagent tool
+  exposes combined model-and-effort options (including options gated on user request),
+  and dispatch routine strong-tier work plus a role-overridden (or lighter-tier) task.
+  Verify from actual tool-call arguments and recorded settings that the Director sets
+  the matching strong-high or role-specified control instead of inheriting parent top
+  effort, records requested/selected/effective (or `unknown`) settings with a one-line
+  reason, and does not override an explicit user opt-out or host constraint.
+
+### Checks and claim boundary
+
+- **Status:** Decided by the maintainer (December 19, 2026); implemented in
+  `pattern/starter/` and covered by static tests written by a separate test author
+  (`547` `development/tests`, `18` `site/tests`, `starter_hashes.py --check`, and
+  `test_authoring_budgets.py`); rationale, parity matrix, and design notes updated.
+  Not committed when this was written; independent re-review and publication are
+  pending; fresh host trials have not run.
+- **Measured authoring budgets (December 19):**
+  `pattern/starter/agents/block.md` is 9,057 bytes (8,848 at 3.25; +209 bytes, under
+  the 10,000-byte alarm); `pattern/starter/payload/cards/staffing.md` is 6,485 bytes
+  (6,436 at 3.25; +49 bytes, within the 6,500-byte card budget), verified by
+  `development/tests/test_authoring_budgets.py`.
+- **Static and fixture checks (by an independent test author):**
+  - New test class `StaffingExplicitRequestAndInheritanceGuardRevision326Tests` (4
+    tests, with known-bad comparisons against published `3.25` `7751846`) in
+    `development/tests/test_block_route.py`:
+    `test_adopting_pattern_is_standing_explicit_request_for_gated_options`,
+    `test_role_and_project_overrides_win_over_strong_high_default`,
+    `test_three_way_inheritance_guard_and_rejection_of_314_loophole`, and
+    `test_no_concrete_model_vendor_host_aliases_or_private_ids_in_starter_text`.
+  - Updated `3.26` wording and revision pins in `development/tests/test_block_route.py`,
+    `development/tests/test_package.py`, `development/tests/test_flat_starter.py`, and
+    `development/tests/test_update_tool.py`.
+  - Full suite coverage: `547` tests in `development/tests` (including
+    `test_authoring_budgets.py`), `18` tests in `site/` (`npm test`), and
+    `python3 development/starter_hashes.py --check`.
+- **Not verified:** All live host behavior—including fresh post-install uptake at
+  top/extra-high effort on a combined-control host, coarse-preset non-downgrade
+  behavior, and role/project override selection. No installed project has updated to
+  3.26.
