@@ -16,7 +16,7 @@ before the action the block's table names. The block's source is
 checks and the installer do not show that an agent follows the block after a
 compaction.
 
-The manifest's `starter_revision` (now 3.27) is a readable revision number bumped
+The manifest's `starter_revision` (now 3.28) is a readable revision number bumped
 with each published payload change; `starter_version` stays the install-format
 number. An installed project updates through [UPDATES](payload/UPDATES.md): the block
 and every payload file are swapped whole for the pinned published bytes, checked
@@ -126,7 +126,7 @@ Actors have fitting **emoji Name** labels plus actual handles.
 While delegated work is held, the Director tells the user when something changes and
 answers status when asked, with **📋 SitRep** as the heading for a fuller status
 report; no clock, timer or offline wakeup.
-Where the host allows it, a Director also shows its state (active, waiting, done)
+Where the host allows it, a Director also shows its state (active, waiting, action, done)
 in its own conversation title, through `.director/session_title.py` and the
 session-title card. A title the user wrote keeps their words. The helper uses no
 hook, timer or model; `"session_title": {"enabled": false}` in `.director/config.json`

@@ -1,10 +1,11 @@
-"""Conversation-title markers (starter revisions 3.23 and 3.24): `.director/session_title.py` and its host adapters.
+"""Conversation-title markers (starter revisions 3.23, 3.24 and 3.28): `.director/session_title.py` and its host adapters.
 
-The oracle is the agreed design, not the code: the six-cell format table, who owns a title (host provenance where the
-host records it, otherwise the helper's local ledger, and the user's when unsure), the stable animal, idempotence, the
-off switch, the result set, localhost-only host access, and each host route. Every host here is faked: environment
-variables, a temporary home folder, an injected localhost HTTP function and an injected stdio session. No test calls a
-real host, reads a real `~/.codex` or a real Claude record, or opens a network connection.
+The oracle is the agreed design, not the code: the eight-cell format table (active, waiting, action, done), who owns a
+title (host provenance where the host records it, otherwise the helper's local ledger, first-contact unmarked titles on
+authorless hosts, and the user's when unsure or after first contact), the stable animal, idempotence, the off switch,
+the result set, localhost-only host access, worktree-shared ledgers, and each host route. Every host here is faked:
+environment variables, a temporary home folder, an injected localhost HTTP function and an injected stdio session. No
+test calls a real host, reads a real `~/.codex` or a real Claude record, or opens a network connection.
 
 Revision 3.24: host markers are inherited by child processes, so a host counts only when its own process is among the
 helper's ancestors; the nearest such host wins, ADAPTERS order breaks ties, and where ancestry cannot be read the
@@ -160,13 +161,14 @@ A = st.animal_for('fake', 'conv-1')                                   # the fake
 
 
 class FormatTests(Base):
-    """The six cells, title-casing for done, and the user's words kept exactly."""
+    """The eight cells, title-casing for done, state transitions, and the user's words kept exactly."""
 
     TABLE = {('active', 'ours'): '🐺 RECENT VIDEO', ('waiting', 'ours'): '🐺❓ RECENT VIDEO',
-             ('done', 'ours'): '🐺 Recent Video', ('active', 'user'): '🐺 recent video',
-             ('waiting', 'user'): '🐺❓ recent video', ('done', 'user'): '🐺 recent video'}
+             ('action', 'ours'): '🐺🖐️ RECENT VIDEO', ('done', 'ours'): '🐺 Recent Video',
+             ('active', 'user'): '🐺 recent video', ('waiting', 'user'): '🐺❓ recent video',
+             ('action', 'user'): '🐺🖐️ recent video', ('done', 'user'): '🐺 recent video'}
 
-    def test_the_six_cells_of_the_format_table(self):
+    def test_the_eight_cells_of_the_format_table(self):
         for (state, owner), expected in self.TABLE.items():
             with self.subTest(state=state, owner=owner):
                 self.assertEqual(st.format_title('🐺', state, 'recent video', owner), expected)
@@ -174,14 +176,15 @@ class FormatTests(Base):
     def test_the_card_shows_the_same_table(self):
         rows = [line.split('|')[1:4] for line in CARD.read_text().splitlines() if line.startswith('| ')]
         cells = {cells[0].strip(): (cells[1].strip().strip('`'), cells[2].strip().strip('`')) for cells in rows}
-        for state in ('active', 'waiting', 'done'):
+        for state in ('active', 'waiting', 'action', 'done'):
             with self.subTest(state=state):
                 self.assertEqual(cells[state], (self.TABLE[(state, 'ours')], self.TABLE[(state, 'user')]))
+        self.assertEqual(set(cells) - {'state'}, {'active', 'waiting', 'action', 'done'})
 
-    def test_the_six_cells_end_to_end(self):
+    def test_the_eight_cells_end_to_end(self):
         ours = FakeHost(title='')
         user = FakeHost(title='recent video', set_by='user', sid='conv-user')
-        for state in ('active', 'waiting', 'done'):
+        for state in ('active', 'waiting', 'action', 'done'):
             with self.subTest(state=state):
                 self.assertEqual(self.run_fake(ours, state, 'recent video')['title'],
                                  self.TABLE[(state, 'ours')].replace('🐺', A))
@@ -199,37 +202,91 @@ class FormatTests(Base):
                 self.assertEqual(st.format_title('🐺', 'done', base, 'ours'), '🐺 ' + expected)
 
     def test_our_base_keeps_its_case_between_states(self):
-        # Active shows capitals, but done comes from the base as given, not from the capitals.
+        # Active/waiting/action show capitals, but done comes from the base as given, not from the capitals.
         host = FakeHost(title='')
         self.assertEqual(self.run_fake(host, 'active', 'fix API bug')['title'], A + ' FIX API BUG')
+        self.assertEqual(self.run_fake(host, 'action')['title'], A + '🖐️ FIX API BUG')
         self.assertEqual(self.run_fake(host, 'done')['title'], A + ' Fix API Bug')
 
     def test_the_users_words_are_never_recased_trimmed_or_dropped(self):
-        for words in ('my Recent  VIDEO', 'what now?', 'trip 🦊 notes ❓', '❓ open question', '🐶 dog walk'):
+        for words in ('my Recent  VIDEO', 'what now?', 'trip 🦊 notes ❓', 'trip 🦊 notes 🖐️',
+                      '❓ open question', '🖐️ deploy check', '🐶 dog walk'):
             host = FakeHost(title=words, set_by='user')
-            for state, marker in (('active', A), ('waiting', A + '❓'), ('done', A)):
+            for state, marker in (('active', A), ('waiting', A + '❓'), ('action', A + '🖐️'), ('done', A)):
                 with self.subTest(words=words, state=state):
                     self.assertEqual(self.run_fake(host, state, 'recent video')['title'], marker + ' ' + words)
         self.assertNotIn('🐶', st.ANIMALS)                                 # so it counts as the user's words
 
-    def test_only_our_own_leading_animal_and_waiting_mark_are_stripped(self):
-        cases = {'🐺 RECENT VIDEO': ('🐺', 'RECENT VIDEO'), '🐺❓ RECENT VIDEO': ('🐺', 'RECENT VIDEO'),
-                 '🐺❓️ RECENT VIDEO': ('🐺', 'RECENT VIDEO'), '🐶 dog walk': (None, '🐶 dog walk'),
-                 '❓ open question': (None, '❓ open question'), 'trip 🐺 notes': (None, 'trip 🐺 notes'),
-                 '🐺 why ❓': ('🐺', 'why ❓')}
+    def test_only_our_own_leading_animal_and_state_marks_are_stripped(self):
+        cases = {'🐺 RECENT VIDEO': ('🐺', 'RECENT VIDEO'),
+                 '🐺❓ RECENT VIDEO': ('🐺', 'RECENT VIDEO'),
+                 '🐺❓️ RECENT VIDEO': ('🐺', 'RECENT VIDEO'),
+                 '🐺🖐️ RECENT VIDEO': ('🐺', 'RECENT VIDEO'),
+                 '🐺🖐 RECENT VIDEO': ('🐺', 'RECENT VIDEO'),            # bare U+1F590 without variation selector
+                 '🐺🖐️': ('🐺', ''),
+                 '🐺🖐': ('🐺', ''),
+                 '🐶 dog walk': (None, '🐶 dog walk'),
+                 '❓ open question': (None, '❓ open question'),
+                 '🖐️ open action': (None, '🖐️ open action'),
+                 '🖐 open action': (None, '🖐 open action'),
+                 'trip 🐺 notes': (None, 'trip 🐺 notes'),
+                 '🐺 why ❓': ('🐺', 'why ❓'),
+                 '🐺 need 🖐️': ('🐺', 'need 🖐️')}
         for title, expected in cases.items():
             with self.subTest(title=title):
                 self.assertEqual(st.split_markers(title), expected)
 
+    def test_state_transitions_and_action_idempotence(self):
+        # Full cycle active -> waiting -> action -> done -> active, plus waiting -> done and action -> done clearing marks.
+        ours = FakeHost(title='', sid='cycle-ours')
+        ao = st.animal_for('fake', 'cycle-ours')
+        self.assertEqual(self.run_fake(ours, 'active', 'recent video')['title'], ao + ' RECENT VIDEO')
+        self.assertEqual(self.run_fake(ours, 'waiting')['title'], ao + '❓ RECENT VIDEO')
+        self.assertEqual(self.run_fake(ours, 'action')['title'], ao + '🖐️ RECENT VIDEO')
+        # Idempotent on action: a repeat call does no write.
+        writes = len(ours.writes)
+        repeat = self.run_fake(ours, 'action')
+        self.assertEqual((repeat['result'], repeat['title'], len(ours.writes)), ('skipped', ao + '🖐️ RECENT VIDEO', writes))
+        # action -> done clears 🖐️; done -> active drops title-case back to uppercase; waiting -> done clears ❓.
+        self.assertEqual(self.run_fake(ours, 'done')['title'], ao + ' Recent Video')
+        self.assertEqual(self.run_fake(ours, 'active')['title'], ao + ' RECENT VIDEO')
+        self.assertEqual(self.run_fake(ours, 'waiting')['title'], ao + '❓ RECENT VIDEO')
+        self.assertEqual(self.run_fake(ours, 'done')['title'], ao + ' Recent Video')
+        # action -> waiting swaps 🖐️ for ❓ cleanly.
+        self.assertEqual(self.run_fake(ours, 'action')['title'], ao + '🖐️ RECENT VIDEO')
+        self.assertEqual(self.run_fake(ours, 'waiting')['title'], ao + '❓ RECENT VIDEO')
+        # Same transitions for a user-owned title without recasing, and bare 🖐 without \ufe0f strips cleanly.
+        user = FakeHost(title='🐺🖐 my Notes', set_by='user', sid='cycle-user')
+        self.assertEqual(self.run_fake(user, 'done')['title'], '🐺 my Notes')
+        self.assertEqual(self.run_fake(user, 'action')['title'], '🐺🖐️ my Notes')
+        self.assertEqual(self.run_fake(user, 'waiting')['title'], '🐺❓ my Notes')
+        self.assertEqual(self.run_fake(user, 'done')['title'], '🐺 my Notes')
+
     def test_an_animal_joined_into_a_longer_emoji_is_the_users_words(self):
         polar_bear = '🐻\u200d❄\ufe0f'                                       # 🐻 + ZWJ + snowflake: one emoji
-        for words in (polar_bear + ' expedition notes', '🐺\ufe0f pack plan', '🐺\ufe0e pack plan'):
+        samples = (polar_bear + ' expedition notes', '🐺\ufe0f pack plan', '🐺\ufe0e pack plan')
+        for index, words in enumerate(samples):
             with self.subTest(words=words):
                 self.assertEqual(st.split_markers(words), (None, words))
-                host = FakeHost(title=words, sid='joined-' + str(len(words)))
-                animal = st.animal_for('fake', host.sid)
-                self.assertEqual(self.run_fake(host, 'waiting', 'recent video')['title'], animal + '❓ ' + words)
-                self.assertEqual(self.run_fake(host, 'done', 'recent video')['title'], animal + ' ' + words)
+                # 1. Explicit user provenance: exact words, no recasing, never stripped.
+                user_host = FakeHost(title=words, set_by='user', sid='joined-user-%d' % index)
+                ua = st.animal_for('fake', user_host.sid)
+                self.assertEqual(self.run_fake(user_host, 'waiting', 'recent video')['title'], ua + '❓ ' + words)
+                self.assertEqual(self.run_fake(user_host, 'action', 'recent video')['title'], ua + '🖐️ ' + words)
+                self.assertEqual(self.run_fake(user_host, 'done', 'recent video')['title'], ua + ' ' + words)
+                # 2. Post-first-contact manual rename on an authorless host: exact words, no recasing, never stripped.
+                renamed = FakeHost(title='', sid='joined-renamed-%d' % index)
+                ra = st.animal_for('fake', renamed.sid)
+                self.run_fake(renamed, 'active', 'initial task')
+                renamed.title = words
+                self.assertEqual(self.run_fake(renamed, 'waiting', 'recent video')['title'], ra + '❓ ' + words)
+                self.assertEqual(self.run_fake(renamed, 'action', 'recent video')['title'], ra + '🖐️ ' + words)
+                self.assertEqual(self.run_fake(renamed, 'done', 'recent video')['title'], ra + ' ' + words)
+                # 3. Authorless first contact without --title: joined emoji stays intact in the words (never stripped as our animal).
+                first = FakeHost(title=words, sid='joined-first-%d' % index)
+                fa = st.animal_for('fake', first.sid)
+                self.assertEqual(self.run_fake(first, 'active')['title'], fa + ' ' + words.upper())
+                self.assertEqual(self.run_fake(first, 'done')['title'], fa + ' ' + st.title_case(words))
 
 
 class OwnershipTests(Base):
@@ -406,6 +463,295 @@ class OwnershipTests(Base):
         self.assertNotIn('.session-title', status)
         self.assertTrue((self.root / '.session-title/ledger.json').is_file())
 
+    # --- 3.28: first-contact ownership on authorless hosts --------------------------------
+
+    def test_first_contact_unmarked_title_on_authorless_host_is_ours(self):
+        # Empty ledger, records_author=False, set_by='unknown', unmarked host auto-title -> replaced by --title and recased.
+        expected = {'active': ' RECENT VIDEO', 'waiting': '❓ RECENT VIDEO',
+                    'action': '🖐️ RECENT VIDEO', 'done': ' Recent Video'}
+        for state, suffix in expected.items():
+            with self.subTest(state=state):
+                sid = 'fc-given-' + state
+                animal = st.animal_for('fake', sid)
+                host = FakeHost(title='Greeting and Introduction', set_by='unknown', sid=sid, records_author=False)
+                out = self.run_fake(host, state, 'recent video')
+                self.assertEqual((out['result'], out['title']), ('applied', animal + suffix))
+                self.assertEqual(self.ledger()['entries']['fake:' + sid]['owner'], 'ours')
+        # Without --title: treated as ours and recased cleanly from the host's initial words.
+        for state, suffix in (('active', ' GREETING AND INTRODUCTION'),
+                              ('waiting', '❓ GREETING AND INTRODUCTION'),
+                              ('action', '🖐️ GREETING AND INTRODUCTION'),
+                              ('done', ' Greeting And Introduction')):
+            with self.subTest(no_title_state=state):
+                sid = 'fc-bare-' + state
+                animal = st.animal_for('fake', sid)
+                host = FakeHost(title='Greeting and Introduction', set_by='unknown', sid=sid, records_author=False)
+                out = self.run_fake(host, state)
+                self.assertEqual((out['result'], out['title']), ('applied', animal + suffix))
+                self.assertEqual(self.ledger()['entries']['fake:' + sid]['owner'], 'ours')
+
+    def test_manual_rename_after_first_contact_locks_owner_to_user(self):
+        host = FakeHost(title='Greeting and Introduction', set_by='unknown', records_author=False)
+        self.assertEqual(self.run_fake(host, 'active', 'recent video')['title'], A + ' RECENT VIDEO')
+        self.assertEqual(self.ledger()['entries']['fake:conv-1']['owner'], 'ours')
+        # User manually renames to an unmarked custom title after first contact.
+        host.title = 'My Custom Title'
+        self.assertEqual(self.run_fake(host, 'waiting', 'ignored name')['title'], A + '❓ My Custom Title')
+        self.assertEqual(self.ledger()['entries']['fake:conv-1']['owner'], 'user')
+        self.assertEqual(self.ledger()['entries']['fake:conv-1']['base'], 'My Custom Title')
+        self.assertEqual(self.run_fake(host, 'action', 'ignored name')['title'], A + '🖐️ My Custom Title')
+        self.assertEqual(self.run_fake(host, 'done', 'ignored name')['title'], A + ' My Custom Title')
+        self.assertEqual(self.run_fake(host, 'active', 'ignored name')['title'], A + ' My Custom Title')
+
+    def test_lost_ledger_protects_already_marked_title_on_authorless_host(self):
+        # Empty ledger + title already starting with an animal -> treated as user's words verbatim, --title ignored.
+        for index, current in enumerate(('🐺 recent video', '🐺❓ recent video', '🐺🖐️ recent video', '🐺🖐 recent video')):
+            with self.subTest(current=current):
+                host = FakeHost(title=current, set_by='unknown', sid='lost-%d' % index, records_author=False)
+                self.assertEqual(self.run_fake(host, 'done', 'different task')['title'], '🐺 recent video')
+                self.assertEqual(self.run_fake(host, 'action', 'different task')['title'], '🐺🖐️ recent video')
+                self.assertEqual(self.ledger()['entries']['fake:' + host.sid]['owner'], 'user')
+
+    def test_corrupt_ledger_protects_unmarked_title_on_authorless_host(self):
+        # Corrupt/unreadable or partially invalid ledger.json + unmarked title -> ledger_corrupt=True -> stays user's words verbatim.
+        for number, kind in enumerate(('bad-json', 'list', 'bad-entries', 'invalid-entry',
+                                       'symlink', 'dangling-symlink', 'oversize')):
+            with self.subTest(kind=kind):
+                root = self.base / ('corrupt-unmarked-%d' % number) / '.director'
+                folder = root / '.session-title'
+                folder.mkdir(parents=True)
+                path = folder / 'ledger.json'
+                if kind == 'bad-json':
+                    path.write_bytes(b'{not json')
+                elif kind == 'list':
+                    path.write_bytes(b'[]')
+                elif kind == 'bad-entries':
+                    path.write_bytes(b'{"entries": 5}')
+                elif kind == 'invalid-entry':
+                    path.write_text(json.dumps({'schema': 1, 'entries': {'fake:conv-1': {'animal': 'x'}}}))
+                elif kind == 'symlink':
+                    target = self.base / ('outside-%d.json' % number)
+                    target.write_text('{"entries": {}}')
+                    os.symlink(target, path)
+                elif kind == 'dangling-symlink':
+                    os.symlink(self.base / ('missing-%d.json' % number), path)
+                elif kind == 'oversize':
+                    path.write_bytes(b' ' * (st.MAX_LEDGER + 1))
+                host = FakeHost(title='My Custom Title', set_by='unknown', records_author=False)
+                out = self.run_fake(host, 'active', 'recent video', root=root)
+                self.assertEqual((out['result'], out['title']), ('applied', A + ' My Custom Title'))
+                if kind == 'invalid-entry':
+                    self.assertIn('invalid entries', out['reason'])
+                self.assertEqual(self.run_fake(host, 'done', 'recent video', root=root)['title'], A + ' My Custom Title')
+
+    def test_partially_invalid_ledger_preserves_valid_siblings_while_protecting_unmarked_missing_entry(self):
+        payload = {
+            'schema': 1,
+            'entries': {
+                'fake:sib-ours': {'animal': '🦊', 'base': 'recent video', 'owner': 'ours',
+                                  'known': ['🦊 RECENT VIDEO'], 'updated': 1},
+                'fake:sib-user': {'animal': '🦉', 'base': 'my Notes', 'owner': 'user',
+                                  'known': ['🦉 my Notes'], 'updated': 1},
+                'fake:broken': {'animal': 'x'},
+            },
+        }
+        # 1. Missing unmarked conversation stays 'user' because corrupt=True, and valid siblings remain in the ledger.
+        root1 = self.base / 'partial-1/.director'
+        (root1 / '.session-title').mkdir(parents=True)
+        (root1 / '.session-title/ledger.json').write_text(json.dumps(payload))
+        unmarked = FakeHost(title='My Custom Title', set_by='unknown', sid='unmarked-1', records_author=False)
+        ua = st.animal_for('fake', 'unmarked-1')
+        out = self.run_fake(unmarked, 'active', 'recent video', root=root1)
+        self.assertEqual((out['result'], out['title']), ('applied', ua + ' My Custom Title'))
+        self.assertIn('invalid entries', out['reason'])
+        saved = json.loads((root1 / '.session-title/ledger.json').read_text())['entries']
+        self.assertEqual(saved['fake:unmarked-1']['owner'], 'user')
+        self.assertEqual(saved['fake:sib-ours']['owner'], 'ours')
+        self.assertEqual(saved['fake:sib-user']['owner'], 'user')
+        self.assertNotIn('fake:broken', saved)
+        # 2. Valid 'ours' sibling keeps 'ours' ownership and recases on 'done'.
+        root2 = self.base / 'partial-2/.director'
+        (root2 / '.session-title').mkdir(parents=True)
+        (root2 / '.session-title/ledger.json').write_text(json.dumps(payload))
+        sib_ours = FakeHost(title='🦊 RECENT VIDEO', set_by='unknown', sid='sib-ours', records_author=False)
+        self.assertEqual(self.run_fake(sib_ours, 'done', root=root2)['title'], '🦊 Recent Video')
+        # 3. Valid 'user' sibling keeps 'user' ownership without recasing and ignores --title.
+        root3 = self.base / 'partial-3/.director'
+        (root3 / '.session-title').mkdir(parents=True)
+        (root3 / '.session-title/ledger.json').write_text(json.dumps(payload))
+        sib_user = FakeHost(title='🦉 my Notes', set_by='unknown', sid='sib-user', records_author=False)
+        self.assertEqual(self.run_fake(sib_user, 'action', 'ignored', root=root3)['title'], '🦉🖐️ my Notes')
+
+    def test_author_recording_host_keeps_user_and_unknown_titles_as_user_on_first_contact(self):
+        for set_by in ('user', 'unknown'):
+            with self.subTest(set_by=set_by):
+                sid = 'authored-' + set_by
+                animal = st.animal_for('fake', sid)
+                host = FakeHost(title='Greeting and Introduction', set_by=set_by, sid=sid, records_author=True)
+                self.assertEqual(self.run_fake(host, 'active', 'recent video')['title'], animal + ' Greeting and Introduction')
+                self.assertEqual(self.run_fake(host, 'done', 'recent video')['title'], animal + ' Greeting and Introduction')
+                self.assertEqual(self.ledger()['entries']['fake:' + sid]['owner'], 'user')
+
+
+class WorktreeLedgerTests(Base):
+    """Revision 3.28: a linked Git worktree shares the main checkout's `.director/.session-title/` when present."""
+
+    def make_worktree(self, name='wt', relative_gitdir=False, relative_common=True, main_director=True):
+        main = self.base / (name + '-main')
+        wt = self.base / (name + '-wt')
+        gitdir = main / '.git/worktrees' / name
+        gitdir.mkdir(parents=True)
+        if main_director:
+            (main / '.director').mkdir(parents=True)
+        (wt / '.director').mkdir(parents=True)
+        common_value = '../..' if relative_common else str((main / '.git').resolve())
+        (gitdir / 'commondir').write_text(common_value + '\n', encoding='utf-8')
+        gitdir_value = os.path.relpath(gitdir, wt) if relative_gitdir else str(gitdir.resolve())
+        (wt / '.git').write_text('gitdir: ' + gitdir_value + '\n', encoding='utf-8')
+        return main / '.director', wt / '.director', gitdir
+
+    def test_linked_worktree_resolves_to_main_ledger_for_absolute_and_relative_paths(self):
+        for case, rel_git, rel_common in (('absolute gitdir, relative commondir', False, True),
+                                          ('relative gitdir, relative commondir', True, True),
+                                          ('absolute gitdir, absolute commondir', False, False),
+                                          ('relative gitdir, absolute commondir', True, False)):
+            with self.subTest(case=case):
+                main_root, wt_root, _ = self.make_worktree(case.replace(' ', '_').replace(',', ''),
+                                                           relative_gitdir=rel_git, relative_common=rel_common)
+                self.assertEqual(st.ledger_dir_for(wt_root), main_root.resolve() / '.session-title')
+
+    def test_real_git_worktree_shares_ledger_with_main_checkout(self):
+        main = self.base / 'real-main'
+        wt = self.base / 'real-wt'
+        main.mkdir()
+        git = ['git', '-c', 'user.email=fixture@example.com', '-c', 'user.name=Fixture',
+               '-c', 'commit.gpgsign=false', '-c', 'core.excludesFile=/dev/null', '-c', 'core.hooksPath=/dev/null',
+               '-C', str(main)]
+        if subprocess.run(git + ['init', '-q', '-b', 'main'], capture_output=True).returncode:
+            self.skipTest('git is unavailable')
+        (main / '.director').mkdir()
+        (main / '.director/marker.txt').write_text('x\n')
+        subprocess.run(git + ['add', '.director/marker.txt'], check=True, capture_output=True)
+        subprocess.run(git + ['commit', '-q', '-m', 'init'], check=True, capture_output=True)
+        subprocess.run(git + ['worktree', 'add', '-q', '-b', 'wt-branch', str(wt)], check=True, capture_output=True)
+        self.assertEqual(st.ledger_dir_for(wt / '.director'), (main / '.director').resolve() / '.session-title')
+        self.assertEqual(st.ledger_dir_for(main / '.director'), (main / '.director') / '.session-title')
+
+    def test_run_set_and_probe_share_ledger_and_ownership_between_worktree_and_main(self):
+        main_root, wt_root, _ = self.make_worktree('shared', relative_gitdir=True)
+        expected_ledger = str(main_root.resolve() / '.session-title/ledger.json')
+        probe = st.run_probe(wt_root, st.Context(env={}, home=self.home, ancestry=unreadable))
+        self.assertEqual(probe['ledger'], expected_ledger)
+        # Call 1 in worktree writes to main checkout's ledger, never creating a local one in the worktree.
+        host = FakeHost(title='Greeting and Introduction', set_by='unknown', sid='wt-conv', records_author=False)
+        animal = st.animal_for('fake', 'wt-conv')
+        self.assertEqual(self.run_fake(host, 'active', 'recent video', root=wt_root)['title'], animal + ' RECENT VIDEO')
+        self.assertTrue((main_root / '.session-title/ledger.json').is_file())
+        self.assertFalse((wt_root / '.session-title').exists())
+        # Call 2 in main checkout sees the same ledger entry and preserves 'ours' ownership + animal.
+        self.assertEqual(self.run_fake(host, 'done', root=main_root)['title'], animal + ' Recent Video')
+        # Call 3: user renames manually; Call 4 in worktree sees the shared entry and locks 'user' without recasing.
+        host.title = 'My Custom Title'
+        self.assertEqual(self.run_fake(host, 'action', 'ignored', root=wt_root)['title'], animal + '🖐️ My Custom Title')
+        self.assertEqual(self.run_fake(host, 'done', 'ignored', root=main_root)['title'], animal + ' My Custom Title')
+        self.assertFalse((wt_root / '.session-title').exists())
+
+    def test_ledger_dir_for_falls_back_to_local_on_non_worktree_and_unsafe_inputs(self):
+        # 1. Non-git directory.
+        self.assertEqual(st.ledger_dir_for(self.root), self.root / '.session-title')
+        # 2. Normal repo (.git directory).
+        normal = self.base / 'normal-repo'
+        (normal / '.git').mkdir(parents=True)
+        (normal / '.director').mkdir()
+        self.assertEqual(st.ledger_dir_for(normal / '.director'), normal / '.director/.session-title')
+        # 3. Submodule (.git file pointing to gitdir without commondir).
+        sub = self.base / 'sub'
+        sub_gitdir = self.base / 'parent/.git/modules/sub'
+        sub_gitdir.mkdir(parents=True)
+        (sub / '.director').mkdir(parents=True)
+        (sub / '.git').write_text('gitdir: ' + str(sub_gitdir) + '\n')
+        self.assertEqual(st.ledger_dir_for(sub / '.director'), sub / '.director/.session-title')
+        # 4. Missing main .director.
+        _, wt_missing, _ = self.make_worktree('no-main-dir', main_director=False)
+        self.assertEqual(st.ledger_dir_for(wt_missing), wt_missing / '.session-title')
+        # 5. Symlink .git.
+        _, wt_sym_git, gitdir = self.make_worktree('sym-git')
+        real_dotgit = self.base / 'sym-git-real'
+        real_dotgit.write_text('gitdir: ' + str(gitdir) + '\n')
+        (wt_sym_git.parent / '.git').unlink()
+        os.symlink(real_dotgit, wt_sym_git.parent / '.git')
+        self.assertEqual(st.ledger_dir_for(wt_sym_git), wt_sym_git / '.session-title')
+        # 6. Symlink commondir.
+        _, wt_sym_common, gitdir_c = self.make_worktree('sym-common')
+        real_common = self.base / 'sym-common-real'
+        real_common.write_text('../..\n')
+        (gitdir_c / 'commondir').unlink()
+        os.symlink(real_common, gitdir_c / 'commondir')
+        self.assertEqual(st.ledger_dir_for(wt_sym_common), wt_sym_common / '.session-title')
+        # 7. Symlink main .director.
+        main_sym, wt_sym_dir, _ = self.make_worktree('sym-main-dir', main_director=False)
+        elsewhere = self.base / 'elsewhere-director'
+        elsewhere.mkdir()
+        os.symlink(elsewhere, main_sym)
+        self.assertEqual(st.ledger_dir_for(wt_sym_dir), wt_sym_dir / '.session-title')
+        # 8. Oversize .git file.
+        _, wt_big_git, gitdir_bg = self.make_worktree('big-git')
+        (wt_big_git.parent / '.git').write_text('gitdir: ' + str(gitdir_bg) + '\n' + ('#' * (st.MAX_GITFILE + 1)))
+        self.assertEqual(st.ledger_dir_for(wt_big_git), wt_big_git / '.session-title')
+        # 9. Oversize commondir file.
+        _, wt_big_common, gitdir_bc = self.make_worktree('big-common')
+        (gitdir_bc / 'commondir').write_text('../..' + (' ' * (st.MAX_GITFILE + 1)))
+        self.assertEqual(st.ledger_dir_for(wt_big_common), wt_big_common / '.session-title')
+        # 10. Multiline, CR, or empty commondir (even when the multiline path actually exists on disk).
+        for label, content in (('newline', '../..\nextra\n'), ('cr', '../..\rextra'), ('empty', '   \n')):
+            with self.subTest(commondir=label):
+                _, wt_bad_c, gitdir_bad = self.make_worktree('bad-common-' + label)
+                (gitdir_bad / 'commondir').write_text(content)
+                self.assertEqual(st.ledger_dir_for(wt_bad_c), wt_bad_c / '.session-title')
+        for label, sep in (('existing-newline', '\n'), ('existing-cr', '\r')):
+            with self.subTest(commondir=label):
+                _, wt_real_c, gitdir_real = self.make_worktree('real-common-' + label)
+                weird_main = self.base / ('weird' + sep + 'main')
+                (weird_main / '.director').mkdir(parents=True)
+                (weird_main / '.git').mkdir()
+                (gitdir_real / 'commondir').write_text(str((weird_main / '.git').resolve()) + '\n')
+                self.assertEqual(st.ledger_dir_for(wt_real_c), wt_real_c / '.session-title')
+        # 11. Malformed .git (no gitdir:, empty gitdir:, invalid UTF-8).
+        for label, raw in (('no-prefix', b'not-a-gitdir\n'), ('empty-gitdir', b'gitdir:   \n'), ('bad-utf8', b'\xff\xfe')):
+            with self.subTest(dot_git=label):
+                _, wt_bad_g, _ = self.make_worktree('bad-git-' + label)
+                (wt_bad_g.parent / '.git').write_bytes(raw)
+                self.assertEqual(st.ledger_dir_for(wt_bad_g), wt_bad_g / '.session-title')
+        # 12. Self-pointing commondir (main_root == resolved).
+        _, wt_self, gitdir_self = self.make_worktree('self-point')
+        fake_git = wt_self.parent / 'self-git'
+        fake_git.mkdir()
+        (gitdir_self / 'commondir').write_text(str(fake_git) + '\n')
+        self.assertEqual(st.ledger_dir_for(wt_self), wt_self / '.session-title')
+        # 13. Bare repo `proj.git` with worktree `wt` where `proj.git`'s parent holds an unrelated `.director/`.
+        bare_parent = self.base / 'bare-container'
+        (bare_parent / '.director').mkdir(parents=True)
+        bare_wt_gitdir = bare_parent / 'proj.git/worktrees/wt'
+        bare_wt_gitdir.mkdir(parents=True)
+        (bare_wt_gitdir / 'commondir').write_text('../..\n', encoding='utf-8')
+        wt_bare = self.base / 'bare-wt'
+        (wt_bare / '.director').mkdir(parents=True)
+        (wt_bare / '.git').write_text('gitdir: ' + str(bare_wt_gitdir.resolve()) + '\n', encoding='utf-8')
+        self.assertEqual(st.ledger_dir_for(wt_bare / '.director'), wt_bare / '.director/.session-title')
+        # 14. Nonexistent commondir target named `.git` whose parent holds `.director/`.
+        ghost_main = self.base / 'ghost-main'
+        (ghost_main / '.director').mkdir(parents=True)
+        _, wt_ghost, gitdir_ghost = self.make_worktree('ghost-common')
+        (gitdir_ghost / 'commondir').write_text(str((ghost_main / '.git').resolve()) + '\n', encoding='utf-8')
+        self.assertEqual(st.ledger_dir_for(wt_ghost), wt_ghost / '.session-title')
+        # 15. Commondir target named `.git` that is a plain file rather than a directory.
+        file_main = self.base / 'file-main'
+        (file_main / '.director').mkdir(parents=True)
+        (file_main / '.git').write_text('not a directory\n', encoding='utf-8')
+        _, wt_file_common, gitdir_file_common = self.make_worktree('file-common')
+        (gitdir_file_common / 'commondir').write_text(str((file_main / '.git').resolve()) + '\n', encoding='utf-8')
+        self.assertEqual(st.ledger_dir_for(wt_file_common), wt_file_common / '.session-title')
+
 
 class AnimalAndIdempotenceTests(Base):
     def test_the_animal_stays_the_same_for_the_conversation(self):
@@ -508,19 +854,20 @@ class SwitchAndCliTests(Base):
         self.assertIn(self.cli('set', '--state', 'active', '--title', 'x')['result'], RESULTS)
 
     def test_output_is_one_utf8_json_object_whatever_the_console_encoding(self):
-        for extra in ({'PYTHONIOENCODING': 'ascii'}, {'LC_ALL': 'C', 'LANG': 'C'}, {'PYTHONIOENCODING': 'latin-1'}):
-            with self.subTest(env=extra):
-                shutil.rmtree(self.root / '.session-title', ignore_errors=True)
-                result = subprocess.run(unreadable_cli('--root', str(self.root),
-                                                       'set', '--state', 'waiting', '--title', 'recent video'),
-                                        capture_output=True, env=self.scrubbed(T3CODE_THREAD_ID='thr-1', **extra), timeout=60)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                lines = result.stdout.splitlines()
-                self.assertEqual(len(lines), 1, result.stdout)
-                self.assertIn('❓ RECENT VIDEO'.encode('utf-8'), lines[0])     # UTF-8 bytes, not escapes
-                out = json.loads(lines[0].decode('utf-8'))
-                self.assertEqual(out['title'], st.animal_for('t3', 'thr-1') + '❓ RECENT VIDEO')
-                self.assertNotIn(b'Traceback', result.stderr)
+        for state, marker in (('waiting', '❓'), ('action', '🖐️')):
+            for extra in ({'PYTHONIOENCODING': 'ascii'}, {'LC_ALL': 'C', 'LANG': 'C'}, {'PYTHONIOENCODING': 'latin-1'}):
+                with self.subTest(state=state, env=extra):
+                    shutil.rmtree(self.root / '.session-title', ignore_errors=True)
+                    result = subprocess.run(unreadable_cli('--root', str(self.root),
+                                                           'set', '--state', state, '--title', 'recent video'),
+                                            capture_output=True, env=self.scrubbed(T3CODE_THREAD_ID='thr-1', **extra), timeout=60)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    lines = result.stdout.splitlines()
+                    self.assertEqual(len(lines), 1, result.stdout)
+                    self.assertIn((marker + ' RECENT VIDEO').encode('utf-8'), lines[0])     # UTF-8 bytes, not escapes
+                    out = json.loads(lines[0].decode('utf-8'))
+                    self.assertEqual(out['title'], st.animal_for('t3', 'thr-1') + marker + ' RECENT VIDEO')
+                    self.assertNotIn(b'Traceback', result.stderr)
 
     def test_without_a_byte_stream_the_output_falls_back_to_ascii_escapes(self):
         result = {'result': 'applied', 'title': '🐺❓ RECENT VIDEO', 'host': 't3', 'tool': None, 'reason': None}
@@ -665,6 +1012,22 @@ class AdapterTests(HostFixtures):
         for headers in (get_headers, set_headers):
             self.assertEqual(headers.get('x-antigravity-csrf-token'), self.TOKEN)
         self.assertNotIn(self.TOKEN, json.dumps(out))
+
+    def test_antigravity_first_contact_auto_title_and_post_rename_protection(self):
+        http = FakeHttp(title='Greeting and Introduction')
+        animal = st.animal_for('antigravity', 'conv-ag')
+        out = self.run_env(self.ANTIGRAVITY, 'active', 'recent video', http=http)
+        self.assertEqual((out['result'], out['title']), ('applied', animal + ' RECENT VIDEO'))
+        out = self.run_env(self.ANTIGRAVITY, 'action', http=http)
+        self.assertEqual((out['result'], out['title']), ('applied', animal + '🖐️ RECENT VIDEO'))
+        out = self.run_env(self.ANTIGRAVITY, 'done', http=http)
+        self.assertEqual((out['result'], out['title']), ('applied', animal + ' Recent Video'))
+        # Subsequent external rename by the user locks ownership to 'user': exact words kept, --title ignored.
+        http.title = 'My Custom Title'
+        out = self.run_env(self.ANTIGRAVITY, 'waiting', 'ignored title', http=http)
+        self.assertEqual((out['result'], out['title']), ('applied', animal + '❓ My Custom Title'))
+        out = self.run_env(self.ANTIGRAVITY, 'done', 'ignored title', http=http)
+        self.assertEqual((out['result'], out['title']), ('applied', animal + ' My Custom Title'))
 
     def test_antigravity_subagent_id_failure_is_quiet(self):
         http = FakeHttp(fail='HTTP 404')
@@ -1846,6 +2209,18 @@ class StaticTests(unittest.TestCase):
         self.assertIn('Apart from that `skipped` case, when nothing works, skip quietly;', card)
         self.assertEqual(card.count('skip quietly'), 1)
 
+    def test_the_card_documents_all_four_states_first_contact_ownership_and_worktree_ledger(self):
+        card = flat(CARD.read_text())
+        self.assertIn('set --state active|waiting|action|done --title "short task name"', card)
+        self.assertIn('- **active**:', card)
+        self.assertIn('- **waiting**: a turn ends blocked on a ❓ question or decision', card)
+        self.assertIn('- **action**: a turn ends blocked on a 🖐️ action only the user can take', card)
+        self.assertIn('- **done**: this conversation\'s requests are reconciled, or this turn leaves no hold in this conversation', card)
+        self.assertIn('A linked Git worktree shares the main checkout\'s `.director/.session-title/` when present.', card)
+        self.assertIn('Where a host records no title author, an unmarked title on first contact counts as host-generated', card)
+        self.assertIn('after first contact, any change outside the ledger counts as the user\'s', card)
+        self.assertIn('already carries an animal without a ledger entry or when the ledger is unreadable', card)
+
     def test_the_card_fits_its_budget_and_ends_with_its_end_line(self):
         raw = CARD.read_text()
         self.assertLess(len(raw.encode()), 6500)
@@ -1863,8 +2238,10 @@ class StaticTests(unittest.TestCase):
         block_row = [line for line in (STARTER / 'agents/block.md').read_text().splitlines() if 'cards/session-title.md' in line]
         self.assertEqual(len(block_row), 1)
         migrations = (STARTER / 'MIGRATIONS.md').read_text()
-        entry = migrations[migrations.index('## From before 3.23'):].split('\n## ', 1)[0]
-        texts = {'card': CARD.read_text(), 'block row': block_row[0], 'migration entry': entry}
+        entry_323 = migrations[migrations.index('## From before 3.23'):].split('\n## ', 1)[0]
+        entry_328 = migrations[migrations.index('## From before 3.28'):].split('\n## ', 1)[0]
+        texts = {'card': CARD.read_text(), 'block row': block_row[0],
+                 'migration entry 3.23': entry_323, 'migration entry 3.28': entry_328}
         for name in HELPER_FILES:
             texts[name] = (PAYLOAD / name).read_text()
         # README sentences about the title; the starter README's list of what the cards own names the badge card

@@ -1,5 +1,67 @@
 # Preserving the design obligations in the flat foundation
 
+## Conversation title action state, first-contact ownership and worktree ledger — December 21, 2026
+
+Starter revision 3.28 refines 3.23/3.24's conversation-title rules on three points:
+separating `action` (`🖐️`) from `waiting` (`❓`) and clarifying when `done` clears a
+hold, treating an unmarked first-contact title on hosts that record no title author as
+host-generated while preserving post-first-contact and lost/corrupt-ledger user
+ownership, and sharing the main checkout's `.director/.session-title/` ledger from
+linked Git worktrees. This section is the design-intent disposition against the
+previous recommended path, 3.23/3.24's block read-table row, `cards/session-title.md`
+and `session_title.py`.
+[R9](RATIONALE.md#r9--make-attention-and-active-supervision-visible-without-decoration)
+(December 21) holds the empirical failure classes, reasoning and tradeoffs.
+**Decided; implemented in `pattern/starter/` in the working tree; independently
+reviewed (approve with fixes: partial-invalid ledger corruption flag and
+`.git`-directory guard in `ledger_dir_for`; fixes applied, `hashes.json` regenerated,
+queued for reviewer confirmation before commit). Statically verified on the post-fix
+working tree by an independent test author: `development/tests/test_session_title.py`
+135 OK, full `development/tests` 586 OK, `test_authoring_budgets.py` 5 OK,
+`starter_hashes.py --check` exit 0, `site/` 18 of 18 OK, and 19 of 19 scratch-copy
+mutations caught (0 survived); a real disposable scratch update from published 3.27
+(`dc2ab58`) to pre-fix working-tree 3.28 planned and applied cleanly with
+`evidence_matched`. Not committed when this was written; publication and fresh host
+trials are pending, so no live host behaviour below is verified.**
+[Validation](DESIGN_NOTES.md#conversation-title-action-state-first-contact-ownership-and-worktree-ledger-starter-328--december-21-2026)
+holds the check boundary.
+
+**Active route in 3.28.** The host loads `AGENTS.md`. The Director block's read table
+sends a Director in its own conversation to
+[cards/session-title.md](../pattern/starter/payload/cards/session-title.md) when
+starting or resuming real work, ending a turn on a `❓` or `🖐️`, clearing a hold, or
+finishing the work. The card defines the four states (`active`, `waiting`, `action`,
+`done`), the `done` hold-clearing rule, the `session_title.py set --state
+active|waiting|action|done` command, the format table (`🐺🖐️` for `action`), the
+first-contact ownership rule on authorless hosts and the linked-worktree shared
+ledger. [`session_title.py`](../pattern/starter/payload/session_title.py) enforces
+the decision (`decide`, `format_title`, `split_markers`, `ledger_dir_for`,
+`Ledger.corrupt`), keeping 3.24's process-ancestry host selection and 3.23's adapter
+isolation, off switch and no-pin/star/move rule.
+
+| Obligation on the 3.23/3.24 route, and the failure it prevented | Disposition in 3.28 and where it lives | Oracle and claim boundary |
+|---|---|---|
+| **Any title whose author is unsure counts as the user's** (R9 December 14, 3.23). Prevented: overwriting or recasing a title the user wrote when the host records no author or the ledger is lost. | **Superseded in part (dated supersession, R9 December 21) with explicit tradeoff.** On an authorless host (`records_author = False`, `set_by = "unknown"`), an unmarked title (`animal is None`) seen on first contact (`entry is None`) with a healthy ledger (`not ledger_corrupt`) counts as host-generated (`ours`), fixing the empirical failure where 100% of new conversations on one host family and nearly all on another locked as user-owned and made `active` and `done` visually identical. Strict user ownership is preserved for: explicit `set_by = "user"`, any change outside the ledger after first contact (`entry` exists and `current not in entry["known"]`), any already-marked title without a ledger entry (lost/deleted ledger protection), corrupt/unreadable/partially-invalid/symlinked/oversized ledgers (`ledger_corrupt = True`, with valid sibling entries preserved), and author-recording hosts (`records_author = True`) with missing provenance. **Tradeoff:** on an authorless host, a manual rename made in the seconds before the very first `set` call is indistinguishable from an automatic title and gets replaced once, after which any manual rename locks permanently as the user's. (`session_title.py` `decide`, `Ledger`, `run_set`; `cards/session-title.md`.) | Scripted (`development/tests/test_session_title.py`, 135 tests OK; 19 of 19 scratch-copy mutations caught, including partial-invalid ledger corruption): covers first-contact authorless, post-first-contact manual rename, already-marked no-ledger, corrupt/partially-invalid/symlinked ledger, author-recording unknown and explicit `user`. Live host trial on an authorless host: pending. |
+| **Three states: `waiting` (`❓`) covers both `❓` and `🖐️` holds; `done` when requests are reconciled** (R9 December 14, 3.23). Prevented: silent holds in a multi-conversation list without adding extra title symbols. | **Superseded in part (dated supersession, R9 December 21).** Split into four states: `waiting` (`🐺❓`) strictly for turns blocked on a `❓` question or decision in this conversation; `action` (`🐺🖐️`) for turns blocked on a `🖐️` action only the user can take before this conversation can finish; `done` clarified to also clear stale holds when answering a follow-up with nothing left waiting or handing off an offline or separate-session step that does not keep this conversation waiting. Prevents false-alarm `❓` markers on user-only actions and stuck holds after follow-ups or handoffs. (`agents/block.md` read table; `cards/session-title.md`; `session_title.py` `STATES`, `ACTION`, `STATE_MARKERS`, `split_markers`, `format_title`; `pattern/starter/README.md`.) | Scripted (`development/tests/test_session_title.py`, 135 tests OK; 19 of 19 mutations caught; full `development/tests` 586 OK): covers `action` formatting/parsing, `\ufe0f` handling, state transitions and card/block wording. Live host trial: pending. |
+| **Machine-local ledger in `.director/.session-title/` with self-managed `.gitignore`** (R9 December 14, 3.23). Prevented: committing machine-local title history to Git or editing the seeded `.director/.gitignore`. | **Preserved and extended for linked Git worktrees (`session_title.py` `ledger_dir_for`, `Ledger`, `run_probe`; `cards/session-title.md`).** Pure-stdlib `ledger_dir_for(root)` resolves a linked worktree's `.git` file and `commondir` to the main checkout's `.director/.session-title/` when `common.is_dir()` and `common.name == ".git"` and the main `.director/` directory exists, preserving ownership history across worktrees without depending on Git and preventing bare-repo or nonexistent `commondir` leaks into unrelated parent `.director/` folders. Normal repos, non-Git folders, submodules, bare repos, symlinks, missing main `.director/` and errors fall back cleanly to local `.director/.session-title/`. The ledger folder still writes its own `*` `.gitignore`. | Scripted (`development/tests/test_session_title.py`, 135 tests OK; 19 of 19 mutations caught, including `common.is_dir()` and `common.name == ".git"`): covers linked worktree resolution and each fallback case. Live linked-worktree trial: pending. |
+| **User words preserved, no pinning/starring/moving, no timers/models, off switch, worker/subagent prohibition and 3.24 process-ancestry host choice** (R9 December 14, 3.23 & 3.24). Prevented: rewriting user titles, rearranging the user's list, background churn, workers retitling a parent conversation or inherited markers renaming another host's thread. | **Preserved unchanged.** User-owned titles keep exact words with markers to the left and no recasing (including `🐺🖐️ recent video`); `config.json` off switch, no-pin/star/move, no-timer, no-model, local-only HTTP, worker prohibition and 3.24 ancestry selection and read guards are unchanged. | Scripted (`development/tests/test_session_title.py`, 135 tests OK; full `development/tests` 586 OK). Live host trials: pending. |
+| **Authoring budgets and clean mechanical update path** (maintainer AGENTS; R11). Prevented: block/card bloat and unnecessary judgment prompts during updates. | **Preserved.** `agents/block.md` is 9,048 bytes (9,046 at 3.27; +2 bytes, under the 10,000-byte alarm); `cards/session-title.md` is 3,632 bytes (under the 6,500-byte budget); `MIGRATIONS.md` "From before 3.28" is marked `mechanical: true` in `manifest.json`, and existing ledger entries keep their recorded owners. | Static: `test_authoring_budgets.py` 5 OK, `starter_hashes.py --check` exit 0, `site/` 18 of 18 OK, full `development/tests` 586 OK (including `test_update_tool.py`'s simulated 3.27 fixture `test_updating_from_327_to_328_plans_cleanly_with_the_mechanical_migration`). Real disposable scratch update from published 3.27 (`dc2ab58`) to pre-fix working-tree 3.28 (by the independent reviewer): plan and apply clean (`review_required: False`), `startup_check.py` `evidence_matched`. |
+
+**Acceptance-blocking and open for 3.28.**
+
+1. Static suites pass on the post-fix working tree (`test_session_title.py` 135 OK,
+   full `development/tests` 586 OK, `test_authoring_budgets.py` 5 OK,
+   `starter_hashes.py --check` exit 0, `site/` 18 of 18 OK, 19 of 19 scratch-copy
+   mutations caught); real disposable scratch update from published 3.27 (`dc2ab58`)
+   passed pre-fix (`evidence_matched`). Independent review gave approve with fixes;
+   both fixes are applied and queued for reviewer confirmation before commit.
+2. Not committed when this was written; publication is pending.
+3. Fresh post-install host trials (on an authorless host for first-contact ownership
+   and `active` -> `action` / `waiting` -> `done` transitions, and in a linked Git
+   worktree) have not run.
+4. Installed projects keep their 3.27 (or earlier) helper, card and block until each
+   updates; existing ledger entries keep their recorded owner.
+
 ## Tier and effort placed on the map — December 21, 2026
 
 Starter revision 3.27 replaces 3.26's strong-tier default and its strong-tier

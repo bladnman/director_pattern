@@ -1,7 +1,7 @@
 {
   "format": "director-flat-starter",
   "starter_version": 3,
-  "starter_revision": "3.27",
+  "starter_revision": "3.28",
   "state_schema": 2,
   "state_format": "director-request-bundles",
   "payload": [
@@ -100,6 +100,11 @@
     {
       "heading": "From before 3.25: update checks follow sessions, not a clock",
       "before": "3.25",
+      "mechanical": true
+    },
+    {
+      "heading": "From before 3.28: action state, first-contact ownership and worktree ledger",
+      "before": "3.28",
       "mechanical": true
     }
   ]

@@ -346,3 +346,20 @@ The swap alone carries this entry.
   section, including an `Update check` line, is unchanged. Project text that restates
   the old 24-hour rule (in PROJECT, a role file or a template's docs) is the kind of
   restated rule the swap page asks you to report.
+
+## From before 3.28: action state, first-contact ownership and worktree ledger
+
+The swap alone carries this entry.
+
+- **What changes.** `.director/session_title.py` and `.director/cards/session-title.md`
+  separate `action` (`🖐️`) from `waiting` (`❓`), clarify when a turn leaves no hold
+  (`done`), treat an unmarked first-contact title on hosts that record no author as
+  host-generated while preserving post-first-contact manual renames and
+  already-marked or unreadable-ledger safety, and share the main checkout's
+  `.director/.session-title/` ledger from linked Git worktrees. The AGENTS.md block's
+  session-title row is tightened to match.
+- **Existing ledger entries.** Conversations already recorded in
+  `.director/.session-title/ledger.json` keep their existing owner as recorded; new
+  conversations use the updated first-contact rule and the `action` state.
+- **Nothing else moves.** No file is added, removed or renamed, and the project
+  section and config switch are unchanged.

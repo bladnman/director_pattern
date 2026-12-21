@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Show a Director's state in its own conversation title.
 
-    python3 .director/session_title.py set --state active|waiting|done [--title "short task name"]
+    python3 .director/session_title.py set --state active|waiting|action|done [--title "short task name"]
     python3 .director/session_title.py probe
 
 `set` prints one JSON object: result (applied, use_host_tool, skipped, unsupported
@@ -18,7 +18,7 @@ used only when the other markers are ones it carries with its own; otherwise the
 answer is unsupported, as it is when no detected host runs this process.
 
 Formats, with the animal fixed per conversation: active `🐺 RECENT VIDEO`, waiting
-`🐺❓ RECENT VIDEO`, done `🐺 Recent Video`. A title the user wrote keeps their exact
+`🐺❓ RECENT VIDEO`, action `🐺🖐️ RECENT VIDEO`, done `🐺 Recent Video`. A title the user wrote keeps their exact
 words; the markers go to its left and nothing is recased. Turn this off for a
 project with "session_title": {"enabled": false} in .director/config.json.
 
@@ -62,8 +62,10 @@ try:
 except ImportError:  # pragma: no cover - POSIX is the supported runtime
     fcntl = None
 
-STATES = ("active", "waiting", "done")
+STATES = ("active", "waiting", "action", "done")
 WAITING = "❓"
+ACTION = "🖐️"
+STATE_MARKERS = {"waiting": WAITING, "action": ACTION}
 # Single-codepoint animals, so a leading marker parses exactly.
 ANIMALS = ("🐺", "🦊", "🦉", "🦦", "🦡", "🐻", "🦅", "🐢", "🐙", "🦀", "🐝", "🦋",
            "🐳", "🦒", "🦓", "🐧", "🦩", "🐨", "🐼", "🦁", "🐯", "🦘", "🦥", "🐸",
@@ -75,6 +77,7 @@ LOCK_WAIT = 2.0             # seconds to wait for another run's ledger lock
 JOINERS = ("\u200d", "\ufe0e", "\ufe0f")   # after an animal, these make it part of the user's emoji
 MAX_CONFIG = 1_000_000
 MAX_LEDGER = 2_000_000
+MAX_GITFILE = 4096
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 STDIO_LIFETIME = 10          # seconds a host process may live, whatever it is asked
 WORD = re.compile(r"[^\W_]+(?:['’][^\W_]+)*")
@@ -207,13 +210,15 @@ def animal_for(host, sid):
 
 
 def split_markers(title):
-    """(animal or None, words): only our own leading animal and ❓ are removed."""
+    """(animal or None, words): only our own leading animal and ❓ or 🖐️ are removed."""
     for animal in ANIMALS:
         if title.startswith(animal) and not title[len(animal):].startswith(JOINERS):
             rest = title[len(animal):]
-            if rest.startswith(WAITING):
-                rest = rest[len(WAITING):]
-                rest = rest[1:] if rest.startswith("\ufe0f") else rest
+            for marker in (WAITING, ACTION[0]):
+                if rest.startswith(marker):
+                    rest = rest[len(marker):]
+                    rest = rest[1:] if rest.startswith("\ufe0f") else rest
+                    break
             return animal, rest[1:] if rest.startswith(" ") else rest
     return None, title
 
@@ -239,7 +244,7 @@ def title_case(base):
 
 
 def format_title(animal, state, base, owner):
-    marker = animal + (WAITING if state == "waiting" else "")
+    marker = animal + STATE_MARKERS.get(state, "")
     if owner == "user":
         return f"{marker} {base}"
     words = " ".join(base.split())
@@ -267,14 +272,49 @@ def read_config(root):
     return section.get("enabled", True), None
 
 
+def ledger_dir_for(root):
+    """The ledger folder for `root`, sharing the main checkout's folder from a linked Git worktree."""
+    fallback = root / LEDGER_DIR
+    try:
+        resolved = root.resolve()
+        project = resolved.parent
+        dot_git = project / ".git"
+        if dot_git.is_symlink() or not dot_git.is_file() or dot_git.stat().st_size > MAX_GITFILE:
+            return fallback
+        raw_gitdir = None
+        for line in dot_git.read_text(encoding="utf-8").splitlines():
+            if line.startswith("gitdir:"):
+                raw_gitdir = line[len("gitdir:"):].strip()
+                break
+        if not raw_gitdir:
+            return fallback
+        gitdir = (project / raw_gitdir).resolve()
+        commondir = gitdir / "commondir"
+        if commondir.is_symlink() or not commondir.is_file() or commondir.stat().st_size > MAX_GITFILE:
+            return fallback
+        raw_common = commondir.read_text(encoding="utf-8").strip()
+        if not raw_common or "\n" in raw_common or "\r" in raw_common:
+            return fallback
+        common = (gitdir / raw_common).resolve()
+        if not common.is_dir() or common.name != ".git":
+            return fallback
+        main_root = common.parent / resolved.name
+        if not main_root.is_symlink() and main_root.is_dir() and main_root != resolved:
+            return main_root / LEDGER_DIR
+    except (OSError, UnicodeDecodeError, ValueError):
+        return fallback
+    return fallback
+
+
 class Ledger:
     """Machine-local memory of the titles this helper wrote, per host and conversation."""
 
     def __init__(self, root):
-        self.dir = root / LEDGER_DIR
+        self.dir = ledger_dir_for(root)
         self.path = self.dir / LEDGER_FILE
         self.entries = {}
         self.problem = None
+        self.corrupt = False
         self.lock = None
         self.writable = False
 
@@ -301,7 +341,7 @@ class Ledger:
             return self
         self.writable = True
         try:
-            if self.path.exists():
+            if self.path.exists() or self.path.is_symlink():
                 if self.path.is_symlink() or self.path.stat().st_size > MAX_LEDGER:
                     raise ValueError
                 data = json.loads(self.path.read_bytes())
@@ -309,8 +349,12 @@ class Ledger:
                 if not isinstance(entries, dict):
                     raise ValueError
                 self.entries = {k: v for k, v in entries.items() if valid_entry(v)}
+                if len(self.entries) != len(entries):
+                    self.corrupt = True
+                    self.problem = "the local ledger had invalid entries that were ignored"
         except (OSError, ValueError):
             self.problem = "the local ledger was unreadable and starts again"
+            self.corrupt = True
             self.entries = {}
         return self
 
@@ -346,7 +390,7 @@ def valid_entry(value):
 
 # --- the decision ----------------------------------------------------------------------
 
-def decide(reading, entry, given):
+def decide(reading, entry, given, ledger_corrupt=False, records_author=False):
     """(base, owner, note) from the current title, the ledger entry and --title; base None means skip."""
     current = reading.get("title")
     set_by = reading.get("set_by", "unknown")
@@ -360,9 +404,10 @@ def decide(reading, entry, given):
     if not current.strip():
         base = given or (entry["base"] if entry and entry["owner"] == "ours" else "")
         return (base or None), "ours", (None if base else "the title is empty and no --title was given")
-    words = split_markers(current)[1]
+    animal, words = split_markers(current)
     if not words.strip():
-        return decide({"title": "", "set_by": set_by}, entry, given)
+        return decide({"title": "", "set_by": set_by}, entry, given,
+                      ledger_corrupt=ledger_corrupt, records_author=records_author)
     if set_by == "user":
         return words, "user", "kept the user's title" if given else None
     if entry and current in entry["known"]:
@@ -370,6 +415,8 @@ def decide(reading, entry, given):
             return given or entry["base"], "ours", None
         return entry["base"], "user", "kept the user's title" if given else None
     if set_by in ("host", "agent"):
+        return given or words, "ours", None
+    if set_by == "unknown" and not records_author and entry is None and not ledger_corrupt and animal is None:
         return given or words, "ours", None
     return words, "user", "kept the title as the user's words" + ("; --title not used" if given else "")
 
@@ -460,7 +507,8 @@ def run_set(state, title, root, ctx):
             key = f"{adapter.name}:{sid}"
             entry = ledger.entries.get(key)
             given = clean_title(title) if title else ""
-            base, owner, note = decide(reading, entry, given)
+            base, owner, note = decide(reading, entry, given, ledger_corrupt=ledger.corrupt,
+                                       records_author=bool(getattr(adapter, "records_author", False)))
             notes = list(dict.fromkeys(n for n in (reading.get("note"), note, ledger.problem) if n))
             if base is None:
                 return {**out, "reason": "; ".join(notes)}
@@ -507,7 +555,7 @@ def run_probe(root, ctx):
     return {"host": adapter.name if adapter else None,
             "session_id": "present" if sid else "absent",
             "config": "on" if enabled else ("off" if enabled is False else f"unknown: {problem}"),
-            "ledger": str(root / LEDGER_DIR / LEDGER_FILE),
+            "ledger": str(ledger_dir_for(root) / LEDGER_FILE),
             "adapters": [a.name for a in adapters],
             "ancestry": "unreadable" if chain is None else ("read" if complete else "partial"),
             "detected": [a.name for a in adapters if safe(a.detect, ctx.env)],

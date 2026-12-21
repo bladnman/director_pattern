@@ -8,10 +8,16 @@ The title shows this Director's state, so the user can scan many conversations a
 a glance. Change it only when the state changes:
 
 - **active**: real work starts, or resumes after the user answers.
-- **waiting**: a turn ends on a ❓ or 🖐️ that holds the work.
-- **done**: this conversation's requests are reconciled.
+- **waiting**: a turn ends blocked on a ❓ question or decision from the user in
+  this conversation.
+- **action**: a turn ends blocked on a 🖐️ action only the user can take before
+  this conversation can finish.
+- **done**: this conversation's requests are reconciled, or this turn leaves no
+  hold in this conversation (for example, answering a follow-up with nothing left
+  waiting, or handing off an offline or separate-session step that does not keep
+  this conversation waiting).
 
-Run `python3 .director/session_title.py set --state active|waiting|done --title "short task name"`.
+Run `python3 .director/session_title.py set --state active|waiting|action|done --title "short task name"`.
 Give `--title` a few words that name the work, on the first call and whenever that
 name changes; the helper uses it only when the title is ours to write. It prints one
 JSON object. Act on its `result`:
@@ -29,18 +35,24 @@ JSON object. Act on its `result`:
 
 The helper calls no model and reaches nothing beyond the host's own local service.
 It remembers the titles it wrote in `.director/.session-title/`, a machine-local
-folder Git ignores, so it can tell its own titles from the user's.
+folder Git ignores, so it can tell its own titles from the user's. A linked Git
+worktree shares the main checkout's `.director/.session-title/` when present.
 
 | state | a title we wrote | a title the user wrote |
 |---|---|---|
 | active | `🐺 RECENT VIDEO` | `🐺 recent video` |
 | waiting | `🐺❓ RECENT VIDEO` | `🐺❓ recent video` |
+| action | `🐺🖐️ RECENT VIDEO` | `🐺🖐️ recent video` |
 | done | `🐺 Recent Video` | `🐺 recent video` |
 
 The animal stays the same for the whole conversation. The user's words are theirs:
 never recase, trim or drop them; the markers go to their left. Recase only a title
-we wrote, and when you cannot tell who wrote one, treat it as the user's. The same
-rules hold when you rename by hand.
+we wrote. Where a host records no title author, an unmarked title on first contact
+counts as host-generated so the Director can name and recase it; after first contact,
+any change outside the ledger counts as the user's, as does a title that already
+carries an animal without a ledger entry or when the ledger is unreadable. When you
+cannot tell who wrote a title, treat it as the user's. The same rules hold when you
+rename by hand.
 
 Never pin, star or move the conversation for this, and never change the title on a
 timer or schedule. Apart from that `skipped` case, when nothing works, skip

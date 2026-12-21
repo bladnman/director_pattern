@@ -4209,3 +4209,120 @@ unverified. Where the host shows effective settings, compare them with the reque
   expose effective settings to check, and whether a Director treats an installed
   section's older roster rows as starting points. No installed project has updated to
   3.27.
+
+## Conversation title action state, first-contact ownership and worktree ledger (starter 3.28) — December 21, 2026
+
+These notes cover starter revision 3.28, drafted in the working tree on top of
+published 3.27 (`dc2ab58`) and recorded under
+[R9](RATIONALE.md#r9--make-attention-and-active-supervision-visible-without-decoration)
+(December 21). The
+[matrix](BEHAVIOR_PARITY.md#conversation-title-action-state-first-contact-ownership-and-worktree-ledger--december-21-2026)
+holds the design-intent disposition against 3.23/3.24. Changed in `pattern/starter/`:
+`payload/session_title.py` (`STATES`, `ACTION`, `STATE_MARKERS`, `split_markers`,
+`format_title`, `ledger_dir_for`, `Ledger.corrupt` and symlink check, `decide`,
+`run_set`, `run_probe`); `payload/cards/session-title.md` (four states, `done`
+hold-clearing guidance, updated format table, first-contact ownership rule, worktree
+ledger note); `agents/block.md` (session-title read-table row); `manifest.json`
+(`starter_revision` `3.28` and mechanical migration entry); `MIGRATIONS.md` ("From
+before 3.28: action state, first-contact ownership and worktree ledger"); `README.md`
+(revision `3.28`, four states); and regenerated `hashes.json`.
+
+### Regression cases it must keep
+
+- **First-contact ownership on authorless hosts:** on a host that records no title
+  author (`records_author = False`, `set_by = "unknown"`), an unmarked title
+  (`animal is None`) seen on first contact (`entry is None`) with a healthy ledger
+  counts as `ours`, takes `--title` and recases across `active`, `waiting`, `action`
+  and `done`.
+- **Post-first-contact manual rename:** once a conversation is in the ledger, any
+  title change outside the ledger (`current not in entry["known"]`) locks permanently
+  as `user`, keeping exact words with markers to the left and no recasing.
+- **Lost, deleted or corrupt ledger protection:** an already-marked title (`🐺 ...`)
+  with no ledger entry, or any title when the ledger is corrupt, unreadable,
+  oversized or symlinked (`ledger_corrupt = True`), counts as `user` and is never
+  recased or overwritten.
+- **Author-recording hosts and explicit user titles:** on a host with
+  `records_author = True`, missing provenance (`set_by = "unknown"`) still counts as
+  `user`; explicit `set_by = "user"` always counts as `user`.
+- **Action state and hold clearing:** `action` formats `🐺🖐️ RECENT VIDEO` (ours) and
+  `🐺🖐️ recent video` (user); `split_markers` strips `🖐️` (with or without `\ufe0f`)
+  cleanly across transitions; `done` clears a stale `❓` or `🖐️` when answering a
+  follow-up with nothing left waiting or handing off an offline or separate-session
+  step.
+- **Linked Git worktree ledger and fallbacks:** `ledger_dir_for(root)` resolves a
+  linked worktree's `.git` file and `commondir` to the main checkout's
+  `.director/.session-title/` when present; normal repositories, non-Git folders,
+  submodules, symlinks, missing main `.director/` directories and malformed files
+  fall back cleanly to local `.director/.session-title/`.
+- **3.23 and 3.24 guarantees preserved:** no pinning, starring or moving; no timers or
+  model calls; off switch honored; worker/subagent prohibition intact; 3.24
+  process-ancestry host selection and read guards intact; authoring budgets met.
+
+### Live trial required (not yet run)
+
+After 3.28 is published and installed in the maintainer workspace:
+
+1. Start a fresh Project Director session on an authorless host that writes an
+   automatic opening title; confirm first contact adopts `--title` as `ours`,
+   transitions cleanly through `active` (`🐺 ...`) -> `action` (`🐺🖐️ ...`) or
+   `waiting` (`🐺❓ ...`) -> `done` (`🐺 ...` title-cased, clearing the hold), and
+   that a subsequent manual rename locks permanently as user-owned without recasing.
+2. Confirm a follow-up turn with nothing left waiting (or a separate-session handoff)
+   runs `--state done` and clears any stale `❓` or `🖐️`.
+3. Run a Director in a linked Git worktree and confirm `probe` and `set` share the
+   main checkout's `.director/.session-title/ledger.json`.
+
+### Checks and claim boundary
+
+- **Status:** Decided; implemented in `pattern/starter/` in the working tree;
+  independently reviewed (approve with fixes; both fixes applied and `hashes.json`
+  regenerated; queued for reviewer confirmation before commit); rationale, parity
+  matrix and these notes updated. Not committed when this was written; publication
+  and fresh host trials pending.
+- **Independent review fixes applied before commit:**
+  - `Ledger.open()` now marks a partially invalid ledger `corrupt = True` while
+    preserving valid sibling entries, so a dropped/malformed entry cannot fall back to
+    first-contact `ours` ownership on an authorless host.
+  - `ledger_dir_for()` now requires `common.is_dir()` and `common.name == ".git"`
+    (with symlink-check ordering) before deriving `main_root`, preventing bare-repo or
+    nonexistent `commondir` values from leaking into an unrelated parent `.director/`.
+- **Measured authoring budgets (December 21, post-fix working tree, `wc -c`):**
+  `pattern/starter/agents/block.md` 9,048 bytes (9,046 at 3.27; +2 bytes, under the
+  10,000-byte alarm); `pattern/starter/payload/cards/session-title.md` 3,632 bytes
+  (under the 6,500-byte card budget); `pattern/starter/payload/session_title.py`
+  28,963 bytes.
+- **Static and fixture checks (post-fix working tree, by an independent test
+  author):**
+  - `development/tests/test_session_title.py`: 135 tests OK.
+  - Full `development/tests`: 586 tests OK (0 failures, 0 errors).
+  - `development/tests/test_authoring_budgets.py`: 5 tests OK.
+  - `python3 development/starter_hashes.py --check`: exit 0.
+  - `site/` (`npm test`: `site.test.mjs` + `version.test.mjs`): 18 of 18 tests OK.
+- **Mutation checks (by the independent test author):** 19 of 19 scratch-copy
+  mutations caught, 0 survived (including 3 mutations covering the two review fixes:
+  partial-invalid ledger corruption flag and `common.is_dir()` /
+  `common.name == ".git"`).
+- **Update path (real scratch run vs simulated fixture):**
+  - Real disposable scratch update from published 3.27 (`dc2ab58`) to working-tree
+    3.28 (run by the independent reviewer before the two review fixes): `update.py
+    plan` clean (block 9,046 -> 9,048 bytes, `upstream-replace` on `session_title.py`
+    and `cards/session-title.md`, mechanical migration `From before 3.28`), `apply`
+    clean (`review_required: False`), `startup_check.py` `evidence_matched`.
+  - Automated fixture in `development/tests/test_update_tool.py`
+    (`test_updating_from_327_to_328_plans_cleanly_with_the_mechanical_migration`):
+    simulates 3.27 via `install.json` (distinct from the real 3.27-byte scratch
+    update above) and passes as part of the 586-test suite.
+- **Not verified:** all live host behaviour, until fresh post-install session trials
+  run (first-contact authorless ownership, `active` -> `action` / `waiting` -> `done`
+  transitions, post-first-contact manual rename lock, follow-up/handoff hold clearing,
+  and linked-worktree shared ledger). No installed project has updated to 3.28.
+- **Known risks and accepted tradeoffs:**
+  - On an authorless host, a manual user rename made in the seconds before the
+    conversation's very first `set` call is indistinguishable from an automatic host
+    title and is replaced once; after first contact is recorded in the ledger, any
+    manual rename locks permanently as the user's words.
+  - Existing ledger entries keep their recorded owner across the 3.28 update; the new
+    first-contact rule applies to conversations without a ledger entry.
+  - In a linked Git worktree whose main checkout lacks a matching `.director/`
+    directory, `ledger_dir_for` falls back to the worktree-local ledger.
+  - Unchanged 3.23 and 3.24 risks remain as recorded in their sections above.

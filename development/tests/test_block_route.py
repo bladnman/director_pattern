@@ -401,9 +401,9 @@ class BlockTextTests(unittest.TestCase):
                        'as Project Director, run an update check, or discuss or plan a Director Pattern update anywhere',
                        'capture the first exact source, or change what Git tracks',
                        'handle a failed check, or change the check command or how this project loads instructions',
-                       # Revision 3.23: a Director's state changes reach the conversation-title card.
-                       'as a Director in your own conversation, start or resume real work, end a turn on a held ❓ or 🖐️, '
-                       'or reconcile its requests'):
+                       # Revision 3.28: a Director's state changes reach the conversation-title card.
+                       'as a Director in your own conversation, start or resume real work, end a turn on a ❓ or 🖐️, '
+                       'clear a hold, or finish the work'):
             self.assertIn(phrase, triggers)
         # Revision 3.18: planning reads UPDATES.md through the swap page's end line, not the whole guide.
         self.assertIn('before planning, UPDATES.md to `END swap page`', self.text)
@@ -1076,8 +1076,8 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.27)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.27')
+        self.assertIn("The manifest's `starter_revision` (now 3.28)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.28')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1311,7 +1311,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.27')
+        self.assertEqual(receipt['starter_revision'], '3.28')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -2685,7 +2685,7 @@ class UpdateDiscoverySessionEventsRevision325Tests(unittest.TestCase):
     def test_the_move_from_3_24_is_one_mechanical_migration_entry(self):
         heading = 'From before 3.25: update checks follow sessions, not a clock'
         manifest = json.loads((STARTER / 'manifest.json').read_text())
-        self.assertEqual(manifest['starter_revision'], '3.27')
+        self.assertEqual(manifest['starter_revision'], '3.28')
         self.assertEqual([m for m in manifest['migrations'] if m['heading'] == heading],
                          [{'heading': heading, 'before': '3.25', 'mechanical': True}])
         raw = MIGRATIONS.read_text()

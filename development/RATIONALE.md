@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.27).** The pattern is the
+**The current design (starter revision 3.28).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -58,8 +58,7 @@ session, after a break and when the user asks (R11, December 17). From 3.26
 (published December 19) adopting the pattern is the user's standing explicit request
 to set tier and reasoning effort on every dispatch—including combined or undescribed
 model-and-effort options gated on user request—and a role's suggested start, role file
-or project override wins (R2, December 19). From 3.27 (decided December 21;
-implemented and statically tested; review fixes awaiting confirmation; not published)
+or project override wins (R2, December 19). From 3.27 (published December 21, commit `dc2ab58`)
 a ninth card, `cards/tiers.md`, replaces 3.26's strong-tier default, and a suggested
 start becomes where placement begins while a fixed level still wins: on every dispatch the Director places the work on the
 pattern's own map of the intelligence it needs (simple, moderate, typical, powerful)
@@ -67,7 +66,14 @@ by the thinking it needs (quick, measured, careful, exhaustive), choosing the tw
 separately, maps that cell to the host's real options (the project's tier map first)
 and shows cell, option and reason in the brief. Its own level is never the default,
 nor a ceiling, and inheriting is allowed only when it is the cell's option (R2,
-December 21).
+December 21). From 3.28 (decided December 21; implemented in the working tree;
+statically verified after review fixes; reviewer confirmation of fixes, commit,
+publication and fresh host trials pending) conversation
+titles separate `action` (`🖐️`) from `waiting` (`❓`), clarify when `done` clears a
+hold, treat an unmarked first-contact title on hosts that record no title author as
+host-generated while preserving post-first-contact manual renames and already-marked
+or corrupt-ledger safety, and share the main checkout's `.director/.session-title/`
+ledger from linked Git worktrees (R9, December 21).
 
 **Where earlier versions live.** Installed and startup-route text states only the
 current rule. Steps that depend on the revision an installation comes from are in
@@ -1482,6 +1488,169 @@ installation payload. Raw conversations and internal references remain private.
 copying of authoring material, or unintended publication of private evidence.
 
 ## R9 — Make attention and active supervision visible without decoration
+
+**December 21 — separate action from waiting, treat unmarked first-contact titles on
+authorless hosts as host-generated, and share the ledger across linked Git worktrees
+(starter revision 3.28; supersedes in part the December 14 3.23 entry below):**
+Empirical use of 3.23/3.24 conversation titles exposed three operational failures in
+day-to-day multi-conversation work.
+
+1. *Authorless hosts locked brand-new conversations as user-owned.* Some hosts write
+   an automatic summary directly into the title field without recording title
+   authorship (`records_author = False`, `set_by = "unknown"`). Under 3.23's rule
+   (*"anything else, including any title whose author is unsure, is the user's"*),
+   that locked 100% of brand-new conversations on one host family and nearly all on
+   another as user-owned on the very first `set` call. Opening-turn automatic titles
+   froze permanently as the user's words, `--title` was ignored, and `active` and
+   `done` became visually identical (100% of `--state done` calls skipped as unchanged
+   because user-owned titles are never recased).
+2. *Collapsing `🖐️` into `❓` created false-alarm questions and stuck holds.* The
+   3.23 entry used `❓` in the title for both `❓` questions and `🖐️` user-only
+   actions. When scanning many conversations, `❓` on an offline user-only action or
+   a separate-session handoff caused users to open the conversation and search the
+   final message for a question that was not there; follow-up turns with nothing left
+   waiting, or handoffs that did not keep the conversation open, also left `❓` stuck
+   on the title.
+3. *Linked Git worktrees split the ledger.* Writing to `root / .session-title` inside
+   a linked Git worktree created a separate ledger from the main checkout, splitting
+   ownership memory across worktrees of the same repository and losing that history
+   when a worktree was removed.
+
+*Decision.* Three targeted changes in `session_title.py`, `cards/session-title.md` and
+the block's read table:
+
+1. **First-contact ownership on authorless hosts.** `decide()` takes `ledger_corrupt`
+   and `records_author` (passed by `run_set` from `ledger.corrupt` and the adapter's
+   `records_author` flag). When `set_by == "unknown"`, `not records_author`,
+   `entry is None`, `not ledger_corrupt` and `animal is None` (an unmarked title seen
+   on first contact with a healthy ledger on an authorless host), the helper treats
+   the title as host-generated (`ours`), so `--title` can name it and state changes
+   can recase it. Strict user ownership stays intact for every other case: explicit
+   `set_by == "user"`, any change outside the ledger after first contact (`entry`
+   exists and `current not in entry["known"]`), any already-marked title
+   (`animal is not None`) without a ledger entry (protecting against a lost or deleted
+   ledger), corrupt, unreadable, oversized or symlinked ledgers (`ledger_corrupt =
+   True`), and author-recording hosts (`records_author = True`) with missing or
+   corrupt provenance.
+2. **Separate `action` (`🖐️`) from `waiting` (`❓`), and clarify `done`.** `waiting`
+   (`🐺❓`) is now strictly for turns blocked on a `❓` question or decision from the
+   user in this conversation. `action` (`🐺🖐️`) is added for turns blocked on a `🖐️`
+   action only the user can take before this conversation can finish (`STATES =
+   ("active", "waiting", "action", "done")`, `ACTION = "🖐️"`, `STATE_MARKERS =
+   {"waiting": WAITING, "action": ACTION}`; `split_markers` removes either `❓` or
+   `🖐️` with an optional variation selector `\ufe0f`). `done` is clarified to cover
+   both reconciled requests and turns that leave no hold in this conversation (for
+   example, answering a follow-up with nothing left waiting, or handing off an offline
+   or separate-session step that does not keep this conversation waiting), clearing
+   any stale `❓` or `🖐️`. The block's session-title row adds "clear a hold, or
+   finish the work" (+2 bytes, 9,048 bytes total).
+
+| state | a title we wrote | a title the user wrote |
+|---|---|---|
+| active | `🐺 RECENT VIDEO` | `🐺 recent video` |
+| waiting | `🐺❓ RECENT VIDEO` | `🐺❓ recent video` |
+| action | `🐺🖐️ RECENT VIDEO` | `🐺🖐️ recent video` |
+| done | `🐺 Recent Video` | `🐺 recent video` |
+
+3. **Shared ledger across linked Git worktrees.** Pure-stdlib `ledger_dir_for(root)`
+   resolves a linked worktree's `.git` file (`gitdir:`) and its `commondir` file
+   (each checked to be a regular, non-symlink file within a 4,096-byte cap) to the
+   main checkout's `.director/.session-title/` when that main `.director/` directory
+   exists and is not a symlink. Normal repositories (where `.git` is a directory),
+   non-Git folders, submodules (no `commondir`), symlinks, missing main `.director/`
+   directories and any read or parse error fall back cleanly to local
+   `.director/.session-title/`. `probe` reports the resolved ledger path. This shares
+   ownership history across linked worktrees while keeping the pattern independent of
+   Git (Git helps; the pattern does not depend on it).
+
+*What this supersedes.* This supersedes three points of the December 14 3.23 entry
+below: (1) treating every unknown-author title as user-owned on authorless hosts, now
+narrowed so an unmarked first-contact title with a healthy ledger counts as
+host-generated while preserving post-first-contact, already-marked, corrupt-ledger
+and author-recording safety; (2) collapsing `❓` and `🖐️` holds into `waiting` and
+describing `done` only as reconciled requests; and (3) always storing the ledger in
+the local worktree's `.director/.session-title/`. The 3.23 text below stands as
+written as history.
+
+*Tradeoffs and known gaps.*
+
+- **Pre-first-contact manual rename on an authorless host.** On a host that records
+  no title author, a manual rename the user makes in the seconds before the
+  conversation's very first `set` call is indistinguishable from an automatic host
+  title and gets replaced once by `--title`. Once first contact is recorded in the
+  ledger, any manual rename locks permanently as the user's words. Accepted because
+  the alternative (3.23's rule) locked 100% of new conversations on one host family
+  and nearly all on another as user-owned, defeating recasing and state contrast.
+- **Existing ledger entries.** Conversations already recorded in
+  `.director/.session-title/ledger.json` keep their existing recorded owner; the new
+  first-contact rule applies to conversations without a ledger entry.
+- **Main checkout without `.director/`.** If a linked worktree's main checkout has no
+  matching `.director/` directory (for example, `.director/` was added only on the
+  worktree's branch), `ledger_dir_for` falls back to the worktree-local ledger.
+- **Block and card budgets.** `agents/block.md` grows by 2 bytes, from 9,046 (at
+  3.27) to 9,048 bytes (under the 10,000-byte alarm); `cards/session-title.md` is
+  3,632 bytes (under the 6,500-byte card budget).
+
+*Affected contracts.*
+[`session_title.py`](../pattern/starter/payload/session_title.py) (`STATES`,
+`ACTION`, `STATE_MARKERS`, `split_markers`, `format_title`, `ledger_dir_for`,
+`Ledger.corrupt` and symlink check, `decide`, `run_set`, `run_probe`);
+[`cards/session-title.md`](../pattern/starter/payload/cards/session-title.md); one
+table row in [`agents/block.md`](../pattern/starter/agents/block.md);
+[`manifest.json`](../pattern/starter/manifest.json) (`starter_revision` `3.28` and
+mechanical migration entry);
+[MIGRATIONS](../pattern/starter/MIGRATIONS.md#from-before-328-action-state-first-contact-ownership-and-worktree-ledger)
+"From before 3.28" (the swap alone carries it);
+[`pattern/starter/README.md`](../pattern/starter/README.md); and regenerated
+`hashes.json`.
+
+*Regression cases.*
+
+- Unmarked first-contact title on an authorless host (`records_author=False`,
+  `set_by="unknown"`, no ledger entry, healthy ledger, `animal is None`): treated as
+  `ours`, named from `--title` and recased across `active` / `waiting` / `action` /
+  `done`.
+- Manual rename after first contact on an authorless host (`entry` exists,
+  `current not in entry["known"]`): locks permanently as `user`, keeping the user's
+  exact words with markers to the left and no recasing.
+- Already-marked title (`🐺 ...`) with no ledger entry (lost or deleted ledger) on an
+  authorless host: treated as `user`, keeping the existing words without recasing.
+- Corrupt, unreadable, oversized or symlinked ledger (`ledger_corrupt=True`) on an
+  authorless host: even an unmarked title is treated as `user`.
+- Author-recording host (`records_author=True`) returning `set_by="unknown"`: treated
+  as `user` even on first contact with an unmarked title.
+- Explicit `set_by="user"`: always treated as `user`.
+- `action` state formats `🐺🖐️ RECENT VIDEO` (ours) and `🐺🖐️ recent video` (user);
+  `split_markers` strips `🖐️` (with or without `\ufe0f`) cleanly when transitioning
+  between `active`, `waiting`, `action` and `done`.
+- `done` clears a stale `❓` or `🖐️` hold when answering a follow-up with nothing
+  left waiting or handing off an offline or separate-session step.
+- Linked Git worktree with `.git` file and `commondir` pointing to a main checkout
+  that has `.director/`: ledger reads and writes share
+  `<main>/.director/.session-title/`; normal repositories, non-Git folders,
+  submodules, symlinks and malformed `.git` or `commondir` files fall back cleanly to
+  local `.director/.session-title/`.
+
+*Status.* Decided; implemented in the working tree; independently reviewed before
+commit (approve with fixes: partially invalid ledgers now set `corrupt = True` while
+preserving valid sibling entries, and `ledger_dir_for` requires `common.is_dir()` and
+`common.name == ".git"` before deriving `main_root`, with symlink-check ordering;
+fixes applied, `hashes.json` regenerated, and queued for reviewer confirmation before
+commit). Verified statically on the post-fix working tree by an independent test
+author: `development/tests/test_session_title.py` 135 tests OK, full
+`development/tests` 586 tests OK (0 failures, 0 errors),
+`development/tests/test_authoring_budgets.py` 5 tests OK,
+`development/starter_hashes.py --check` exit 0, `site/` (`npm test`) 18 of 18 OK, and
+19 of 19 scratch-copy mutations caught (0 survived, including 3 mutations for the
+review fixes). In a real disposable scratch update from published 3.27 (`dc2ab58`) to
+working-tree 3.28 (run by the independent reviewer before the two fixes),
+`update.py plan` and `apply` ran cleanly (`review_required: False`, mechanical
+migration `From before 3.28`) and `startup_check.py` returned `evidence_matched`.
+Not committed when this was written; not published; fresh host trials pending. See
+the
+[validation notes](DESIGN_NOTES.md#conversation-title-action-state-first-contact-ownership-and-worktree-ledger-starter-328--december-21-2026)
+and
+[design-intent disposition](BEHAVIOR_PARITY.md#conversation-title-action-state-first-contact-ownership-and-worktree-ledger--december-21-2026).
 
 **December 14 — a host counts only if it runs this process (starter revision 3.24;
 supersedes in part the 3.23 entry below):** In one Antigravity Desktop conversation

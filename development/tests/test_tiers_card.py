@@ -228,8 +228,8 @@ class TiersCardTests(unittest.TestCase):
     def test_the_release_ships_no_migration_entry_for_the_tiers_card(self):
         # An update from an earlier revision plans clean because of it: the swap alone carries the new card, and the
         # section's roster and tier-map line are project-owned and unchanged.
-        self.assertEqual(self.manifest['starter_revision'], '3.27')
-        self.assertEqual([m for m in self.manifest['migrations'] if update_before(m) >= (3, 27)], [])
+        self.assertEqual(self.manifest['starter_revision'], '3.28')
+        self.assertEqual([m for m in self.manifest['migrations'] if update_before(m) == (3, 27)], [])
         self.assertNotIn('## From before 3.27', (STARTER / 'MIGRATIONS.md').read_text(encoding='utf-8'))
 
     # --- No vendor, model-family or host-product names ----------------------------------------------------------

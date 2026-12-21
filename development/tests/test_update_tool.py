@@ -32,7 +32,7 @@ spec = importlib.util.spec_from_file_location('update_tool_module', PAYLOAD / 'u
 update_tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(update_tool)
 
-NEXT = '3.28'                                                              # the fake next revision
+NEXT = '3.29'                                                              # the fake next revision
 AUTO = object()                                                            # the staged checkout's own HEAD
 TEMPLATE_STORE = '- Request store: the bundled store, with the card and manuals named above.'
 STORE_FILES = ('requests.py', 'request_store.py', 'API.md', 'RECORDS.md', 'TOOLING.md')
@@ -1038,6 +1038,7 @@ FROM_317 = 'From 3.17 or earlier: move local edits out, then replace'
 FROM_323 = 'From before 3.23: conversation title markers'       # mechanical: the swap alone carries it
 FROM_324 = 'From before 3.24: a host counts only if it runs this process'       # mechanical as well
 FROM_325 = 'From before 3.25: update checks follow sessions, not a clock'       # mechanical as well
+FROM_328 = 'From before 3.28: action state, first-contact ownership and worktree ledger'  # mechanical as well
 SETUP_RECEIPT = '.director/receipts/RECEIPT_setup.json'
 
 
@@ -1093,7 +1094,7 @@ class UpdateToolOldReceiptTests(UpdateToolTests):
         plan = self.plan(source, code=1)
         self.assertNotIn('check-record', [r['code'] for r in plan['reasons']])
         self.assertEqual([r['code'] for r in plan['reasons']], ['migration-judgment'])
-        self.assertEqual([m['heading'] for m in plan['migrations']], [FROM_317, FROM_323, FROM_324, FROM_325])
+        self.assertEqual([m['heading'] for m in plan['migrations']], [FROM_317, FROM_323, FROM_324, FROM_325, FROM_328])
         self.assertEqual(self.changes(plan), [
             {'line': 'check', 'from': check_line, 'to': self.switched(check_line)},
             {'line': 'update_check', 'from': update_line, 'to': self.switched(update_line)}])
@@ -1315,8 +1316,8 @@ class UpdateToolOldReceiptTests(UpdateToolTests):
         self.assertEqual([m['heading'] for m in plan['migrations']], expected)
         self.assertNotIn('migration-judgment', [r['code'] for r in plan['reasons']])
         # An earlier generated start meets exactly the entries after it, as an install record's revision would.
-        for start, headings in (('3.15', ['From before 3.16: remove START.md and DIRECTOR.md', FROM_317, FROM_323, FROM_324, FROM_325]),
-                                ('3.17', [FROM_317, FROM_323, FROM_324, FROM_325])):
+        for start, headings in (('3.15', ['From before 3.16: remove START.md and DIRECTOR.md', FROM_317, FROM_323, FROM_324, FROM_325, FROM_328]),
+                                ('3.17', [FROM_317, FROM_323, FROM_324, FROM_325, FROM_328])):
             with self.subTest(start=start):
                 record = json.loads((self.project / SETUP_RECEIPT).read_bytes())
                 record['source']['starter_revision'] = start
@@ -1377,6 +1378,36 @@ class UpdateToolOldReceiptTests(UpdateToolTests):
                 # Reset the fixture for the next case.
                 shutil.rmtree(self.project)
                 self.setUp()
+
+    def test_updating_from_327_to_328_plans_cleanly_with_the_mechanical_migration(self):
+        # Stage the working tree's 3.28 starter unmodified as a clean published pin, and simulate an installation on 3.27.
+        starter = self.base / 'staged-328/pattern/starter'
+        shutil.copytree(STARTER, starter, ignore=shutil.ignore_patterns('__pycache__'))
+        source = starter.parent.parent
+        self.git(source, 'init', '-q', '-b', 'main')
+        self.git(source, 'add', '-A', '-f')
+        self.git(source, 'commit', '-q', '-m', 'Starter 3.28')
+        head = self.git(source, 'rev-parse', 'HEAD')
+        self.git(source, 'update-ref', 'refs/remotes/origin/main', head)
+        self.git(source, 'remote', 'add', 'origin', 'https://github.com/bladnman/director_pattern')
+        self.pins[str(source)] = head
+
+        record = self.record()
+        record['starter_revision'] = '3.27'
+        (self.home / 'install.json').write_text(json.dumps(record, indent=2) + '\n')
+
+        plan = self.plan(source)
+        self.assertTrue(plan['clean'], plan['reasons'])
+        self.assertFalse(plan['already_current'])
+        self.assertEqual((plan['starting_revision'], plan['incoming_revision']), ('3.27', '3.28'))
+        self.assertEqual([(m['heading'], m['before'], m['mechanical']) for m in plan['migrations']],
+                         [(FROM_328, '3.28', True)])
+        code, report = self.run_tool('apply', source, plan=plan)
+        self.assertEqual(code, 0, report)
+        self.assertEqual((report['status'], report['review_required']), ('applied', False))
+        self.assertEqual(report['check']['status'], 'evidence_matched')
+        updated = self.record()
+        self.assertEqual((updated['starter_revision'], updated['previous_revision']), ('3.28', '3.27'))
 
 
 # The subclasses share the fixtures; the tests of UpdateToolTests run once, in UpdateToolTests.
