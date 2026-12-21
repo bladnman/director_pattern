@@ -137,8 +137,9 @@ steps 1, 10 and 11 run as usual.
    keep the instructions it loaded at its start, so the new block applies from the
    next new conversation.
 
-This move is strong-tier work at high effort, with the required independent review;
-it is not a lighter-tier case. Automatic update mode never starts it unattended: when
+This move is typical work at careful thinking or above on the
+[tier map](payload/cards/tiers.md), with the required independent review; it is not
+moderate work. Automatic update mode never starts it unattended: when
 an automatic result would bring this move, tell the owner what it changes and wait
 for an explicit go-ahead.
 

@@ -28,7 +28,7 @@ spec = importlib.util.spec_from_file_location('block_route_installer', STARTER /
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
 
-CARDS = ['staffing', 'requests', 'supervision', 'knowledge', 'update-check', 'privacy', 'badge', 'session-title']
+CARDS = ['staffing', 'tiers', 'requests', 'supervision', 'knowledge', 'update-check', 'privacy', 'badge', 'session-title']
 MANUALS = ['WORKER.md', 'OPERATIONS.md', 'API.md', 'TOOLING.md', 'RECORDS.md', 'LEARNING.md', 'UPDATES.md', 'FIRST_USE.md']
 REENTRY = ('After every compaction or session resume, repeat this startup before your next reply. '
            'Read the files again; a summary that mentions them is not a substitute.')
@@ -267,7 +267,8 @@ class BlockTextTests(unittest.TestCase):
             'Delegate project investigations, reviews and changes to bounded subagents before doing the detailed work.',
             'Scope assignments, stay available to the user and evaluate returns.',
             'If subagents are unavailable or prohibited, report the gap and stop that work instead of doing it.',
-            "Choose and set tier and reasoning effort on every dispatch via exposed controls (separate or combined model-and-effort options); adopting this pattern is the user's standing explicit request where a tool gates options on user request. Default: the strong tier at high effort (a role or project override wins); for strong-tier work, inherit only if your model is not lighter and either effort matches, a separate control sets it, or only weaker presets exist.",
+            # Revision 3.27: duty 3 places the work on the tiers card's map and shows the cell and the host option.
+            "On every dispatch, place the work on the tiers card's map, set that cell's host option via exposed controls (separate or combined model-and-effort options) and show both in the brief; adopting this pattern is the user's standing explicit request where a tool gates options on user request. Never default to your own level; inherit only when it is the cell's option (a level a role file or project override fixes wins).",
             'Capture each actionable request and later addition exactly before dependent work; split each separately finishable obligation into its own linked request.',
             'Discussion, greetings and simple replies need no capture or store manuals.',
             # Revision 3.15: duty 6 is event-driven; the five-minute SitRep clock is retired (EventDrivenReportingDecember3Tests).
@@ -289,7 +290,7 @@ class BlockTextTests(unittest.TestCase):
         # Revision 3.9: the role item carries a parenthetical (pinned in HelpersAreDirectorsNovember15Tests), so
         # compare the field names, not the text after them.
         fields = [field.split(' (')[0] for field in fields]
-        self.assertEqual(fields, ['a fitting emoji Name', 'role', 'tier, effort and a one-line reason', 'scope',
+        self.assertEqual(fields, ['a fitting emoji Name', 'role', 'tier cell, host option and a one-line reason', 'scope',
                                   'file ownership', 'authority', 'expected result and checks', 'request IDs',
                                   'applicable knowledge', 'return route'])
         card = (PAYLOAD / 'cards/staffing.md').read_text()
@@ -522,8 +523,13 @@ class CardAndManualTests(unittest.TestCase):
             self.assertIn('"' + gap + '"', (PAYLOAD / 'requests.py').read_text())
             self.assertIn('`' + gap + '`', requests)
         self.assertIn("read its selection and authority part (applicability, assignment role, owner, authority and route limits, shared guards, and its exact task/action trigger map), so a limit stated only there reaches your choice", staffing)
-        self.assertIn("An ordinary compatible update under `UPDATES.md` is one such case.", staffing)
+        # Revision 3.27: the ordinary compatible update is placed by the tiers card, as moderate work.
+        tiers = read('tiers')
+        self.assertIn("an ordinary compatible update under `UPDATES.md`", tiers)
+        self.assertLess(tiers.index('**Moderate:**'), tiers.index("an ordinary compatible update under `UPDATES.md`"))
+        self.assertLess(tiers.index("an ordinary compatible update under `UPDATES.md`"), tiers.index('**Typical:**'))
         self.assertNotIn("one-time move", staffing)
+        self.assertNotIn("one-time move", tiers)
         self.assertIn("An unqualified mandatory reference in a role or task file remains mandatory.", flat((PAYLOAD / 'WORKER.md').read_text()))
         self.assertIn("role's selection/authority guards", flat((PAYLOAD / 'WORKER.md').read_text()))
         # The badge card describes the block route: no startup-read chain, no old file pointers.
@@ -946,7 +952,7 @@ class HelpersAreDirectorsNovember15Tests(unittest.TestCase):
         self.assertNotIn('name each worker one', brief)
         items = brief.split('; ')
         # The role item keeps its place, second after the emoji Name; the colon inside the parenthetical is not a split.
-        self.assertEqual([item.split(' (')[0] for item in items][:3], ['a fitting emoji Name', 'role', 'tier, effort and a one-line reason'])
+        self.assertEqual([item.split(' (')[0] for item in items][:3], ['a fitting emoji Name', 'role', 'tier cell, host option and a one-line reason'])
         self.assertTrue(items[1].startswith('role (tell each worker it is one:'), items[1])
         # It sits inside duty 5 of the Directors-only duties, where the starter reads it before any dispatch.
         duties = self.block[self.block.index('**Every turn (Directors only):**'):self.block.index('**🎬 and the check')]
@@ -1060,7 +1066,7 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
         self.assertIn('so the new block applies from the next new conversation.', swap)
         self.assertIn("They are not part of a project's update.", self.trials)
         # The independent review, backups and the rest are unchanged by this revision.
-        self.assertIn('This move is strong-tier work at high effort, with the required independent review', move)
+        self.assertIn('This move is typical work at careful thinking or above on the [tier map](payload/cards/tiers.md), with the required independent review', move)
 
     def test_discovery_says_a_fresh_host_trial_never_holds_an_update_and_no_pending_behavioral_trials(self):
         # Review of 3.10: the daily-discovery paragraph also carried the pending-trial idea; it now says the opposite.
@@ -1070,8 +1076,8 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.26)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.26')
+        self.assertIn("The manifest's `starter_revision` (now 3.27)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.27')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1305,7 +1311,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.26')
+        self.assertEqual(receipt['starter_revision'], '3.27')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -2358,7 +2364,7 @@ class InstallAndUpdateTests(unittest.TestCase):
                        'write the install record `.director/install.json` (UPDATES, "The install record and published hashes")',
                        "The check command reads that record by default: give it no `--receipt`, or `--receipt .director/install.json`, and give the section's `Update check` line the same record.",
                        'The check reads its baselines from this record, so it is written before the check of step 7. If step 7 then fails, fix the cause or restore the backup, record what happened, and do not report the move finished.',
-                       'This move is strong-tier work at high effort, with the required independent review; it is not a lighter-tier case.',
+                       'This move is typical work at careful thinking or above on the [tier map](payload/cards/tiers.md), with the required independent review; it is not moderate work.',
                        'Automatic update mode never starts it unattended',
                        # Revision 3.5: the project owns AGENTS.md; size never blocks the move or the check.
                        'The project owns AGENTS.md: no size limit applies to it, to the block as it stands there or to the project section, and none blocks the update.',
@@ -2679,7 +2685,7 @@ class UpdateDiscoverySessionEventsRevision325Tests(unittest.TestCase):
     def test_the_move_from_3_24_is_one_mechanical_migration_entry(self):
         heading = 'From before 3.25: update checks follow sessions, not a clock'
         manifest = json.loads((STARTER / 'manifest.json').read_text())
-        self.assertEqual(manifest['starter_revision'], '3.26')
+        self.assertEqual(manifest['starter_revision'], '3.27')
         self.assertEqual([m for m in manifest['migrations'] if m['heading'] == heading],
                          [{'heading': heading, 'before': '3.25', 'mechanical': True}])
         raw = MIGRATIONS.read_text()
@@ -2705,74 +2711,75 @@ FORBIDDEN_STAFFING_ALIASES_326 = re.compile(
 )
 
 
-def staffing_326_standing_request_gaps(block_text, staffing_text):
-    """Missing standing-explicit-request or user/host boundary clauses in block duty 3 and cards/staffing.md."""
+def staffing_326_standing_request_gaps(block_text, tiers_text):
+    """Missing standing-explicit-request or user/host boundary clauses in block duty 3 and cards/tiers.md (3.26's
+    clause lived on cards/staffing.md; 3.27 moved tier and effort to the tiers card, and the clause moved with it)."""
     gaps = []
     block_clause = (
-        "Choose and set tier and reasoning effort on every dispatch via exposed controls "
-        "(separate or combined model-and-effort options); adopting this pattern is the user's "
-        "standing explicit request where a tool gates options on user request."
+        "adopting this pattern is the user's standing explicit request where a tool gates options on user request."
     )
     if block_clause not in block_text:
         gaps.append('block.md missing standing explicit request clause')
     if 'Preserve project, host and user authority' not in block_text:
         gaps.append('block.md missing host/user authority boundary')
-    staffing_clause = (
+    tiers_clause = (
         "Adopting this pattern is the user's standing explicit request to set tier and effort on every "
         "dispatch—including combined or undescribed options gated on user request or explicit instructions, "
         "unless the user says otherwise or the host forbids it."
     )
-    if staffing_clause not in staffing_text:
-        gaps.append('cards/staffing.md missing standing explicit request and user/host boundary clause')
-    if 'Omission falls back to the parent and is not a choice.' not in staffing_text:
-        gaps.append('cards/staffing.md missing omission warning')
+    if tiers_clause not in tiers_text:
+        gaps.append('cards/tiers.md missing standing explicit request and user/host boundary clause')
+    if 'Omission falls back to the parent and is not a choice.' not in tiers_text:
+        gaps.append('cards/tiers.md missing omission warning')
     return gaps
 
 
-def staffing_326_override_precedence_gaps(block_text, staffing_text):
-    """Missing role/project override precedence clauses in block duty 3 and cards/staffing.md."""
+def staffing_326_override_precedence_gaps(block_text, tiers_text):
+    """Missing role/project override precedence clauses in block duty 3 and cards/tiers.md."""
     gaps = []
-    if 'Default: the strong tier at high effort (a role or project override wins);' not in block_text:
+    if '(a level a role file or project override fixes wins)' not in block_text:
         gaps.append('block.md missing role/project override precedence')
-    if ("Default: the strong tier at high effort, chosen at dispatch via separate or combined controls; "
-            "a role's suggested start, role file or project override wins.") not in staffing_text:
-        gaps.append('cards/staffing.md missing role/project override precedence')
+    for rule in ("A roster's suggested start is where placement begins",
+                 "Move to another cell when the work in hand needs it, and say why.",
+                 "A level fixed by a role file or a project override wins outright."):
+        if rule not in tiers_text:
+            gaps.append('cards/tiers.md missing role/project override precedence')
     return gaps
 
 
-def staffing_326_inheritance_guard_gaps(block_text, staffing_text):
-    """Missing 3-way inheritance guard or lingering 3.14/3.25 loophole in block duty 3 and cards/staffing.md."""
+def staffing_326_inheritance_guard_gaps(block_text, tiers_text):
+    """Missing inheritance guard or lingering loophole in block duty 3 and cards/tiers.md. 3.26's three-way guard
+    ("inherit only if your model is not lighter and either effort matches...") is superseded by 3.27: your own level
+    is never the default, and inheriting needs your own setting to be the cell's option."""
     gaps = []
-    block_guard = (
-        'for strong-tier work, inherit only if your model is not lighter and either effort matches, '
-        'a separate control sets it, or only weaker presets exist.'
-    )
+    block_guard = "Never default to your own level; inherit only when it is the cell's option"
     if block_guard not in block_text:
-        gaps.append('block.md missing 3-way inheritance guard')
-    staffing_guard = (
-        'For strong-tier work, inherit only if your model is not lighter and either effort matches, '
-        'a separate control sets it, or only weaker presets exist; otherwise pick a matching option, '
-        'not higher parent effort.'
+        gaps.append('block.md missing inheritance guard')
+    tiers_guard = (
+        "Inheriting chooses your own tier and effort. Inherit only when your own setting is the cell's option, "
+        "or your model is and a separate control sets the effort; otherwise pick the cell's option."
     )
-    if staffing_guard not in staffing_text:
-        gaps.append('cards/staffing.md missing 3-way inheritance guard')
+    if tiers_guard not in tiers_text:
+        gaps.append('cards/tiers.md missing inheritance guard')
     for loophole in RETIRED_INHERITANCE_LOOPHOLE_314:
         if loophole in block_text:
             gaps.append('block.md carries retired 3.14/3.25 loophole: ' + loophole)
-        if loophole in staffing_text:
-            gaps.append('cards/staffing.md carries retired 3.14/3.25 loophole: ' + loophole)
+        if loophole in tiers_text:
+            gaps.append('cards/tiers.md carries retired 3.14/3.25 loophole: ' + loophole)
     return gaps
 
 
 class StaffingExplicitRequestAndInheritanceGuardRevision326Tests(unittest.TestCase):
-    """Revision 3.26 wording: adopting the pattern is the user's standing explicit request where a tool gates
-    options on user request (including combined or undescribed options) while preserving user-override and
-    host-forbids boundaries; role/project overrides win over the strong-high default; and strong-tier
-    inheritance requires the 3-way guard instead of the 3.14/3.25 'unless yours is lighter' loophole.
-    Static text checks only; none of this establishes live host dispatch behavior."""
+    """Revision 3.26 obligations, as 3.27 carries them: adopting the pattern is the user's standing explicit request
+    where a tool gates options on user request (including combined or undescribed options) while preserving
+    user-override and host-forbids boundaries; role/project overrides win; and inheriting needs a guard instead of
+    the 3.14/3.25 'unless yours is lighter' loophole. 3.27 moved tier and effort to cards/tiers.md, so the clauses
+    are pinned in block duty 3 and on the tiers card. The 3.26 default ("the strong tier at high effort") and its
+    three-way inheritance guard are superseded by the tiers card's map and its rule that your own level is never
+    the default. Static text checks only; none of this establishes live host dispatch behavior."""
 
     def current_texts(self):
-        return flat(installer.BLOCK), flat((PAYLOAD / 'cards/staffing.md').read_text(encoding='utf-8'))
+        return flat(installer.BLOCK), flat((PAYLOAD / 'cards/tiers.md').read_text(encoding='utf-8'))
 
     def last_325(self, relative):
         result = subprocess.run(['git', '-C', str(ROOT), 'show', LAST_3_25 + ':' + relative], capture_output=True, text=True)
@@ -2780,41 +2787,58 @@ class StaffingExplicitRequestAndInheritanceGuardRevision326Tests(unittest.TestCa
             self.skipTest('the published 3.25 commit is not in this checkout')
         return flat(result.stdout)
 
+    def known_bad_325(self):
+        return (self.last_325('pattern/starter/agents/block.md'),
+                self.last_325('pattern/starter/payload/cards/staffing.md'))
+
     def test_adopting_pattern_is_standing_explicit_request_for_gated_options(self):
-        block, staffing = self.current_texts()
-        self.assertEqual(staffing_326_standing_request_gaps(block, staffing), [])
+        block, tiers = self.current_texts()
+        self.assertEqual(staffing_326_standing_request_gaps(block, tiers), [])
+        # The sentence is pinned in both places, once each, and the staffing card hands tier and effort to the tiers card.
+        self.assertEqual(block.count("adopting this pattern is the user's standing explicit request where a tool gates options on user request."), 1)
+        self.assertEqual(tiers.count("Adopting this pattern is the user's standing explicit request to set tier and effort on every dispatch"), 1)
         # Known-bad: the published 3.25 text did not frame adopting the pattern as the user's standing explicit request.
-        old_block = self.last_325('pattern/starter/agents/block.md')
-        old_staffing = self.last_325('pattern/starter/payload/cards/staffing.md')
+        old_block, old_staffing = self.known_bad_325()
         old_gaps = staffing_326_standing_request_gaps(old_block, old_staffing)
         self.assertTrue(any('block.md' in gap for gap in old_gaps), old_gaps)
-        self.assertTrue(any('cards/staffing.md' in gap for gap in old_gaps), old_gaps)
+        self.assertTrue(any('cards/tiers.md' in gap for gap in old_gaps), old_gaps)
 
-    def test_role_and_project_overrides_win_over_strong_high_default(self):
-        block, staffing = self.current_texts()
-        self.assertEqual(staffing_326_override_precedence_gaps(block, staffing), [])
+    def test_role_and_project_overrides_win_over_the_tier_map(self):
+        block, tiers = self.current_texts()
+        self.assertEqual(staffing_326_override_precedence_gaps(block, tiers), [])
+        # Superseded by 3.27: the "strong tier at high effort" default is gone from every standing text.
+        staffing = flat((PAYLOAD / 'cards/staffing.md').read_text(encoding='utf-8'))
+        for label, text in (('block', block), ('tiers', tiers), ('staffing', staffing)):
+            with self.subTest(superseded_default=label):
+                self.assertNotIn('Default: the strong tier at high effort', text)
         # Known-bad: the published 3.25 text did not state role/project override precedence in duty 3 or Tier and effort.
-        old_block = self.last_325('pattern/starter/agents/block.md')
-        old_staffing = self.last_325('pattern/starter/payload/cards/staffing.md')
+        old_block, old_staffing = self.known_bad_325()
         old_gaps = staffing_326_override_precedence_gaps(old_block, old_staffing)
         self.assertTrue(any('block.md' in gap for gap in old_gaps), old_gaps)
-        self.assertTrue(any('cards/staffing.md' in gap for gap in old_gaps), old_gaps)
+        self.assertTrue(any('cards/tiers.md' in gap for gap in old_gaps), old_gaps)
 
-    def test_three_way_inheritance_guard_and_rejection_of_314_loophole(self):
-        block, staffing = self.current_texts()
-        self.assertEqual(staffing_326_inheritance_guard_gaps(block, staffing), [])
+    def test_inheritance_guard_and_rejection_of_314_loophole(self):
+        block, tiers = self.current_texts()
+        self.assertEqual(staffing_326_inheritance_guard_gaps(block, tiers), [])
+        # Superseded by 3.27: the 3.26 three-way guard, keyed to "strong-tier work", is replaced by the cell rule.
+        staffing = flat((PAYLOAD / 'cards/staffing.md').read_text(encoding='utf-8'))
+        for label, text in (('block', block), ('tiers', tiers), ('staffing', staffing)):
+            with self.subTest(superseded_guard=label):
+                self.assertNotIn('inherit only if your model is not lighter', text.lower())
+                self.assertNotIn('for strong-tier work, inherit', text.lower())
         # Known-bad: the published 3.25 text carries the 3.14 'unless yours is lighter'-only loophole.
-        old_block = self.last_325('pattern/starter/agents/block.md')
-        old_staffing = self.last_325('pattern/starter/payload/cards/staffing.md')
+        old_block, old_staffing = self.known_bad_325()
         old_gaps = staffing_326_inheritance_guard_gaps(old_block, old_staffing)
-        self.assertTrue(any('block.md missing 3-way' in gap for gap in old_gaps), old_gaps)
-        self.assertTrue(any('cards/staffing.md missing 3-way' in gap for gap in old_gaps), old_gaps)
+        self.assertTrue(any('block.md missing inheritance' in gap for gap in old_gaps), old_gaps)
+        self.assertTrue(any('cards/tiers.md missing inheritance' in gap for gap in old_gaps), old_gaps)
         self.assertTrue(any('block.md carries retired' in gap for gap in old_gaps), old_gaps)
-        self.assertTrue(any('cards/staffing.md carries retired' in gap for gap in old_gaps), old_gaps)
+        self.assertTrue(any('cards/tiers.md carries retired' in gap for gap in old_gaps), old_gaps)
 
     def test_no_concrete_model_vendor_host_aliases_or_private_ids_in_starter_text(self):
-        block, staffing = self.current_texts()
-        for label, text in (('agents/block.md', block), ('payload/cards/staffing.md', staffing)):
+        block, tiers = self.current_texts()
+        staffing = flat((PAYLOAD / 'cards/staffing.md').read_text(encoding='utf-8'))
+        for label, text in (('agents/block.md', block), ('payload/cards/staffing.md', staffing),
+                            ('payload/cards/tiers.md', tiers)):
             with self.subTest(alias_check=label):
                 self.assertIsNone(FORBIDDEN_STAFFING_ALIASES_326.search(text), FORBIDDEN_STAFFING_ALIASES_326.search(text))
         starter_docs = [STARTER / 'agents/block.md', STARTER / 'agents/project-section.md', STARTER / 'README.md']

@@ -56,7 +56,7 @@ uses only the standard library. It performs no network or package-manager operat
 installs no service, daemon or scheduler. On an unsupported host it refuses with
 guidance. It writes a managed Director block and a project-owned settings section
 into the project's AGENTS.md, and the manifest's payload under `.director/`: the
-worker guide, eight action cards, the manuals, the request store and its helpers.
+worker guide, nine action cards, the manuals, the request store and its helpers.
 It records what it installed in `.director/install.json`. An existing `.director`,
 `.producer`, `.program`, `.team`, `requests`, `AGENTS.md` or `CLAUDE.md` makes it
 refuse without writing. That is the reviewed-integration case above, never a reason

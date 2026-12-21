@@ -231,7 +231,7 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertIn("- Discussion, simple lookups and acceptance judgments: do them yourself. A " + domain[2:]
                       + " Accepting a return against the whole request stays yours.", staffing)
         self.assertIn("If subagents are unavailable or prohibited, report the gap and stop that work instead of doing it", block)
-        self.assertIn("| staff or brief work, set tier and effort, or change a role | cards/staffing.md |", block)
+        self.assertIn("| staff or brief work, set tier and effort, or change a role | cards/staffing.md and cards/tiers.md |", block)
         # Staffing card: role choice from the roster, the executor's own reads, and a scope that permits them.
         self.assertIn('Take the roster role whose "use when" fits; a general worker never silently replaces a maintained role', staffing)
         # Recorded behaviour (staffer reads the selection/authority package): a route prohibition in a role file reaches selection.
@@ -312,33 +312,40 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertIn("Existing trackers use their own verified adapter", api)
         self.assertIn("Do not use this option to bypass required configuration, initialize a backend or certify an unconfigured template", operations)
 
-    def test_flat_staffing_keeps_strong_default_with_occasional_lighter_tier(self):
+    def test_flat_tier_card_places_work_on_the_map_and_never_defaults_to_the_directors_own_level(self):
         # Instruction wording only; actual host tier/effort selection is unverified.
+        # Revision 3.27 superseded the 3.26 pins here: the "strong tier at high effort" default, the occasional lighter
+        # step, and "ambiguous, consequential or hard-to-check work stays on the strong tier" are replaced by the tiers
+        # card's two-axis map; the staffing card now only points at it. The dispatch record and the mismatch rule stay.
         read = lambda name: " ".join((PATTERN / "starter" / name).read_text(encoding="utf-8").split())
-        staffing, block = read("payload/cards/staffing.md"), read("agents/block.md")
-        tier = staffing.split("## Tier and effort", 1)[1].split("## The brief", 1)[0]
-        self.assertIn("No model name, vendor or price is ever a default", tier)
-        self.assertIn("Adopting this pattern is the user's standing explicit request to set tier and effort on every dispatch—including combined or undescribed options gated on user request or explicit instructions, unless the user says otherwise or the host forbids it.", tier)
-        self.assertIn("Default: the strong tier at high effort, chosen at dispatch via separate or combined controls; a role's suggested start, role file or project override wins.", tier)
-        self.assertIn("For strong-tier work, inherit only if your model is not lighter and either effort matches, a separate control sets it, or only weaker presets exist; otherwise pick a matching option, not higher parent effort.", tier)
-        self.assertIn("Occasionally, as a suggestion and never a quota or cost target", tier)
-        self.assertIn("for small, well-specified, easily checked work that you are very confident a lighter tier can do, choose a lighter tier at high effort (extra-high if a little less confident) or the strong tier at medium", tier)
-        self.assertIn("Ambiguous, consequential or hard-to-check work stays on the strong tier", tier)
-        self.assertIn("Map these words to the host's nearest real controls; never invent one", tier)
-        self.assertIn("Your evaluation and any required independent review apply unchanged at every tier", tier)
-        self.assertIn("Record each dispatch's requested tier and effort, what the tool selected, what was effective (or \"unknown\"), and a one-line reason", tier)
-        self.assertIn("Leaving a control unset needs a host constraint.", tier)
-        self.assertIn("When execution metadata shows a worker ran on a noticeably weaker model than intended, surface that mismatch plainly to the user and adjust subsequent strong-tier dispatches rather than logging it silently.", tier)
-        self.assertIn("Choose and set tier and reasoning effort on every dispatch via exposed controls (separate or combined model-and-effort options); adopting this pattern is the user's standing explicit request where a tool gates options on user request. Default: the strong tier at high effort (a role or project override wins); for strong-tier work, inherit only if your model is not lighter and either effort matches, a separate control sets it, or only weaker presets exist.", block)
+        staffing, block, tiers = read("payload/cards/staffing.md"), read("agents/block.md"), read("payload/cards/tiers.md")
+        self.assertIn("## Tier and effort Before every dispatch, read `cards/tiers.md` and set tier and effort there.", staffing)
+        self.assertNotIn("Default: the strong tier at high effort", staffing + tiers + block)
+        self.assertNotIn("Occasionally, as a suggestion", staffing + tiers)
+        self.assertIn("No model name, vendor or price is ever a default", tiers)
+        self.assertIn("Adopting this pattern is the user's standing explicit request to set tier and effort on every dispatch—including combined or undescribed options gated on user request or explicit instructions, unless the user says otherwise or the host forbids it.", tiers)
+        self.assertIn("A roster's suggested start is where placement begins", tiers)
+        self.assertIn("Move to another cell when the work in hand needs it, and say why.", tiers)
+        self.assertIn("A level fixed by a role file or a project override wins outright.", tiers)
+        self.assertIn("Your own level is never the default, nor a ceiling or floor", tiers)
+        self.assertIn("This is fit, not a quota or cost target.", tiers)
+        self.assertIn("Ambiguous, consequential or hard-to-check work gets at least this.", tiers)
+        self.assertIn("never invent a control", tiers)
+        self.assertIn("Your evaluation and any required independent review apply unchanged at every level", tiers)
+        self.assertIn("Every brief and dispatch record states the cell, the host option requested, what the tool selected, the effective settings (or \"unknown\") and a one-line reason saying what placed the work (size, how easily it is checked, consequence of error), with host and time.", tiers)
+        self.assertIn("Leaving a control unset needs a host constraint.", tiers)
+        self.assertIn("A request or handle does not prove what ran; call settings you cannot see unverified.", tiers)
+        self.assertIn("When the user or execution metadata shows a run's tier or effort differed from the request, in either direction, say so plainly and adjust later dispatches.", tiers)
+        self.assertIn("On every dispatch, place the work on the tiers card's map, set that cell's host option via exposed controls (separate or combined model-and-effort options) and show both in the brief; adopting this pattern is the user's standing explicit request where a tool gates options on user request. Never default to your own level; inherit only when it is the cell's option (a level a role file or project override fixes wins).", block)
         self.assertIn("Checks are never silently dropped or expanded", staffing)
-        # No host, model, or vendor-alias names in block.md or cards/staffing.md.
+        # No host, model, or vendor-alias names in block.md or the staffing and tiers cards.
         forbidden = re.compile(
             r"\b(codex|claude|cursor|antigravity|windsurf|copilot|openai|anthropic|google|"
             r"opus|sonnet|haiku|fable|gemini|llama|mistral|deepseek|qwen|grok|"
             r"gpt[-0-9a-z.]*|o[0-9](-mini)?|flash(_lite)?|pro|mini|nano)\b",
             re.I,
         )
-        for label, text in (("agents/block.md", block), ("payload/cards/staffing.md", staffing)):
+        for label, text in (("agents/block.md", block), ("payload/cards/staffing.md", staffing), ("payload/cards/tiers.md", tiers)):
             with self.subTest(file=label):
                 self.assertIsNone(forbidden.search(text), f"Forbidden host/model/vendor alias in {label}: {forbidden.search(text)}")
 
@@ -407,7 +414,7 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_starter_manifest_records_revision_and_format_number(self):
         # Static manifest check only; the installer's receipt is checked in test_flat_starter.
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["starter_revision"], "3.26")
+        self.assertEqual(manifest["starter_revision"], "3.27")
         self.assertEqual(manifest["starter_version"], 3)
 
     # Revision 3.18: pattern/starter/hashes.json lists the published bytes an update classifies by. It is generated
@@ -508,11 +515,14 @@ class PackageBoundaryTests(unittest.TestCase):
             # Revision 3.18: one outside case, the outside swap, and nothing else from outside.
             "Never patch another installation's files from outside in any other way, even by following this guide.",
             "A clean swap is bounded, well specified and checked by the startup check.",
-            "choose a lighter capability tier at high effort, or the strong tier at medium effort, and record the choice",
-            "Use the strong tier at high effort or above, with a recorded reason, for set-aside files, migrations that need judgment, unknown provenance or store and schema changes.",
+            # Revision 3.27 replaced the 3.26 "lighter tier at high effort, or the strong tier at medium" wording with
+            # cells on the tiers card's map: a clean swap is moderate work; judgment-heavy updates are typical, careful.
+            "A clean swap is bounded, well specified and checked by the startup check. It is a case of moderate work on the [tier map](cards/tiers.md): "
+            "for its execution, choose moderate intelligence at careful thinking, or typical at measured, and record the choice.",
+            "Use typical intelligence at careful thinking or above, with a recorded reason, for set-aside files, migrations that need judgment, unknown provenance or store and schema changes.",
             # Revision 3.18: the independent review is conditional; a clean swap finishes on its checks.
             "The independent review is required only when the update set a file aside, merged anything, applied a migration "
-            "that needed judgment, or changed the store or its schema. By default it uses the strong tier at high effort and "
+            "that needed judgment, or changed the store or its schema. It is typical, careful work on the tier map by default, and "
             "checks the result against the backup and the pinned source. A swap with none of these is finished when its checks pass.",
             "Start a session in another project only when the user asked for that update, and carry the user's request with it",
             "If no documented staging route exists, report the gap; do not edit the template",
@@ -557,13 +567,15 @@ class PackageBoundaryTests(unittest.TestCase):
         requests = read(PATTERN / "starter/payload/cards/requests.md")
         updates = read(PATTERN / "starter/payload/cards/update-check.md")
         staffing = read(PATTERN / "starter/payload/cards/staffing.md")
+        tiers = read(PATTERN / "starter/payload/cards/tiers.md")
         # Standing every turn: the partner rule, the mid-flight pause and explicit settings sit in the block,
         # ahead of the check paragraph, so no file read is needed to meet them.
         for phrase in (
             "As the user's partner, not a literal executor, map each request onto the project's established mechanism and owner",
             "if the literal request would bypass it, or a better route appears mid-flight, pause the conflicting work, say so, recommend that route as a ❓ decision and hold that work until the user chooses",
-            "Choose and set tier and reasoning effort on every dispatch via exposed controls (separate or combined model-and-effort options); adopting this pattern is the user's standing explicit request where a tool gates options on user request. Default: the strong tier at high effort (a role or project override wins); for strong-tier work, inherit only if your model is not lighter and either effort matches, a separate control sets it, or only weaker presets exist.",
-            "tier, effort and a one-line reason",
+            # Revision 3.27: duty 3 places the work on the tiers card's map; the 3.26 default and guard are superseded.
+            "On every dispatch, place the work on the tiers card's map, set that cell's host option via exposed controls (separate or combined model-and-effort options) and show both in the brief; adopting this pattern is the user's standing explicit request where a tool gates options on user request. Never default to your own level; inherit only when it is the cell's option (a level a role file or project override fixes wins).",
+            "tier cell, host option and a one-line reason",
         ):
             self.assertEqual(block.count(phrase), 1, phrase)
             self.assertLess(block.index(phrase), block.index("**🎬 and the check (Project Director only).**"), phrase)
@@ -588,13 +600,16 @@ class PackageBoundaryTests(unittest.TestCase):
         for phrase in (
             "Adopting this pattern is the user's standing explicit request to set tier and effort on every dispatch—including combined or undescribed options gated on user request or explicit instructions, unless the user says otherwise or the host forbids it.",
             "Omission falls back to the parent and is not a choice.",
-            "Default: the strong tier at high effort, chosen at dispatch via separate or combined controls; a role's suggested start, role file or project override wins.",
-            "For strong-tier work, inherit only if your model is not lighter and either effort matches, a separate control sets it, or only weaker presets exist; otherwise pick a matching option, not higher parent effort.",
-            "a one-line reason (size, how easily it is checked, consequence of error)",
+            "A roster's suggested start is where placement begins",
+            "A level fixed by a role file or a project override wins outright.",
+            "Inherit only when your own setting is the cell's option, or your model is and a separate control sets the effort; otherwise pick the cell's option.",
+            "and a one-line reason saying what placed the work",
             "Leaving a control unset needs a host constraint.",
-            "An ordinary compatible update under `UPDATES.md` is one such case",
+            "an ordinary compatible update under `UPDATES.md`",
         ):
-            self.assertIn(phrase, staffing)
+            self.assertIn(phrase, tiers)
+        # The staffing card keeps the brief's tier field and sends the reader to the tiers card.
+        self.assertIn("**Tier, effort and a one-line reason:** the cell, the host option and why, from `cards/tiers.md`.", staffing)
         maintainer = read(PATTERN.parent / "AGENTS.md")
         self.assertIn("fix it in runtime text, not only in the rationale or design notes", maintainer)
         self.assertIn("Bump `starter_revision` in `pattern/starter/manifest.json` with each published starter payload change", maintainer)

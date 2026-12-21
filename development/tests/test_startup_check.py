@@ -62,9 +62,10 @@ class StartupCheckTests(unittest.TestCase):
     def test_fresh_check_is_readonly_and_does_not_claim_consumption_role_or_ledger(self):
         before=self.tree();r=self.run_check()
         self.assertEqual(r['status'],'evidence_matched')
-        # AGENTS.md, WORKER.md, OPERATIONS.md, startup_check.py and the eight cards (3.23 added cards/session-title.md).
-        self.assertEqual(len(r['checked_paths']),12)
+        # AGENTS.md, WORKER.md, OPERATIONS.md, startup_check.py and the nine cards (3.23 added cards/session-title.md, 3.27 cards/tiers.md).
+        self.assertEqual(len(r['checked_paths']),13)
         self.assertIn('.director/cards/session-title.md',r['checked_paths'])
+        self.assertIn('.director/cards/tiers.md',r['checked_paths'])
         self.assertEqual(r['startup_hook']['target'],'.director/WORKER.md')
         self.assertEqual(r['director_block'],'unchanged')
         # Its size is reported for information only (revision 3.5); no cap field.

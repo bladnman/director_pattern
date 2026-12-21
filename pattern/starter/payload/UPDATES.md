@@ -277,15 +277,15 @@ result it leaves for the project's Director. Never patch another installation's 
 from outside in any other way, even by following this guide.
 
 A clean swap is bounded, well specified and checked by the startup check. It is a
-case where the [lighter-tier choice](cards/staffing.md) fits: for its execution,
-choose a lighter capability tier at high effort, or the strong tier at medium effort,
-and record the choice. Use the strong tier at high effort or above, with a recorded
+case of moderate work on the [tier map](cards/tiers.md): for its execution, choose
+moderate intelligence at careful thinking, or typical at measured, and record the
+choice. Use typical intelligence at careful thinking or above, with a recorded
 reason, for set-aside files, migrations that need judgment, unknown provenance or
 store and schema changes.
 
 The independent review is required only when the update set a file aside, merged
 anything, applied a migration that needed judgment, or changed the store or its
-schema. By default it uses the strong tier at high effort and checks the result
+schema. It is typical, careful work on the tier map by default, and checks the result
 against the backup and the pinned source. A swap with none of these is finished when
 its checks pass.
 
@@ -350,7 +350,7 @@ boundary with the accountable owner.
 Preservation does not make a saved model, roster or host observation current
 authority. A retained host-specific adapter needs stated applicability and a current
 capability check before use; a saved mapping does not configure the next host.
-Resolve runtime controls at their use under [the staffing card](cards/staffing.md).
+Resolve runtime controls at their use under [the tier card](cards/tiers.md).
 
 Preserve the project's version-control choices, including ignored files. Change an
 ignore rule only as a migration entry says, or with the project owner's explicit

@@ -127,10 +127,10 @@ test('the human page and agent guide tell the current starter story, checked aga
 
   // The block in AGENTS.md, the project section, the cards and the store.
   const cards = manifest.payload.filter(name => name.startsWith('cards/'));
-  assert.equal(cards.length, 8);
+  assert.equal(cards.length, 9);
   for (const name of manifest.payload) assert.ok((await readFile(new URL(`../../pattern/starter/payload/${name}`, import.meta.url))).length > 0, name);
   for (const document of [html, guide]) {
-    assert.match(document, /eight action cards/);
+    assert.match(document, /nine action cards/);
     assert.match(document, /AGENTS\.md/);
     assert.match(document, /Python 3\.10 or later on macOS or Linux \(checked on macOS\)/);
   }

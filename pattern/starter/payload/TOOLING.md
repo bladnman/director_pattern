@@ -132,7 +132,7 @@ A real dispatch receipt may carry extra host-detail keys, which are preserved. U
 them for facts actually observed at dispatch, for example:
 
 ```json
-{"event_id":"dispatch-e6f9261d35334496834f7c4537539053","type":"dispatch","receipt":{"kind":"agent","id":"<actual handle>","responsibility":"bounded-outcome-owner","identity":"🐙 Contract","requested":"Large/high","selected":"<actual model/effort or unknown>"}}
+{"event_id":"dispatch-e6f9261d35334496834f7c4537539053","type":"dispatch","receipt":{"kind":"agent","id":"<actual handle>","responsibility":"bounded-outcome-owner","identity":"🐙 Contract","requested":"typical, careful: <host option>","selected":"<actual model/effort or unknown>"}}
 ```
 
 Record a later acknowledgment, specialist assignment, or evaluation as a `note`.

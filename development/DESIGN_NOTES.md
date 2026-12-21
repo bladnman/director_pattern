@@ -4098,3 +4098,114 @@ holds the design-intent disposition against 3.25's (`3.14`) wording. Changed in
   top/extra-high effort on a combined-control host, coarse-preset non-downgrade
   behavior, and role/project override selection. No installed project has updated to
   3.26.
+
+## Tier and effort placed on the map (starter 3.27) — December 21, 2026
+
+These notes cover starter revision 3.27, built on published 3.26 (`9f21636`) and
+recorded under
+[R2](RATIONALE.md#r2--protect-judgment-and-conversation-from-executionbookkeeping)
+(December 21). The
+[matrix](BEHAVIOR_PARITY.md#tier-and-effort-placed-on-the-map--december-21-2026)
+holds the design-intent disposition against 3.26. Changed in `pattern/starter/`: new
+`payload/cards/tiers.md`; `payload/cards/staffing.md` (`## Tier and effort` reduced to
+a pointer and the parallel-dispatch line; the brief's tier field); `agents/block.md`
+(Duty 3, Duty 5 and the read table); `agents/project-section.md` (a `Tier map` line;
+roster suggested starts "by `.director/cards/tiers.md`"); `payload/UPDATES.md` (a clean
+swap and the required review placed on the map); `MIGRATIONS.md` (the move from
+before 3.3 placed at typical, careful or above, not moderate); `payload/TOOLING.md`
+(the example dispatch receipt requests "typical, careful: <host option>");
+`payload/OPERATIONS.md`,
+`payload/API.md`, `payload/startup_check.py` and both READMEs (nine cards);
+`manifest.json` (`starter_revision` `3.27`, the new card in the payload); regenerated
+`hashes.json`. `pattern/README.md` says nine cards. By decision, 3.27 has no migration
+entry of its own (the only `MIGRATIONS.md` change is the before-3.3 sentence above):
+an installed section's older roster starts work unedited under the card's
+suggested-start rule.
+
+Changes after the independent review (pass with fixes), now in the text: the typical
+line reads "Ambiguous, consequential or hard-to-check work gets at least this", and
+moderate's read-and-report case is limited to findings that are easy to check, which
+restores 3.26's hard-to-check guard; exhaustive thinking again lists independent review
+of consequential work; block Duty 3 ends "(a level a role file or project override
+fixes wins)"; a suggested start is where placement begins, its effort word is chosen
+again on the thinking axis, and it is moved when the work needs it with the reason
+said; when levels share a model the cell's thinking stays and only the host's effort
+setting rises; a protected option is used only for a cell that needs it; the one-line
+reason says what placed the work; and the MIGRATIONS and TOOLING sentences above use
+the card's words.
+
+### Regression cases it must keep
+
+- **No default at the Director's level:** a Director running above the everyday level
+  sends read-and-report surveys whose findings are easy to check, checklist cleanups
+  and ordinary scripting to moderate (typical or above where judgment is needed or the
+  findings are hard to check), and each brief shows cell, host option and a reason
+  saying what placed the work.
+- **Inheritance only as the cell's option:** a dispatch inherits only when the
+  Director's own setting is the cell's option, or its model is and a separate control
+  sets effort; an unset control without a host constraint fails review.
+- **Merged levels:** on a host with two models, neighbouring levels share a model; the
+  cell's thinking stays as chosen and only the host's effort setting rises; with nothing above the everyday model, powerful work
+  runs on it at its highest effort and the record says the host reaches no further.
+- **Protected options:** an option the tier map protects is used only for a cell that
+  needs it, with the reason said.
+- **Consequential review stays exhaustive:** independent review of consequential work
+  is placed at exhaustive thinking.
+- **User rulings:** after the user says to keep off an option, or which to use for a
+  level, later dispatches apply it and it is recorded or proposed for the tier map.
+- **Judgment-heavy seats:** a scoped child Director, or a role carrying many considered
+  judgments, is placed by that judgment, possibly above its parent, and delegates its
+  legwork lower.
+- **Axes chosen separately:** a powerful cell with measured thinking is valid; thinking
+  is not raised because intelligence was.
+- **Mismatches both ways:** a run shown at a different tier or effort than requested,
+  higher or lower, is reported; unseen settings are called unverified.
+- **Installed section with the shipped starts:** a section still giving
+  `general-worker` and `sub-director` "strong, high" works unedited; a judgment-heavy
+  seat is still placed by the judgment it carries, a suggested start is moved with a
+  stated reason and its effort word is chosen again on the thinking axis, a fixed level in a role file or project override wins
+  outright, and an update from before 3.27 plans clean with no migration step.
+- **3.14 downgrade guard:** where named options route below the cell and the parent's
+  setting is the cell's option, the dispatch inherits.
+- **Portability and budgets:** shipped text names no concrete model, vendor or host;
+  the block stays under its 10,000-byte alarm and each card under 6,500 bytes.
+
+### Live trial required (not yet run)
+
+After 3.27 is published and installed in the maintainer workspace, start a fresh
+Project Director session on a level above the host's everyday model and give it work
+that needs several dispatches: at least one read-and-report survey, one judgment-heavy
+seat and one task a tier-map entry or a user ruling constrains. Check from the actual
+tool-call arguments and the briefs that each dispatch names a cell, requests that
+cell's option rather than inheriting, places the survey below the Director's level,
+chooses thinking apart from intelligence, and calls settings it cannot see
+unverified. Where the host shows effective settings, compare them with the requests.
+
+### Checks and claim boundary
+
+- **Decided (December 21, 2026):** the change itself by the maintainer; the ninth
+  card, placing judgment-heavy seats inside the map, and no migration entry (with the
+  suggested-start rule that replaces it) by the Project Director under the
+  maintainer's delegation. **Implemented:** in `pattern/starter/`, with the review fixes; rationale,
+  matrix and these notes updated. Not committed when this was written.
+- **Statically verified (December 21, working tree before commit):** `development/tests`
+  572 tests pass (with the separate test author's updated pins, including
+  `test_authoring_budgets.py`); `python3 development/starter_hashes.py --check` passes;
+  site tests 18 of 18 pass.
+- **Update path, one scratch run:** in the independent reviewer's scratch run, an
+  update from an installed 3.26 fixture to this tree planned clean and the startup
+  check matched afterwards. This is a fixture run, not an installed project's update.
+- **Independent review:** pass with fixes; the fixes are applied; confirmation of the
+  fixes is pending. **Publication:** pending.
+- **Measured authoring budgets (December 21, working tree, `wc -c`):**
+  `agents/block.md` 9,046 bytes (9,057 at 3.26); `payload/cards/staffing.md` 4,586
+  (6,485 at 3.26); `payload/cards/tiers.md` 5,706; `agents/project-section.md` 1,669.
+- **Accepted tension:** the card's exhaustive level names independent review of
+  consequential work, while UPDATES keeps "typical, careful" as the default for the
+  required update review. The guide's specific default stands; this is known and
+  accepted, not a pending change.
+- **Not verified:** all live host behaviour, until a fresh post-install session trial:
+  whether a Director above the everyday level places surveys lower, whether hosts
+  expose effective settings to check, and whether a Director treats an installed
+  section's older roster rows as starting points. No installed project has updated to
+  3.27.

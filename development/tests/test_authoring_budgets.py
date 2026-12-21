@@ -84,7 +84,8 @@ class AuthoringBudgetTests(unittest.TestCase):
     def test_shipped_block_cards_worker_and_section_template_fit_their_budgets(self):
         sizes = shipped_sizes()
         # Every shipped card is measured, not a hand-kept list.
-        self.assertEqual(sum(1 for name in sizes if name.startswith('payload/cards/')), 8)
+        self.assertEqual(sum(1 for name in sizes if name.startswith('payload/cards/')), 9)
+        self.assertIn('payload/cards/tiers.md', sizes)
         for name, (size, budget) in sorted(sizes.items()):
             with self.subTest(file=name, bytes=size, budget=budget):
                 self.assertLessEqual(size, budget)

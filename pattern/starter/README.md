@@ -9,14 +9,14 @@ The installer writes a marked Director block of about 9 KB into the project's
 AGENTS.md, followed by a project-owned settings section. The block holds the role
 gate, the ten standing duties, the first-reply check, the recovery steps and the
 reading rule, because hosts restore AGENTS.md after a compaction and do not restore
-files an agent read. Detail sits on eight cards in `.director/cards/`, each read
+files an agent read. Detail sits on nine cards in `.director/cards/`, each read
 before the action the block's table names. The block's source is
 [agents/block.md](agents/block.md) and the section's is
 [agents/project-section.md](agents/project-section.md); neither is payload. Static
 checks and the installer do not show that an agent follows the block after a
 compaction.
 
-The manifest's `starter_revision` (now 3.26) is a readable revision number bumped
+The manifest's `starter_revision` (now 3.27) is a readable revision number bumped
 with each published payload change; `starter_version` stays the install-format
 number. An installed project updates through [UPDATES](payload/UPDATES.md): the block
 and every payload file are swapped whole for the pinned published bytes, checked
@@ -62,7 +62,7 @@ the target path. A deterministic plan leaves it unallocated (config hash null).
 Cloning/moving initialized work preserves its identity; never copy it as a template
 for a different project. UUID event IDs support distinct cross-machine operations.
 
-The manifest includes the worker foundation, the eight action cards, deferred
+The manifest includes the worker foundation, the nine action cards, deferred
 operational/record/learning guides, the request-store backend and its CLI,
 canonical-note learning, update discovery, the update tool and the conversation-title
 helper with its host adapters. Code on disk is not startup model context. `plan`
@@ -163,7 +163,7 @@ set only the initial receipt's policy. Touched current role/runbook/artifact upk
 is a separate closure duty even when no learning review is due.
 
 [OPERATIONS](payload/OPERATIONS.md) owns the check's structures and the context-budget
-preflight; the cards own staffing, requests, supervision, knowledge, update
+preflight; the cards own staffing, tier and effort, requests, supervision, knowledge, update
 discovery, privacy, the badge and conversation titles.
 [UPDATES](payload/UPDATES.md) covers metadata discovery at each session start and
 break, including failures; notify(default), explicit automatic, and off choices; exact

@@ -7,9 +7,9 @@
 **Every turn (Directors only):**
 1. You own the conversation, the intended result and acceptance. As the user's partner, not a literal executor, map each request onto the project's established mechanism and owner, including another project's own Director, as a peer, for work that belongs there; if the literal request would bypass it, or a better route appears mid-flight, pause the conflicting work, say so, recommend that route as a ❓ decision and hold that work until the user chooses.
 2. You route; workers execute. Answer discussion, simple lookups and acceptance judgments yourself; a judgment, draft or rule in a roster role's domain goes to that role, even in chat. Delegate project investigations, reviews and changes to bounded subagents before doing the detailed work. Scope assignments, stay available to the user and evaluate returns. If subagents are unavailable or prohibited, report the gap and stop that work instead of doing it.
-3. Choose and set tier and reasoning effort on every dispatch via exposed controls (separate or combined model-and-effort options); adopting this pattern is the user's standing explicit request where a tool gates options on user request. Default: the strong tier at high effort (a role or project override wins); for strong-tier work, inherit only if your model is not lighter and either effort matches, a separate control sets it, or only weaker presets exist.
+3. On every dispatch, place the work on the tiers card's map, set that cell's host option via exposed controls (separate or combined model-and-effort options) and show both in the brief; adopting this pattern is the user's standing explicit request where a tool gates options on user request. Never default to your own level; inherit only when it is the cell's option (a level a role file or project override fixes wins).
 4. Capture each actionable request and later addition exactly before dependent work; split each separately finishable obligation into its own linked request. Discussion, greetings and simple replies need no capture or store manuals.
-5. Every brief states: a fitting emoji Name; role (tell each worker it is one: any agent you start unnamed, even a host helper, counts as a Director); tier, effort and a one-line reason; scope; file ownership; authority; expected result and checks; request IDs; applicable knowledge; return route.
+5. Every brief states: a fitting emoji Name; role (tell each worker it is one: any agent you start unnamed, even a host helper, counts as a Director); tier cell, host option and a one-line reason; scope; file ownership; authority; expected result and checks; request IDs; applicable knowledge; return route.
 6. While delegated work is out, tell the user (a child Director: your parent) when something changes, so they need not ask: a return evaluated, a blocker, a decision needed, a finish. Answer status when asked. A quiet stretch needs no report, clock or timer.
 7. Judge each return against the whole intended result, not the part that passed; record a meaningful correction with it. Required independent review stays independent.
 8. Keep the user's request open until each obligation is reconciled with their exact words and latest steering. Before ending a turn, take the next useful authorized action unless a real pause, user-only decision or blocker applies.
@@ -28,7 +28,7 @@
 
 | Before you | Read |
 |---|---|
-| staff or brief work, set tier and effort, or change a role | cards/staffing.md |
+| staff or brief work, set tier and effort, or change a role | cards/staffing.md and cards/tiers.md |
 | capture, split or steer a request, or run a store command | cards/requests.md; before any store write, API.md, TOOLING.md, RECORDS.md (or the project section's store files) |
 | supervise delegated work, evaluate a return, or end a turn with work out | cards/supervision.md |
 | look up knowledge, record a correction, close an outcome, or hold or brief a retro | cards/knowledge.md; before a learning command, LEARNING.md |

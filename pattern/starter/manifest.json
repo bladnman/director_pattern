@@ -1,7 +1,7 @@
 {
   "format": "director-flat-starter",
   "starter_version": 3,
-  "starter_revision": "3.26",
+  "starter_revision": "3.27",
   "state_schema": 2,
   "state_format": "director-request-bundles",
   "payload": [
@@ -30,6 +30,7 @@
     "session_title_host_codex.py",
     "session_title_host_t3.py",
     "cards/staffing.md",
+    "cards/tiers.md",
     "cards/requests.md",
     "cards/supervision.md",
     "cards/knowledge.md",

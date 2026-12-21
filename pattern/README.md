@@ -8,7 +8,7 @@ tracker needs reviewed integration.
 The installer writes two things into the project's AGENTS.md: a managed Director
 block (the role gate, the Director's every-turn duties, the first-reply check, the
 recovery steps and the read rules) and, below it, a project-owned settings section
-(check command, guard files, roster). Detail sits on eight cards in
+(check command, guard files, roster). Detail sits on nine cards in
 `.director/cards/`, each read before the action the block names; workers read
 `.director/WORKER.md`. The block's source is
 [starter/agents/block.md](starter/agents/block.md); it is installer input, not

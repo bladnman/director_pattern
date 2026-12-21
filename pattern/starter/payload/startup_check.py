@@ -11,7 +11,7 @@ import sys
 MAX_JSON = 512_000
 MAX_FILE = 1_000_000
 MAX_TOTAL = 4_000_000
-CARDS = ('staffing', 'requests', 'supervision', 'knowledge', 'update-check', 'privacy', 'badge', 'session-title')
+CARDS = ('staffing', 'tiers', 'requests', 'supervision', 'knowledge', 'update-check', 'privacy', 'badge', 'session-title')
 BLOCK_ROUTE = ('WORKER.md', 'OPERATIONS.md', 'startup_check.py', *('cards/' + name + '.md' for name in CARDS))
 START_ROUTE = ('START.md', 'DIRECTOR.md', 'OPERATIONS.md', 'startup_check.py')
 STUB = '<!-- director-redirect-stub -->'

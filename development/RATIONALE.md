@@ -1,6 +1,6 @@
 # Why the Director Pattern has this shape
 
-Living design rationale · updated December 19, 2026. This repository authors a
+Living design rationale · updated December 21, 2026. This repository authors a
 candidate pattern; it has not automatically adopted or installed that pattern.
 This document explains the current reasoning, tradeoffs, and revisit triggers.
 It is not an activity log or a claim that every design direction is approved.
@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.26).** The pattern is the
+**The current design (starter revision 3.27).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -23,7 +23,7 @@ standing rules are a managed block that the installer writes into the project's
 AGENTS.md from [agents/block.md](../pattern/starter/agents/block.md), followed by a
 project-owned section that holds the check command, the guard files and the roster
 ([R10](#r10--assign-roles-explicitly-preserve-project-ownership-across-entry-routes)).
-Detail sits on eight cards in `.director/cards/`, each read before the action the
+Detail sits on nine cards in `.director/cards/`, each read before the action the
 block's table names; workers read WORKER.md. Before its first reply the Project
 Director runs a read-only check, and 🎬 means only that the check passed and the
 actor confirmed the items it lists
@@ -54,14 +54,20 @@ its own conversation title where the host allows it, keeping a title the user wr
 in their words, and from 3.24 the helper counts a host only when that host's own
 process runs it (R9, December 14). From 3.25 (December 17, published) the update
 check has no 24-hour throttle: the Project Director runs it at its first reply of a
-session, after a break and when the user asks (R11, December 17). From 3.26 (decided
-December 19, implemented and covered by static tests; independent re-review and
-publication pending) adopting the pattern is the user's standing explicit request to
-set tier and reasoning effort on every dispatch—including combined or undescribed
-model-and-effort options gated on user request—a role's suggested start, role file or
-project override wins over the strong-high default, and strong-tier dispatches inherit
-only when the parent is not lighter and either parent effort matches, a separate
-control sets it, or only weaker presets exist (R2, December 19).
+session, after a break and when the user asks (R11, December 17). From 3.26
+(published December 19) adopting the pattern is the user's standing explicit request
+to set tier and reasoning effort on every dispatch—including combined or undescribed
+model-and-effort options gated on user request—and a role's suggested start, role file
+or project override wins (R2, December 19). From 3.27 (decided December 21;
+implemented and statically tested; review fixes awaiting confirmation; not published)
+a ninth card, `cards/tiers.md`, replaces 3.26's strong-tier default, and a suggested
+start becomes where placement begins while a fixed level still wins: on every dispatch the Director places the work on the
+pattern's own map of the intelligence it needs (simple, moderate, typical, powerful)
+by the thinking it needs (quick, measured, careful, exhaustive), choosing the two
+separately, maps that cell to the host's real options (the project's tier map first)
+and shows cell, option and reason in the brief. Its own level is never the default,
+nor a ceiling, and inheriting is allowed only when it is the cell's option (R2,
+December 21).
 
 **Where earlier versions live.** Installed and startup-route text states only the
 current rule. Steps that depend on the revision an installation comes from are in
@@ -337,6 +343,264 @@ record mapping only; no live manager behavior has been observed
 
 ## R2 — Protect judgment and conversation from execution/bookkeeping
 
+**December 21, 2026 — place every dispatch on a two-axis map; the Director's own level
+is never the default (starter revision 3.27; supersedes the R2 December 19 / 3.26
+default-and-inheritance framing and the strong default of R2 November 5 and 7, keeps
+3.26's standing explicit request and 3.14's protection against downgrading through
+coarse presets):**
+
+**Context — the observed failure.** A project installed at 3.26 reported this case. Its
+Project Director ran on its host's top model, a level above the host's everyday model
+and drawn from a limited, metered allowance. It dispatched six workers, and for all six
+it left the model control unset and asked for high effort, citing the staffing card's
+"Default: the strong tier at high effort" and "for strong-tier work, inherit only if
+your model is not lighter". All six ran on the top model. By the Director's own later
+judgment about two needed it (writing role files that instruct future agents, and
+judging whether deleting working copies would lose work); three read-and-report
+surveys, a checklist-driven cleanup and an ordinary scripting job would have done as
+well one or two levels lower. Separately, the user's own view showed most of those
+workers at a lower effort than the high that was requested; the Director could not see
+effective settings and had recorded them as unknown.
+
+**Diagnosis in 3.26's text.** (1) "Strong tier" had no ceiling. When the Director runs
+above it, "inherit if your model is not lighter" turns every strong-tier dispatch into
+a top-level one; 3.26 closed the leak of the parent's effort, not of its model. (2)
+Stepping down was framed as occasional ("a suggestion and never a quota"), so the
+default won unless the Director argued itself out of it on each dispatch, and nothing
+asked why a task needed the level it got. (3) Inheriting read as a neutral non-choice,
+though on such a host it is the most expensive one. (4) The mismatch rule only covered
+a run on a noticeably weaker model and assumed the Director could see what ran.
+
+**The maintainer's position.** Choosing each worker's level on purpose is one of the
+cornerstones of why a Director exists. If orchestration only puts sub-agents on the
+Director's level or higher, everything costs more and the Director is not doing the job
+it is there for. The pattern keeps its own simple map, intelligence on one axis and
+thinking on the other, and the Director fits it to whatever hosts, models and tools it
+is working in. The maintainer added on the same day: a user's ruling about an option
+(keep off one, or use a particular one for a level) is part of staffing from then on;
+a seat gets what it needs whatever the Director's own level, so a seat that carries
+many considered judgments, such as a scoped child Director, is not rationed like a
+worker; the two axes are chosen separately, not on the diagonal; and a level the
+project fixes overrides. The rule matters when the Director starts a sub-agent, not
+for everything it thinks about, so it lives on the dispatch duty and its card.
+
+**Who decided what.** The maintainer decided the change itself: the two-axis map,
+chosen and shown on every dispatch; the Director's own level never the default; a
+user's word on options as a staffing input; the axes chosen separately; a seat getting
+what it needs whatever the Director's level; and levels the project fixes overriding.
+The Project Director of the maintainer's workspace, under the maintainer's
+delegation, decided three things about how to carry it: moving tier and effort to a
+ninth card; placing judgment-heavy seats inside the map (at powerful, by the judgment
+they carry) rather than by a rule keyed to a seat's title; and shipping no migration
+entry, with the suggested-start rule that replaces it.
+
+**Decided and implemented in starter `3.27`:**
+
+- **A ninth card.** [cards/tiers.md](../pattern/starter/payload/cards/tiers.md) holds
+  tier and effort, read with [cards/staffing.md](../pattern/starter/payload/cards/staffing.md)
+  before staffing, briefing or setting tier and effort, at every depth. The staffing
+  card keeps a pointer to it and its parallel-dispatch line. The standing explicit
+  request from 3.26 moves to the new card unchanged.
+- **The map.** Intelligence the work needs: simple (the output is already known),
+  moderate (a plan or change for simple work; read-and-report investigations and
+  surveys whose findings are easy to check; well-specified, easily checked work such
+  as a checklist cleanup or an ordinary compatible update), typical (the everyday level
+  and what a roster's "strong" means; ambiguous, consequential or hard-to-check work
+  gets at least this), powerful (a
+  plan, process or series of solutions for a very complex problem whose correctness
+  itself takes strong evaluation; independent review of such work; a seat that carries
+  many considered judgments and directs others). Thinking it needs: quick, measured,
+  careful, exhaustive, by how many sub-questions the work needs asked; exhaustive
+  covers conflicting evidence, hard diagnosis, independent review of consequential
+  work and work that must be right at any cost. These are the pattern's words, not any
+  host's option names. Placing easily checked read-and-report work at moderate is an
+  ordinary placement, not an exception to argue for.
+- **Two axes, chosen separately.** Intelligence is what the model can bring to the
+  problem; thinking is how many sub-questions it asks before answering. A capable
+  model's first considered answer is often what the work needs, so thinking rises only
+  when the work needs the chewing or must be right at any cost, never because
+  intelligence went up. A powerful cell with measured thinking is a valid choice.
+- **Own level is never the default, nor a ceiling or floor.** A seat may need more than
+  the dispatching Director runs at, and gets it; a user who starts a session at a
+  modest level has not thereby capped a judgment-heavy seat it staffs. A project's own
+  rule for a role still wins.
+- **Judgment-heavy seats.** A seat is placed by the judgment it carries, not by its
+  name. Judgment-heavy work is staffed as a seat that judges and delegates, its
+  legwork going to workers placed where that legwork falls, not as one worker doing
+  both at one level.
+- **Mapping to the host.** The project section's tier map comes first (the section
+  template gains a `Tier map` line: per host, which options serve each level, which to
+  leave out and any allowance to protect), checked against what the host offers now;
+  a protected option is used only for a cell that needs it, with the reason said;
+  without one the Director works it out from the host's own descriptions of its
+  options and never invents a control. Models are ordered by capability and effort
+  levels by depth; among equivalent options the newer or better is taken; options the
+  user or project ruled out are left out, and a new ruling is applied from then on and
+  recorded or proposed for the tier map under the project's rules for its section,
+  the Director adding the tier-map line to the section if it has none.
+  With fewer models than levels, neighbouring levels share a model; the cell's
+  thinking stays as chosen, and only the host's effort setting rises for the higher
+  level, to make up the difference as far as the host allows: with nothing above the
+  everyday model, powerful work runs on it at its highest effort, and with two models
+  effort covers the ground between them. A roster's suggested start is where
+  placement begins: "strong" means typical, and its effort word ("high" and the like)
+  is chosen again on the thinking axis; the Director moves to another cell when the
+  work in hand needs it, and says why. A level fixed by a role file or a project
+  override wins outright.
+- **Set it and show it.** Inheriting chooses the Director's own tier and effort, so it
+  is allowed only when that setting is the cell's option, or the model is and a
+  separate control sets the effort; otherwise the Director picks the cell's option, and
+  if the host cannot reach the cell, the closest one with the gap recorded. The brief
+  and dispatch record state the cell, the option requested, what the tool selected,
+  the effective settings or "unknown", and a one-line reason saying what placed the
+  work (size, how easily it is checked, consequence of error), with host and time.
+  Settings the Director cannot see are called unverified, and a mismatch the user or
+  execution metadata shows is surfaced in either direction, then later dispatches are
+  adjusted.
+- **Elsewhere.** Block Duty 3 now places the work on the map, sets the cell's host
+  option and shows both, says never to default to the Director's own level and to
+  inherit only when it is the cell's option, adding "(a level a role file or project
+  override fixes wins)"; Duty 5's brief field is the tier cell, the
+  host option and a one-line reason; the block's read table names both cards. The
+  section template's roster gives `general-worker` and `sub-director` a suggested start
+  "by `.director/cards/tiers.md`" in place of "strong, high". [UPDATES](../pattern/starter/payload/UPDATES.md)
+  places a clean swap at moderate intelligence with careful thinking, or typical with
+  measured, and the required independent review at typical, careful.
+  [MIGRATIONS](../pattern/starter/MIGRATIONS.md) places the move from before 3.3 at
+  typical work, careful thinking or above, not moderate; the example dispatch receipt
+  in [TOOLING](../pattern/starter/payload/TOOLING.md) requests "typical, careful: <host
+  option>".
+  [OPERATIONS](../pattern/starter/payload/OPERATIONS.md), [API](../pattern/starter/payload/API.md),
+  both READMEs and `startup_check.py` count and hash nine cards.
+
+**Why the card split.** After 3.26 the staffing card stood at 6,485 of its 6,500-byte
+authoring budget. The map, the host mapping and its worked example could not fit
+there, and squeezing them in would have meant cutting the brief and role-upkeep rules
+beside them. A separate card read at the same action keeps both under budget and
+shrinks the always-loaded block slightly, since its duty now points to the map
+instead of carrying a default and an inheritance rule.
+
+**Superseded, and what stays.** Superseded: 3.26's "Default: the strong tier at high
+effort" and its strong-tier inheritance rule ("inherit only if your model is not
+lighter and either effort matches, a separate control sets it, or only weaker presets
+exist"); the "occasionally, as a suggestion" framing of the lighter path (R2 November
+5), which is now ordinary placement; the strong default of R2 November 5 and 7, as a
+default; and the one-directional "noticeably weaker model" mismatch rule (R2 December
+2), now either direction and honest about what cannot be seen. **Superseded in part:**
+3.26's "a role's suggested start, role file or project override wins" is narrowed. A
+suggested start is now where placement begins and is moved when the work in hand needs
+another cell, with the reason stated; its effort word is chosen again on the thinking
+axis; a level fixed by a role file or a project override still wins outright. Kept:
+3.26's standing
+explicit request and its user and host limits; R2 November 7's rule that both settings
+are chosen on every dispatch and omission is not a choice; fixed levels in role files
+and project overrides;
+honest records of requested, selected and effective or unknown settings; no model
+name, vendor or price as a default; evaluation and required independent review
+unchanged at every level; and 3.14's protection, in a new form: where the host's
+named options would route below the cell and the Director's own setting is the cell's
+option, inheriting is that choice, and an unreachable cell gets the closest option
+with the gap recorded. Two 3.26 guards are kept in the map's own words: "ambiguous,
+consequential or hard-to-check work stays on the strong tier" is the typical line's
+"ambiguous, consequential or hard-to-check work gets at least this", with moderate's
+read-and-report case limited to findings that are easy to check; and top effort for
+hard diagnosis, conflicting evidence or consequential independent review is
+exhaustive thinking, which lists all three.
+
+**Accepted tension, not a change.** The card's exhaustive level names independent
+review of consequential work, while the update guide's default for the required update
+review stays typical intelligence at careful thinking. The guide names that review
+specifically, and its default stands over the card's general placement. The tension is
+known and accepted, recorded here so a later reader does not take it for an
+oversight.
+
+**Why/tradeoff.** A default anchors every dispatch to one level, and a default stated
+relative to the Director makes cost follow the Director's level rather than the work.
+A map makes the Director ask the question each time and makes the answer visible in
+the brief, where the user and a reviewer can challenge it. Choosing the axes
+separately keeps cost from climbing fastest exactly where the models are most
+expensive. The pattern's own words fit hosts with any number of models and effort
+levels and survive a host's catalogue changing; a project tier map spares the Director
+from rediscovering the mapping each session and gives the user one place to rule an
+option out. **Costs and risks:** every dispatch now needs a judgment, and a wrong
+placement can under-serve consequential work; "ambiguous, consequential or
+hard-to-check work gets at least typical", the Director's evaluation and required independent review bound that
+risk. Placing a judgment-heavy seat at powerful can cost more than the 3.26 default
+did; that is deliberate, because the seat's legwork goes lower. **Hypotheses:** that a
+Director running above the everyday level will actually send read-and-report work
+lower, and that hosts expose enough of their effective settings to check, are
+unverified until a fresh post-install session trial.
+
+**Regression cases:**
+- A Director running above the everyday level sends read-and-report surveys whose
+  findings are easy to check, checklist cleanups and ordinary scripting to moderate
+  (typical where judgment is needed or the findings are hard to check), not to its own level, and shows cell, option and reason in each brief.
+- A dispatch inherits only when the Director's own setting is the cell's option;
+  otherwise it requests the cell's option, and an unset control without a host
+  constraint fails review.
+- A host with two models merges levels: neighbouring levels share a model, the
+  cell's thinking stays as chosen and only the host's effort setting rises; with nothing above the everyday model, powerful work runs
+  on it at its highest effort and the record says the host reaches no further.
+- After the user says to keep off an option, or to use a particular one for a level,
+  later dispatches apply it, and it is recorded or proposed for the project's tier map.
+- A scoped child Director, or a maintained role that carries many considered
+  judgments, is placed by that judgment, possibly above the Director that starts it,
+  and delegates its legwork to workers placed lower.
+- A powerful cell with measured thinking is a valid choice; thinking is not raised
+  because intelligence was.
+- A run the user or execution metadata shows at a different tier or effort than
+  requested, in either direction, is reported plainly; settings that cannot be seen
+  are called unverified, not assumed.
+- Where named options route below the cell and the Director's own setting is the
+  cell's option, it inherits rather than downgrading.
+- An installed section that still carries the shipped "strong, high" starts works
+  unedited: a judgment-heavy seat is still placed by the judgment it carries, a
+  survey still goes lower with its reason stated, and an update from before 3.27
+  plans clean, with no migration step and no review.
+- A project tier map's protected option is used only for a cell that needs it, with
+  the reason said.
+- Shipped guidance names no concrete model, vendor or host.
+
+**Installed sections: no migration (decided December 21 by the Project Director under
+the maintainer's delegation).** Installed projects keep
+their own project section on update, so a section written from an earlier template
+still gives `general-worker` and `sub-director` a suggested start of "strong, high"
+and has no tier-map line. 3.27 ships with no migration entry. A migration that edits a
+project's own section is a judgment step, so every update from before 3.27 would stop
+for hand work and independent review and could no longer run unattended; such an
+entry was tried in the working tree and removed the same day. The card's rule carries
+the change instead: a suggested start is where placement begins, "strong" means
+typical, its effort word is chosen again on the thinking axis, and the start is moved
+when the work needs another cell, with the reason said; and the Director adds the tier-map line to the section when it first has
+something to record there. An existing section therefore works unedited. The cost: a
+project that relied on a suggested start as binding must now state that level as a
+fixed level in a role file or a project override. The section template still ships
+the tier-map line for new installations.
+
+**Status:** Decided on December 21, 2026: the change itself by the maintainer; the
+ninth card, the placement of judgment-heavy seats inside the map and the
+no-migration route by the Project Director under the maintainer's delegation (see
+"Who decided what" above). Implemented in
+[pattern/starter/payload/cards/tiers.md](../pattern/starter/payload/cards/tiers.md),
+[cards/staffing.md](../pattern/starter/payload/cards/staffing.md),
+[agents/block.md](../pattern/starter/agents/block.md),
+[agents/project-section.md](../pattern/starter/agents/project-section.md),
+[UPDATES](../pattern/starter/payload/UPDATES.md),
+[OPERATIONS](../pattern/starter/payload/OPERATIONS.md),
+[API](../pattern/starter/payload/API.md), `startup_check.py`, both READMEs,
+[MIGRATIONS](../pattern/starter/MIGRATIONS.md), [TOOLING](../pattern/starter/payload/TOOLING.md),
+[manifest.json](../pattern/starter/manifest.json) (`3.27`) and `hashes.json`. Not
+committed when this was written. **Statically verified** on the working tree before
+commit (December 21): `development/tests` 572 tests pass, `starter_hashes.py --check`
+passes, and site tests 18 of 18 pass. In the independent reviewer's scratch run, an
+update from an installed 3.26 fixture to this tree planned clean and the startup check
+matched afterwards. **Independent review:** pass with fixes; the fixes are applied and
+their confirmation is pending. **Publication:** pending. **Live host behaviour:** not
+verified until a fresh post-install session trial. See the
+[design-obligation disposition](BEHAVIOR_PARITY.md#tier-and-effort-placed-on-the-map--december-21-2026)
+and the
+[validation notes](DESIGN_NOTES.md#tier-and-effort-placed-on-the-map-starter-327--december-21-2026).
+
 **December 19, 2026 — adopting the pattern is the user's standing explicit request for
 dispatch controls, role/project overrides win, and combined-control hosts do not
 inherit higher parent effort onto routine strong-tier work (starter revision 3.26;
@@ -451,6 +715,13 @@ started at top/extra-high effort on a combined-control host. See the
 [design-obligation disposition](BEHAVIOR_PARITY.md#standing-explicit-request-and-combined-control-inheritance--december-19-2026)
 and
 [validation notes](DESIGN_NOTES.md#standing-explicit-request-and-combined-control-inheritance-starter-326--december-19-2026).
+*Published December 19 at `9f21636`.* **Superseded in part, December 21 (starter
+3.27):** the strong-high default and the strong-tier inheritance rule above are
+replaced by placement on the tier card's map, under which inheriting is allowed only
+when it is the cell's option; the standing explicit request, override precedence and
+honest records stand. The observed failure was a Director running above the strong
+tier, where "your model is not lighter" let every strong-tier dispatch inherit the top
+model; see the entry at the top of this decision.
 
 **December 2, 2026 (`2026-12-02`) — inheriting the parent model can be a valid
 strong-tier selection on coarse-preset hosts, and surface weaker-model mismatches
@@ -564,6 +835,8 @@ review's wording changes included (DIRECTOR also says to record a one-line reaso
 OPERATIONS lets a guide name a case that meets the lighter-tier conditions, as
 [R11](#r11--update-from-a-pinned-public-source-without-replacing-project-state) does
 for ordinary updates), and implemented in starter OPERATIONS and DIRECTOR wording.
+*December 21 (3.27):* the every-dispatch rule stands; the strong-tier-at-high default
+is superseded by placement on the tier card's map (entry at the top of this decision).
 Live dispatch behavior is unverified; installed
 copies keep their adopted text until updated, and the v1 engine and its MODELS
 contract are unchanged. See the
@@ -787,6 +1060,12 @@ effort); see
 **Extended, later November 7:** Settings are now set explicitly on every dispatch and
 the strong default is the strong tier at high effort; see the entry at the top of this
 decision.
+**Superseded in part, December 21 (starter 3.27):** the strong default and the
+"occasional" framing are replaced by placing each dispatch on a two-axis map, where
+small, well-specified, easily checked work and read-and-report work are ordinary
+placements below the everyday level; the gating on checkability and error cost and the
+unchanged verification survive as the map's own weighing. See the December 21 entry at
+the top of this decision.
 
 **Superseded in part, October 24 — PROJECT is enduring project context:**
 The October 23 scoped-observation/cache approach did not go far enough. Its

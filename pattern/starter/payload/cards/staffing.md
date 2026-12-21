@@ -13,22 +13,13 @@ Read before staffing, briefing, setting tier/effort or changing a role, at every
 
 ## Tier and effort
 
-Adopting this pattern is the user's standing explicit request to set tier and effort on every dispatch—including combined or undescribed options gated on user request or explicit instructions, unless the user says otherwise or the host forbids it. Omission falls back to the parent and is not a choice.
-
-- Default: the strong tier at high effort, chosen at dispatch via separate or combined controls; a role's suggested start, role file or project override wins. For strong-tier work, inherit only if your model is not lighter and either effort matches, a separate control sets it, or only weaker presets exist; otherwise pick a matching option, not higher parent effort.
-- Occasionally, as a suggestion and never a quota or cost target: for small, well-specified, easily checked work that you are very confident a lighter tier can do, choose a lighter tier at high effort (extra-high if a little less confident) or the strong tier at medium. An ordinary compatible update under `UPDATES.md` is one such case.
-- Ambiguous, consequential or hard-to-check work stays on the strong tier. Save top effort for hard diagnosis, conflicting evidence or consequential independent review.
-- Weigh uncertainty, error cost, tools/context and checkability within budget and host controls. Map these words to the host's nearest real controls; never invent one.
-- Record each dispatch's requested tier and effort, what the tool selected, what was effective (or "unknown"), and a one-line reason (size, how easily it is checked, consequence of error), with host and time. Leaving a control unset needs a host constraint. A request or handle does not prove effective settings.
-- When execution metadata shows a worker ran on a noticeably weaker model than intended, surface that mismatch plainly to the user and adjust subsequent strong-tier dispatches rather than logging it silently.
-- No model name, vendor or price is ever a default. Your evaluation and any required independent review apply unchanged at every tier.
-- Run independent workers in parallel where permitted; keep evaluation capacity and sequence dependencies and exclusive writes.
+Before every dispatch, read `cards/tiers.md` and set tier and effort there. Run independent workers in parallel where permitted; keep evaluation capacity and sequence dependencies and exclusive writes.
 
 ## The brief (duty 5's fields, in order)
 
 - **Emoji Name:** fitting, with actual handle and owner; stays through continuation, returns and summaries. Avoid active names and reserved 🎬, 📋, ❓, 🖐️.
 - **Role:** `worker` or `director`, the role ID, its role file and the instructions it must read; its scope must permit those reads. A child Director follows the AGENTS.md Director block plus its overlay; if the host does not pass AGENTS.md to subagents, include the block's text. Tell every worker, helpers and lookups too, it is one and to read `.director/WORKER.md`.
-- **Tier, effort and a one-line reason:** chosen and set as above.
+- **Tier, effort and a one-line reason:** the cell, the host option and why, from `cards/tiers.md`.
 - **Scope:** task, exact source/package paths and permitted source subset.
 - **File ownership:** the files it may change.
 - **Authority:** local decisions, what positive findings permit, bounded rework, reserved decisions and escalation; an authorized phase needs no fresh approval.

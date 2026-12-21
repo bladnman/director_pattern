@@ -123,7 +123,8 @@ acceptance/unfinished commitment. A sent message never proves transfer or livene
 [LEARNING.md](LEARNING.md) specifies bounded typed canonical notes and real review
 initiation/recovery. [OPERATIONS.md](OPERATIONS.md) specifies installation
 evidence and the check's structures; [cards/staffing.md](cards/staffing.md) covers
-role/display identity, staffing/effort/verification and role upkeep.
+role/display identity, staffing, verification and role upkeep, and
+[cards/tiers.md](cards/tiers.md) tier and effort.
 [UPDATES.md](UPDATES.md) covers update discovery, preferences and pinned
 updates.
 
