@@ -6764,10 +6764,11 @@ rethinking, asking permission to rearrange its own workers, or dropping a requir
 review fails.
 
 *Status.* The maintainer approved the wording on December 24, 2026. This
-repository's Project Director settled the boundary (project rules and established
-steps beside required reviews; duty 1 and the requests card); the maintainer has not
-been asked about it. Independent read the same day: sound with fixes, applied.
-Implemented in the starter source; wording only, not tried with a live Director.
+repository's Project Director settled the boundary (project rules and
+established steps beside required reviews; duty 1 and the requests card); asked
+later that day, the maintainer kept it. Independent read the same day: sound
+with fixes, applied. Implemented in the starter source; wording only, not tried
+with a live Director.
 
 **December 4 — the legacy v1 engine reports on change too: its five-minute SitRep
 clock is retired (follow-on to December 3, next entry; no starter revision;
