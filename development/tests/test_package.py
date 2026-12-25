@@ -414,7 +414,7 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_starter_manifest_records_revision_and_format_number(self):
         # Static manifest check only; the installer's receipt is checked in test_flat_starter.
         manifest = json.loads((PATTERN / "starter/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["starter_revision"], "3.28")
+        self.assertEqual(manifest["starter_revision"], "3.29")
         self.assertEqual(manifest["starter_version"], 3)
         heading = "From before 3.28: action state, first-contact ownership and worktree ledger"
         self.assertEqual([m for m in manifest["migrations"] if m.get("before") == "3.28"],

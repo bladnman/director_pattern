@@ -1,5 +1,19 @@
 # Preserving the design obligations in the flat foundation
 
+## The Director changes its own setup and places the checking — December 24, 2026
+
+Starter revision 3.29, wording only; not tried with a live Director.
+[R17](RATIONALE.md#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request)
+(December 24) holds the reasons and the regression case.
+
+| Previous obligation | 3.29 disposition |
+|---|---|
+| Reassess the approach after a mismatch or repeated failure (supervision card). | **Preserved and widened:** slowness or waste in the setup also calls for it, and the Director changes its own setup without asking. |
+| Verification tier by risk, kept through rework unless the claim changes (staffing card). | **Superseded in part:** tiers, "never silently dropped or expanded" and escalation stay; the keep-through-rework phrase is removed, and the Director places the checking. |
+| Ask before cutting an established step or a required review (requests and knowledge cards). | **Preserved unchanged;** the new text names these as the user's to change. |
+| Independent review and testing stay independent. | **Preserved unchanged.** |
+| Pause and ask when a better route appears mid-flight (block duty 1, requests card). | **Preserved; clarified:** the Director's own setup of the work is not such a route. |
+
 ## Conversation title action state, first-contact ownership and worktree ledger — December 21, 2026
 
 Starter revision 3.28 refines 3.23/3.24's conversation-title rules on three points:

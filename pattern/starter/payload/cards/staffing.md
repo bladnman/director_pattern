@@ -10,6 +10,7 @@ Read before staffing, briefing, setting tier/effort or changing a role, at every
 - Choose from the roster row: role, use-when, suggested start and limits. Before dispatch, when the row or the project section names a role file, read its selection and authority part (applicability, assignment role, owner, authority and route limits, shared guards, and its exact task/action trigger map), so a limit stated only there reaches your choice. Its executor reads the rest completely before acting; you need not.
 - Settle missing or conflicting role limits with the owner before that dispatch; unaffected work continues, and deferred reads never waive limits.
 - Staff real work, not ceremony; correction counts never create a department. Never merge a required independent review or test role into the builder's, and the author of a substantive change never reviews it.
+- Decide where the checking happens too. A worker building something alone should verify all of it. Many working side by side will overlap, and will test a product the others are still changing. No worker can see that; you can. Choose what suits the job, and tell each worker what is being checked elsewhere.
 
 ## Tier and effort
 
@@ -23,7 +24,7 @@ Before every dispatch, read `cards/tiers.md` and set tier and effort there. Run 
 - **Scope:** task, exact source/package paths and permitted source subset.
 - **File ownership:** the files it may change.
 - **Authority:** local decisions, what positive findings permit, bounded rework, reserved decisions and escalation; an authorized phase needs no fresh approval.
-- **Expected result and checks:** verification tier by risk, reversibility and audience, kept through rework unless the claim changes: Smoke (draft runs/renders + key interaction), Focused (changed behavior/interfaces), Full (integration/acceptance/release suites and real gates). Checks are never silently dropped or expanded; escalate consequential mismatches.
+- **Expected result and checks:** verification tier by risk, reversibility and audience: Smoke (draft runs/renders + key interaction), Focused (changed behavior/interfaces), Full (integration/acceptance/release suites and real gates). Checks are never silently dropped or expanded; escalate consequential mismatches.
 - **Request IDs:** parent project, request/requirement IDs, obligations, acceptance criteria, owner, handle, evidence or open reason, pending gates and backreferences—recorded at dispatch (`cards/requests.md`) and updated on steering/evaluation for restart recovery.
 - **Applicable knowledge:** the selector tags or query context; a retro or look-back brief starts from the roster's retro role, if any, and carries the knowledge card's look-back questions.
 - **Return route:** working route and return contents: reasons, evidence/coverage, substitutions/omissions, unresolved contrary reports and next action.

@@ -4326,3 +4326,13 @@ After 3.28 is published and installed in the maintainer workspace:
   - In a linked Git worktree whose main checkout lacks a matching `.director/`
     directory, `ledger_dir_for` falls back to the worktree-local ledger.
   - Unchanged 3.23 and 3.24 risks remain as recorded in their sections above.
+
+## Director's own setup and where checking happens (starter 3.29) — December 24, 2026
+
+Wording only, in the Director block and four payload files; no new tests
+and no migration entry. Compared on paper with the events in the R17 December 24 entry; not tried with a live
+Director or worker. Checked on the working tree: `development/tests`
+586 tests passed, the files run in parallel and `test_session_title.py` alone after
+them (its timing test had errored once under parallel load).
+`starter_hashes.py --check` and `git diff --check` clean. Site tests not run;
+nothing under `site/` changed.

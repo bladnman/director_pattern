@@ -1,6 +1,6 @@
 # Why the Director Pattern has this shape
 
-Living design rationale · updated December 21, 2026. This repository authors a
+Living design rationale · updated December 24, 2026. This repository authors a
 candidate pattern; it has not automatically adopted or installed that pattern.
 This document explains the current reasoning, tradeoffs, and revisit triggers.
 It is not an activity log or a claim that every design direction is approved.
@@ -12,7 +12,7 @@ while its implementation remains open. Tracked-by-default is accepted; the entir
 package is not thereby approved. The request-folder/link implementation is now
 authorized separately; implementation and verification still need their own evidence.
 
-**The current design (starter revision 3.28).** The pattern is the
+**The current design (starter revision 3.29).** The pattern is the
 [starter](../pattern/starter/README.md) under `pattern/starter/`, and it is the only
 layout this repository carries. One Project Director holds the conversation, the
 intended result and acceptance, and assigns bounded work to workers; a scoped child
@@ -66,14 +66,16 @@ by the thinking it needs (quick, measured, careful, exhaustive), choosing the tw
 separately, maps that cell to the host's real options (the project's tier map first)
 and shows cell, option and reason in the brief. Its own level is never the default,
 nor a ceiling, and inheriting is allowed only when it is the cell's option (R2,
-December 21). From 3.28 (decided December 21; implemented in the working tree;
-statically verified after review fixes; reviewer confirmation of fixes, commit,
-publication and fresh host trials pending) conversation
+December 21). From 3.28
+(published December 21, commit `3c074ec`) conversation
 titles separate `action` (`🖐️`) from `waiting` (`❓`), clarify when `done` clears a
 hold, treat an unmarked first-contact title on hosts that record no title author as
 host-generated while preserving post-first-contact manual renames and already-marked
 or corrupt-ledger safety, and share the main checkout's `.director/.session-title/`
-ledger from linked Git worktrees (R9, December 21).
+ledger from linked Git worktrees (R9, December 21). From 3.29 (decided December 24;
+wording only, not tried with a live Director) a Director watches how the work is
+going, changes its own setup when that is slow or wasteful, and decides where
+checking happens (R17, December 24).
 
 **Where earlier versions live.** Installed and startup-route text states only the
 current rule. Steps that depend on the revision an installation comes from are in
@@ -210,6 +212,9 @@ An independent review the same day, with its findings applied, accepted it; the
 maintainer's acceptance and publication are pending. Static tests only; no live run
 yet, and installed copies keep their adopted text until updated. Oracle:
 `test_a_step_not_earning_its_cost_is_asked_once_and_kept_until_the_user_chooses`.
+*December 24:* the Director's own setup of the work is outside this ask-first rule
+([R17](#r17--keep-delegated-work-supervised-and-recover-the-users-whole-request),
+December 24).
 
 **November 7 — act as the user's partner, map the request onto the project's own
 route, and judge a better route on merit:** An independent audit of a session that
@@ -6718,6 +6723,51 @@ establish universal future compatibility or fresh-session compliance.
 or project-owned callers require repeated reconstruction after compatible updates.
 
 ## R17 — Keep delegated work supervised and recover the user’s whole request
+
+**December 24, 2026 — the Director watches how the work goes and changes its own
+setup (starter revision 3.29):**
+
+*Context.* On a large project with about thirty helpers working at once, helpers
+repeated each other's checks, checked versions that were about to be joined and
+checked again, and waited in line. Every single return looked fine, so nothing
+prompted a rethink. The supervision card asked for one only after a mismatch or
+repeated failure, never because of cost.
+
+*Decision.* The supervision card has the Director watch how the work is going, change
+its own setup on the fly and tell the user in a line. The staffing card has it decide
+where checking happens: a worker building alone verifies all of it; side by side,
+only the Director can see the overlap. WORKER.md has a worker verify its own work,
+leave what its brief places elsewhere, and add a lasting test only where something
+has a real chance of going wrong again. "Kept through rework unless the claim
+changes" is gone, since it invited checking again each time a piece moved. The
+guidance describes the problem and leaves the judgment to the Director.
+
+*Boundary.* How the work is done, who does it, and when and where it is checked are
+the Director's own setup to change. What was asked for, project rules, established steps and required
+reviews stay the user's to change: the ask-first rule for those
+([R1](#r1--one-accountable-conversation-without-a-forced-organization), November 7
+and 13) stands. Block duty 1 and the requests card say the difference.
+
+*Rejected.* A fixed split (workers check pieces, the Director checks the whole):
+wrong for a worker building something alone. A rule that only limits tests: in one
+day's observation the same pile-up formed again in the next kind of test.
+
+*Tradeoff.* This rests on the Director noticing; no number or trigger makes it look,
+and a change made on the fly can be a worse one. The line to the user keeps it
+visible.
+
+*Regression case.* Several workers are changing one product and each is running the
+same checks on it, with runs waiting in line; every return passes. The Director
+moves that checking to where the pieces are joined, tells the workers, and says so
+to the user in a line, keeping the required review. Waiting for a failure before
+rethinking, asking permission to rearrange its own workers, or dropping a required
+review fails.
+
+*Status.* The maintainer approved the wording on December 24, 2026. This
+repository's Project Director settled the boundary (project rules and established
+steps beside required reviews; duty 1 and the requests card); the maintainer has not
+been asked about it. Independent read the same day: sound with fixes, applied.
+Implemented in the starter source; wording only, not tried with a live Director.
 
 **December 4 — the legacy v1 engine reports on change too: its five-minute SitRep
 clock is retired (follow-on to December 3, next entry; no starter revision;

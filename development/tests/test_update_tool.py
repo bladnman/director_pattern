@@ -32,7 +32,7 @@ spec = importlib.util.spec_from_file_location('update_tool_module', PAYLOAD / 'u
 update_tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(update_tool)
 
-NEXT = '3.29'                                                              # the fake next revision
+NEXT = '3.30'                                                              # the fake next revision
 AUTO = object()                                                            # the staged checkout's own HEAD
 TEMPLATE_STORE = '- Request store: the bundled store, with the card and manuals named above.'
 STORE_FILES = ('requests.py', 'request_store.py', 'API.md', 'RECORDS.md', 'TOOLING.md')
@@ -1380,7 +1380,7 @@ class UpdateToolOldReceiptTests(UpdateToolTests):
                 self.setUp()
 
     def test_updating_from_327_to_328_plans_cleanly_with_the_mechanical_migration(self):
-        # Stage the working tree's 3.28 starter unmodified as a clean published pin, and simulate an installation on 3.27.
+        # Stage the working tree's starter unmodified as a clean published pin, and simulate an installation on 3.27.
         starter = self.base / 'staged-328/pattern/starter'
         shutil.copytree(STARTER, starter, ignore=shutil.ignore_patterns('__pycache__'))
         source = starter.parent.parent
@@ -1399,7 +1399,7 @@ class UpdateToolOldReceiptTests(UpdateToolTests):
         plan = self.plan(source)
         self.assertTrue(plan['clean'], plan['reasons'])
         self.assertFalse(plan['already_current'])
-        self.assertEqual((plan['starting_revision'], plan['incoming_revision']), ('3.27', '3.28'))
+        self.assertEqual((plan['starting_revision'], plan['incoming_revision']), ('3.27', '3.29'))
         self.assertEqual([(m['heading'], m['before'], m['mechanical']) for m in plan['migrations']],
                          [(FROM_328, '3.28', True)])
         code, report = self.run_tool('apply', source, plan=plan)
@@ -1407,7 +1407,7 @@ class UpdateToolOldReceiptTests(UpdateToolTests):
         self.assertEqual((report['status'], report['review_required']), ('applied', False))
         self.assertEqual(report['check']['status'], 'evidence_matched')
         updated = self.record()
-        self.assertEqual((updated['starter_revision'], updated['previous_revision']), ('3.28', '3.27'))
+        self.assertEqual((updated['starter_revision'], updated['previous_revision']), ('3.29', '3.27'))
 
 
 # The subclasses share the fixtures; the tests of UpdateToolTests run once, in UpdateToolTests.

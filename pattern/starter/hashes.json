@@ -2464,6 +2464,112 @@
      "cee3b77a9ab68cce018c5bfcc68b90c0fc3c45e64b6a7104552bcb05a783f5a8"
     ]
    }
+  },
+  "3.29": {
+   "director_block": [
+    "8a11c0335b3d4f914f7d242d1e4429ba4f3bbece56cea78208032b9532c72f35"
+   ],
+   "files": {
+    ".director/.gitignore": [
+     "ee7cf618943eeeca5b22cf625972dcc69ba6e28c71b6278ce216012b2c43c4e8"
+    ],
+    ".director/API.md": [
+     "eda8e6fea6114633d315af4f3622d8d803634234e5fa2cc08c2f4baee59c5f63"
+    ],
+    ".director/FIRST_USE.md": [
+     "4fd27884a5214c1e260ac4514c57bebe1333c2e37854e5976681afd950fd9e08"
+    ],
+    ".director/LEARNING.md": [
+     "54e4f923c13ecdb05c96b72be20fff80143b5988c90fd4c7441c020b2533a8e7"
+    ],
+    ".director/OPERATIONS.md": [
+     "746878f746b3192d712312ac9a7fffdb8b92e76012727b1e0a8857549066d075"
+    ],
+    ".director/RECORDS.md": [
+     "54af0eb099cfb3b1571a1146ffdd0dc8e9d39c580cd13d45fc338b6f1a143865"
+    ],
+    ".director/TOOLING.md": [
+     "d142e9e763008aa632ff056df816684dbe0d3c8d6b57a2fd36349311c368c04c"
+    ],
+    ".director/UPDATES.md": [
+     "edac7c3d38bc9bd0cedfbb51c11443e5e538b4b4032237a7a93d12c271ee58a7"
+    ],
+    ".director/WORKER.md": [
+     "af46a27a61684aca4df5557016420cb8f7b800214efd03ca6422657332473bca"
+    ],
+    ".director/canonical_learning.py": [
+     "383ebb7a50142dfb0924af2bff89c8d539a3908ccc6a25fa7586d7ef82e190d0"
+    ],
+    ".director/cards/badge.md": [
+     "e2dee172b54b421a79cdb83bc96b9fc22e43489951920dc8d92b288ee2d39d88"
+    ],
+    ".director/cards/knowledge.md": [
+     "cb6ff9e8c45f1c8637c4d477561438700f205555f59a580ae7e3e67071f1379a"
+    ],
+    ".director/cards/privacy.md": [
+     "90212f37447003f08f9ca02a5ae80d4004fe599b5c59a7e5398264e55ecd8e37"
+    ],
+    ".director/cards/requests.md": [
+     "b6c024f39dd7c5d3f82c4226669244e20d9188d841d196a6c1d8adeb5397d3d7"
+    ],
+    ".director/cards/session-title.md": [
+     "aca438f01557d19f1f3abcce403c148c89f5973b2cd2662593e27006064bdedd"
+    ],
+    ".director/cards/staffing.md": [
+     "f97ac199963abe38ed48259bfe5f1e0925408ccc3d8cf62ea80775a402d40e40"
+    ],
+    ".director/cards/supervision.md": [
+     "d4ab1ae05ed8e6debc40fb507a746dd67408d5b4bf2bff3b9f8181f545a67dc9"
+    ],
+    ".director/cards/tiers.md": [
+     "099c80ffbe7709b34ceb748f5c9f725237b377b7b16b882bce5c060bf14521a6"
+    ],
+    ".director/cards/update-check.md": [
+     "adae428bb2794acb0c73c588d429aed1e33ca5ef2377fec0fac1310ef55e22b9"
+    ],
+    ".director/context_check.py": [
+     "8df961a80d48d38d0d8bcd32edb7754b1945aaf1e51eacb0d01370c2a28e5dc0"
+    ],
+    ".director/first_use.py": [
+     "4d0bd32197187660ef7662e80f341422a6f4f647d37fc79667b8cb58e7dd4a3a"
+    ],
+    ".director/request_store.py": [
+     "1353d8658f8eb2bea2e100c49db78175af51067b407fb450ca82145205beea85"
+    ],
+    ".director/requests.py": [
+     "dfd71f790949e30bc63242a95c03f39f93173248e940f02f6bb3f0869d03bf9f"
+    ],
+    ".director/session_title.py": [
+     "d41e9c1a571775b0ff39e9b67b527ad4380e0bf3407df0182286f6c1e5d557c6"
+    ],
+    ".director/session_title_ancestry.py": [
+     "f6de1ad5e0576f5e1b5d9721bc27635b8f103f73bf5ebdb15fe107f7526bf348"
+    ],
+    ".director/session_title_host_antigravity.py": [
+     "4f7f8c106a9bc001462f32dc4375eb804b5620f09b9446825b5f1e91ed8087fb"
+    ],
+    ".director/session_title_host_claude.py": [
+     "3f51b5a1bc70d97c9eb2a789abe8b918ecdf379aa66b6758b2123badf5da3c5b"
+    ],
+    ".director/session_title_host_codex.py": [
+     "ebd17e042a16b5684c7566f93f7b13f49353599227001ca01132c94e7038dafd"
+    ],
+    ".director/session_title_host_t3.py": [
+     "49031c2bad417202962110fcf75ef4232d95bd50df560f533f1c320b5dd879e3"
+    ],
+    ".director/session_title_hosts.py": [
+     "fa6aa670396e2aeff0625e15adab0bcb25bd7da33c9dd0ff38fa0d24faf0cd41"
+    ],
+    ".director/startup_check.py": [
+     "e3cf242d5ddf30c5bc1b0e63018649efbfa047133fcde902316cfa2641e3c8f3"
+    ],
+    ".director/update.py": [
+     "4dfe647ef8cc45903517f234f921e2bca05c4770e4b0bb93ec031abd374d2d4e"
+    ],
+    ".director/update_check.py": [
+     "cee3b77a9ab68cce018c5bfcc68b90c0fc3c45e64b6a7104552bcb05a783f5a8"
+    ]
+   }
   }
  }
 }

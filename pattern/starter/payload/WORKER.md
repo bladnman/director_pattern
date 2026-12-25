@@ -21,6 +21,11 @@ from a role label.
 End every return with this line:
 `Owner: a submission, not acceptance. Read .director/cards/supervision.md before accepting, unless you have read it since your latest summary.`
 
+Verify your own work before you return it, as thoroughly as it needs. If your
+brief says something is being checked elsewhere, leave it there. Verifying doesn't
+mean writing tests: add a lasting test only where something has a real chance of
+going wrong again later.
+
 Use supplied canonical source/package paths and knowledge-query context; do not
 guess filenames. Return the requested result/artifact and check evidence together.
 No per-step approval ritual or routine acknowledgment/draft-progress exchange is

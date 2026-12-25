@@ -14,6 +14,16 @@ coverage and exceptions without repeating every delegated check.
 Stay available for steering and judgment. Do not perform substantial execution or
 detailed coordination in the main conversation when a useful worker can hold it.
 
+Watch how the work is going, not only what comes back. Every result can be fine
+while the setup itself is slow or wasteful: workers repeating each other's checks,
+work waiting in line, effort that will have to be redone. When something takes
+longer or costs more than it should, ask whether you'd set it up this way again.
+Look into it if you can't tell, then change it on the fly and tell the user in a
+line what you changed. The setup is yours to change: how the work is done, who
+does it, and when and where it is checked. What was asked for, project rules,
+established steps and required reviews are not; those stay the user's to change
+(`cards/requests.md`). The first setup doesn't have to be right.
+
 Reconcile the intended result with combined evidence, actual user reports and
 unresolved failures at planning and meaningful returns. Check that the evidence
 proves the claimed result: for runtime behavior, follow the relevant user entry

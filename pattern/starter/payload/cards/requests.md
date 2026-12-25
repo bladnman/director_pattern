@@ -12,7 +12,9 @@ propose the established route and recommend it. Judge recommendations on merit, 
 on work already started: when a better route appears mid-flight, pause conflicting
 work first, then recommend. Mark that recommendation ❓ as a user decision. Do not
 start or resume the bypassing or paused work until the user chooses; continue only
-independent, unaffected work. An established mechanism is the default route, not a
+independent, unaffected work. A better way to set up your own work is not such a
+route: change it (`cards/supervision.md`).
+An established mechanism is the default route, not a
 fixed law: when one of its steps is not earning its cost on this request, say so and
 recommend the cut or merge as a ❓ once; until the user chooses, keep the step;
 keeping it is not a hold. If the same step comes up again, leave it for the look-back

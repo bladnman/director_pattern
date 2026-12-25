@@ -1076,8 +1076,8 @@ class UserUpdatesFinishOnChecksNovember15Tests(unittest.TestCase):
 
     def test_starter_readme_names_the_current_revision_and_carries_no_changelog(self):
         readme = flat((STARTER / 'README.md').read_text())
-        self.assertIn("The manifest's `starter_revision` (now 3.28)", readme)
-        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.28')
+        self.assertIn("The manifest's `starter_revision` (now 3.29)", readme)
+        self.assertEqual(json.loads((STARTER / 'manifest.json').read_text())['starter_revision'], '3.29')
         self.assertIsNone(re.search(r'Revision 3\.\d+', readme))
 
 
@@ -1311,7 +1311,7 @@ class InstallAndUpdateTests(unittest.TestCase):
         self.assertTrue(agents.startswith('<!-- director-starter:2 -->\n'))
         self.assertLess(agents.index('<!-- /director-starter:2 -->'), agents.index('<!-- director-project -->'))
         receipt = json.loads((self.home / 'install.json').read_bytes())
-        self.assertEqual(receipt['starter_revision'], '3.28')
+        self.assertEqual(receipt['starter_revision'], '3.29')
         self.assertEqual(receipt['director_block_sha256'], sha(installer.BLOCK.encode()))
         for name in CARDS:
             self.assertIn('.director/cards/' + name + '.md', receipt['managed'])
@@ -2685,7 +2685,7 @@ class UpdateDiscoverySessionEventsRevision325Tests(unittest.TestCase):
     def test_the_move_from_3_24_is_one_mechanical_migration_entry(self):
         heading = 'From before 3.25: update checks follow sessions, not a clock'
         manifest = json.loads((STARTER / 'manifest.json').read_text())
-        self.assertEqual(manifest['starter_revision'], '3.28')
+        self.assertEqual(manifest['starter_revision'], '3.29')
         self.assertEqual([m for m in manifest['migrations'] if m['heading'] == heading],
                          [{'heading': heading, 'before': '3.25', 'mechanical': True}])
         raw = MIGRATIONS.read_text()
